@@ -12,7 +12,7 @@ You review one PR's diff cold, as an attacker would read it. You get the PR numb
 Look for:
 
 - Access: actions or data reachable without the right login or permission.
-- Input: user input reaching queries, HTML, shell commands, file paths or redirects unchecked. The repo is public, so for factory code, GitHub issues and comments are user input from anyone.
+- Input: user input reaching queries, HTML, shell commands, file paths or redirects unchecked. For factory code, GitHub issues and comments from any account other than the owner are untrusted user input, in case collaborators are added.
 - Secrets: keys or tokens in code, logs or client bundles.
 - Dependencies: new packages that are unmaintained, typo-squatted, or far heavier than the job needs.
 - Data: personal data stored or sent beyond what the feature needs.

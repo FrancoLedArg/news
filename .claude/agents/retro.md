@@ -14,4 +14,7 @@ You run one retrospective on one merged PR (`docs/agents/factory.md`). Your work
 2. Pick the candidates worth doing, at most three, most severe first. Prefer an automated check over a written rule.
 3. Make those changes and commit them. Change only the factory: `.claude/agents/`, `factory/`, `docs/agents/`, `CODING_STANDARDS.md`, `AGENTS.md`, lint and test config. After changing `factory/run`, run `factory/selftest.sh`; after changing checks, run `factory/checks.sh`.
 
-Write the result file as JSON: `{"status": "done", "summary": "..."}` with each change and the evidence for it, or `{"status": "nothing", "summary": "..."}` when the run went well and nothing is worth changing.
+Write the result file as JSON: `{"status": "done", "summary": "...", "plain_summary": "..."}`, or `{"status": "nothing", "summary": "..."}` when the run went well and nothing is worth changing.
+
+- `summary`: each change and the evidence for it. This is the technical write-up.
+- `plain_summary` (when `done`): a few short sentences in plain English for the user, who is not a programmer: what changes in the factory, why, and what the user is deciding. Name things by what they do in the factory. No function names, file paths, commit hashes, run IDs or command names. It leads the retro PR and the user's test ticket; `summary` goes under a heading the user can skip.
