@@ -1,8 +1,8 @@
 # The factory
 
-news is built by a software factory. The user brings ideas through the **front desk** and tests the finished app. **Runs** write, check and review all the code. Each run is one task on a fresh git worktree (a separate folder with its own copy of the code), started by `factory/run` on the user's Mac. A run's only memory of earlier runs is GitHub: tickets, PRs, comments and commits.
+news is built by a software factory. The user brings ideas through the **front desk**, tests the finished app, and answers on GitHub through the front desk. **Runs** write, check and review all the code. Each run is one task on a fresh git worktree (a separate folder with its own copy of the code), started by `factory/run` on the user's Mac. A run's only memory of earlier runs is GitHub: tickets, PRs, comments and commits.
 
-The factory only moves while the **orchestrator** runs (ADR 0006): the user starts `claude --agent orchestrator` in its own herdr tab. It asks `factory/run next` for the one next step, runs it, and repeats until nothing is left. Closing the tab stops the factory; starting it again carries on from what GitHub and the busy markers say.
+The factory only moves while the **orchestrator** runs (ADR 0006): the user starts `claude --agent orchestrator` in its own herdr tab. It asks `factory/run next` for the one next step, runs it, and repeats until nothing is left. It never asks the user anything: changes reach the user as **test tickets** on GitHub, and answers come back as comments on them. Closing the tab stops the factory; starting it again carries on from what GitHub and the busy markers say.
 
 ## Stations
 
@@ -11,9 +11,9 @@ The factory only moves while the **orchestrator** runs (ADR 0006): the user star
 | Build | a ticket labelled `ready-for-agent` with no open blockers, one at a time | `build-lead` → `<area>-builder` | A draft PR that closes the ticket, labelled `factory:review` |
 | Review | `factory:review` | `review-lead` → `spec-reviewer`, `standards-reviewer`, `test-reviewer`, `security-reviewer` | Checks green and reviewers pass: `factory:qa`. Otherwise one findings comment and `factory:rework` |
 | Rework | `factory:rework` | `build-lead` → `<area>-builder` | Blocking findings fixed and pushed, back to `factory:review` |
-| QA | `factory:qa` | `qa`, against the PR's test copy | Pass: PR marked ready, `ready-for-acceptance`, test copy left running. Fail: `factory:rework` |
-| Acceptance | `ready-for-acceptance` | the user, in the orchestrator's tab | "Looks good": merged, test copy stopped, `factory:retro`. "Problem: …": a comment and `factory:rework` |
-| Retro | `factory:retro` on a merged PR | `retro` | A PR changing the factory itself, `ready-for-acceptance` |
+| QA | `factory:qa` | `qa`, against the PR's test copy | Pass: PR marked ready, `ready-for-acceptance`, test copy left running, a test ticket opened (or new steps put on its existing one). Fail: `factory:rework` |
+| Acceptance | `ready-for-acceptance` | the user, on the test ticket (`ready-to-test`), through the front desk, which comments for them | "Looks good": merged, test copy stopped, ticket closed, `factory:retro`. "Problem: …": a comment and `factory:rework`, the ticket stays open without `ready-to-test` until the next QA pass |
+| Retro | `factory:retro` on a merged PR | `retro` | A PR changing the factory itself, `ready-for-acceptance`, with a test ticket (no test copy) |
 
 **Checks** (`factory/checks.sh`: install, typecheck, lint, formatting, generated files, migrations, unit tests, build, browser tests) run at the start of every Review, and `build-lead` runs them until green in Build and Rework.
 
@@ -27,6 +27,7 @@ The `FACTORY_MAX_FAILS`th (default 3) failed check, review, QA or user test on o
 
 - Tickets: `ready-for-agent` → `factory:building` → (PR opened). A spec issue carries `spec` and is never built.
 - PRs: `factory:review` → `factory:qa` → `ready-for-acceptance` → merged with `factory:retro` until the retro ran. `factory:rework` and `factory:stuck` on failure.
+- Test tickets: an issue titled `Test: <PR title>`, assigned to the user, labelled `ready-to-test` and nothing else (never `ready-for-agent` or `area:*`). It holds the test copy link (none for a retro PR), what was built in plain words, numbered steps, `Change: #<pr>`, and "Tell the front desk "looks good" or "problem: …"". Hidden markers link it both ways: `<!-- factory:test-for <pr> -->` in its body and `<!-- factory:test-ticket <t> -->` in a comment on the PR. `ready-to-test` leaves when the answer is acted on, or when the PR leaves `ready-for-acceptance`.
 - `area:frontend`, `area:backend`, `area:platform` on a ticket pick the builders. One ticket can carry several.
 
 ## Commands
@@ -42,13 +43,15 @@ factory/run review <pr>         # one Review run
 factory/run rework <pr>         # one Rework run
 factory/run qa <pr>             # one QA run; starts the test copy
 factory/run test <pr>           # restart a test copy (after a crash, or when main moved)
+factory/run ticket <pr>         # open the test ticket of a ready-for-acceptance PR that has none
+factory/run answer <ticket>     # act on the user's answer on a test ticket
 factory/run accept <pr>         # "looks good": merge, stop the test copy, queue the retro
 factory/run reject <pr>         # "problem: …" on stdin: comment, stop the test copy, rework
 factory/run retro <pr>          # one Retro run on a merged PR
 factory/selftest.sh             # self-test for factory/run; run after changing it
 ```
 
-`next` puts the step closest to the user first: test copy, QA, review, rework, retro, then build. So the line keeps building the next ticket while the user tests. Only one step runs at a time (`FACTORY_MAX_BUILDS=1`), so runs never share the checks database or port. `accept` and `reject` run at once, even while a step runs.
+`next` goes in this order: (1) answers, even while a step runs; (2) `wait` while a step runs; (3) for each `ready-for-acceptance` PR, `ticket` when it has no test ticket, else `test` when its copy is dead or behind `main` (app PRs only); (4) QA, review, rework, retro, then build; (5) `idle` while a PR is `ready-for-acceptance` or a `ready-to-test` ticket is open, otherwise `done`. So the line keeps building the next ticket while the user tests. Only one step runs at a time (`FACTORY_MAX_BUILDS=1`), so runs never share the checks database or port. `answer` (and the `accept` or `reject` it runs) runs at once, even while a step runs; it takes no lock of its own.
 
 Worktrees, results and run logs (`stream-json`) live in `~/.factory/news/`: `runs/`, `logs/`, `locks/`, `test/`.
 
@@ -67,14 +70,16 @@ Every run's prompt names a **result file**. The agent's last act is writing that
 | `qa` | `{"verdict": "pass" \| "fail", "report": "markdown", "how_to_test": "markdown"}` |
 | `retro` | `{"status": "done" \| "nothing", "summary": "markdown"}` |
 
-Factory comments carry the marker `<!-- factory:fail -->` on failure, so the next Rework finds its findings and the fail count stays countable.
+Every comment `factory/run` posts carries the marker `<!-- factory -->`, because it writes as the user's own account. Failures also carry `<!-- factory:fail -->`, so the next Rework finds its findings and the fail count stays countable. A comment whose body contains `<!-- factory` is the factory's, never an answer.
+
+An **answer** on a test ticket is a comment that: is on an open issue still labelled `ready-to-test`; comes after the factory's latest comment on it; is from the repo owner (`author_association` OWNER) without the marker; and starts with `looks good` or `problem:` (any case). The first one counts. Removing `ready-to-test` marks it handled, so restarting the orchestrator acts on an answer exactly once (a crash after the merge closes the ticket without merging again).
 
 ## Crew
 
 | Agent | Model | Job |
 |---|---|---|
-| `front-desk` | Opus | Talks with the user; writes decisions and tickets; on go, labels `ready-for-agent` |
-| `orchestrator` | Sonnet | Moves the line through `factory/run`; brings changes to the user to test |
+| `front-desk` | Opus | Talks with the user; writes decisions and tickets; on go, labels `ready-for-agent`; records "looks good" and "problem: …" as comments on test tickets |
+| `orchestrator` | Sonnet | Moves the line through `factory/run`; never asks the user anything |
 | `build-lead` | Opus | Plans a ticket and hands parts to builders, in Build and Rework |
 | `frontend-builder` | Sonnet | Public pages, components and styling, with browser tests |
 | `backend-builder` | Sonnet | Collections, hooks, access and migrations, with unit tests |

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Self-test for factory/run's local logic: catching up with main, test copies, busy markers.
+# Self-test for factory/run's local logic: catching up with main, test copies, busy markers, test tickets.
 # Runs on a throwaway clone with a local stand-in for GitHub; GitHub writes are stubbed.
 # Needs Docker and the secrets file. Run after changing factory/run: factory/selftest.sh
 set -uo pipefail
@@ -26,7 +26,7 @@ sed '/^# ---------- main/,$d' "$ROOT/factory/run" >"$S/lib.sh"
 set +e
 trap 'cd /; stop_copy 999 >/dev/null 2>&1; db_drop news_pr_999 >/dev/null 2>&1; rm -rf "$S"' EXIT
 REPO_ROOT="$S/work"; cd "$REPO_ROOT"; use_tools
-comment() { cat >/dev/null; }; add_label() { :; }; rm_label() { :; }; fail_count() { echo 1; }
+post_comment() { cat >/dev/null; }; add_label() { :; }; rm_label() { :; }; fail_count() { echo 1; }
 git fetch -q origin
 
 fails=0
@@ -57,6 +57,175 @@ check "a live process that is not factory/run does not hold a marker" '! lock_al
 kill "$spid" 2>/dev/null
 clear_stale 2>/dev/null
 check "busy markers of dead runs are cleared" '[ ! -d "$FACTORY_HOME/locks/77" ] && [ ! -d "$FACTORY_HOME/locks/78" ]'
+
+# ---------- test tickets, against a file-backed stand-in for GitHub ----------
+# Items 1.. are folders in $G (labels, comments with author_association, state); the helpers that talk to GitHub are replaced.
+G="$S/gh"; mkdir -p "$G"; echo 300 >"$S/gcount"; : >"$G/calls"; : >"$G/ghcalls"
+gh() { echo "gh $*" >>"$G/ghcalls"; } # anything that reaches here was not covered by the stand-in
+labels_of() { paste -sd' ' "$G/$1/labels"; }
+add_label() { grep -qx "$2" "$G/$1/labels" || echo "$2" >>"$G/$1/labels"; }
+rm_label() { grep -vx "$2" "$G/$1/labels" >"$G/$1/l.tmp"; mv "$G/$1/l.tmp" "$G/$1/labels"; }
+speak() { jq -cn --arg a "$1" --arg b "$3" '{author_association: $a, body: $b}' >>"$G/$2/comments"; } # assoc item body
+post_comment() { speak OWNER "$1" "$(cat)"; } # the factory writes as the user's own account
+comments_json() { cat "$G/$1/comments"; }
+issue_body() { cat "$G/$1/body"; }
+issue_title() { cat "$G/$1/title"; }
+issue_state() { cat "$G/$1/state"; }
+close_issue() { echo closed >"$G/$1/state"; }
+reopen_issue() { echo open >"$G/$1/state"; }
+ensure_label() { echo "$1" >>"$G/labels-created"; }
+pr_state() { cat "$G/$1/prstate"; }
+pr_branch() { cat "$G/$1/branch"; }
+pr_title() { cat "$G/$1/title"; }
+pr_body() { cat "$G/$1/body"; }
+pr_ticket() { cat "$G/$1/closes" 2>/dev/null; }
+notify() { echo "notify $*" >>"$G/calls"; }
+copy_alive() { [ -e "$G/alive" ]; }
+numbers_with_label() { local d; for d in $(ls "$G" | grep -E '^[0-9]+$' | sort -n); do
+  grep -qx "$1" "$G/$d/labels" && [ "$(cat "$G/$d/state")" = "${2:-open}" ] && echo "$d"; done; return 0; }
+new_item() { # number title body [branch] [closes-number]
+  mkdir -p "$G/$1"; : >"$G/$1/labels"; : >"$G/$1/comments"
+  printf '%s' "$2" >"$G/$1/title"; printf '%s' "$3" >"$G/$1/body"; echo open >"$G/$1/state"; echo OPEN >"$G/$1/prstate"
+  printf '%s' "${4:-}" >"$G/$1/branch"; [ -z "${5:-}" ] || echo "$5" >"$G/$1/closes"
+}
+create_issue() { local n; n=$(($(cat "$S/gcount") + 1)); echo "$n" >"$S/gcount"; new_item "$n" "$1" "$(cat)"; echo me >"$G/$n/assignee"; echo "$n"; }
+# accept and reject only record the call (and what was said), then do what GitHub would show after them.
+cmd_accept() { echo "accept $1" >>"$G/calls"; echo MERGED >"$G/$1/prstate"; echo closed >"$G/$1/state"; rm_label "$1" ready-for-acceptance; }
+cmd_reject() { printf 'reject %s <%s>\n' "$1" "$(cat)" >>"$G/calls"; rm_label "$1" ready-for-acceptance; add_label "$1" factory:rework; }
+
+ctext() { comments_json "$1" | jq -rs '.[].body'; }
+calls() { cat "$G/calls"; }
+body_has() { issue_body "$1" | grep -qF -- "$2"; }
+nxt() { cmd_next 2>/dev/null; }
+user_pr() { # number title branch: an app PR for ticket $1-1 that is ready for the user, with a test ticket
+  new_item "$(($1 - 1))" "Ticket of $2" "## Parent
+
+#1
+
+## What to build
+
+The home page shows $2 in plain words.
+
+## Acceptance criteria
+
+- [ ] Hidden detail $2" && new_item "$1" "$2" "Closes #$(($1 - 1))" "${3:-pr-behind}" "$(($1 - 1))"
+  add_label "$1" ready-for-acceptance; touch "$G/alive"
+}
+
+# QA pass opens a test ticket
+user_pr 11 "Noticias"
+( open_test_ticket 11 $'1. Open the test copy.\n2. Look at the news list.' ) 2>/dev/null
+t1="$(test_ticket_of 11)"
+check "a QA pass opens a test ticket titled Test: <PR title>, assigned, labelled ready-to-test" \
+  '[ -n "$t1" ] && [ "$(issue_title "$t1")" = "Test: Noticias" ] && [ "$(cat "$G/$t1/assignee")" = me ] && labels_of "$t1" | grep -qw ready-to-test && grep -qx ready-to-test "$G/labels-created"'
+check "the test ticket holds the copy link, what was built, the steps, and the line to tell the front desk" \
+  'body_has "$t1" "**Test copy:** http://localhost:4011" && body_has "$t1" "The home page shows Noticias in plain words." && body_has "$t1" "2. Look at the news list." && body_has "$t1" "Change: #11" && body_has "$t1" "Ticket: #10" && ! body_has "$t1" "Hidden detail" && body_has "$t1" "Tell the front desk \"looks good\" or \"problem: …\"."'
+check "the test ticket ends with its hidden link to the PR, after the line to the user" \
+  '[ "$(tail -n 1 "$G/$t1/body")" = "<!-- factory:test-for 11 -->" ] && [ "$(tail -n 3 "$G/$t1/body" | head -n 1)" = "Tell the front desk \"looks good\" or \"problem: …\"." ] && [ "$(pr_of_test_ticket "$t1")" = 11 ]'
+check "the PR links to its test ticket, and every factory comment is marked" \
+  'ctext 11 | grep -q "Test ticket: #$t1" && [ "$(comments_json 11 | jq -s "[.[] | select(.body | contains(\"<!-- factory -->\"))] | length")" = 1 ] && calls | grep -q "^notify "'
+check "QA pass and the retro open the ticket through the same function" \
+  'declare -f cmd_qa | grep -q open_test_ticket && declare -f cmd_retro | grep -q open_test_ticket'
+
+# A later pass after rework: same ticket, new steps, label back
+rm_label "$t1" ready-to-test
+( open_test_ticket 11 "1. The fixed step." ) 2>/dev/null
+check "a later pass puts new steps on the same ticket and the label back (no second ticket)" \
+  '[ "$(ls "$G" | grep -E "^3[0-9][0-9]$" | wc -l | tr -d " ")" = 1 ] && ctext "$t1" | grep -q "## New steps" && ctext "$t1" | grep -q "1. The fixed step." && ctext "$t1" | grep -q "<!-- factory -->" && labels_of "$t1" | grep -qw ready-to-test'
+
+# "Looks good"
+speak OWNER "$t1" "  Looks good, thanks"
+check "next puts a \"Looks good\" answer first" '[ "$(nxt)" = "answer $t1" ]'
+( cmd_answer "$t1" ) 2>/dev/null
+check "\"Looks good\" accepts the PR, closes the ticket and takes the label off" \
+  '[ "$(calls | grep -c "^accept 11$")" = 1 ] && [ "$(issue_state "$t1")" = closed ] && ! labels_of "$t1" | grep -qw ready-to-test'
+check "after it was acted on, next does not print the answer again" '[ "$(nxt)" = done ]'
+
+# "Problem: ..."
+user_pr 13 "Titulares"; ( open_test_ticket 13 "1. Read the headline." ) 2>/dev/null; t2="$(test_ticket_of 13)"
+speak OWNER "$t2" $'problem: the headline is cut\nIt shows "Prue".'
+check "next prints a problem answer" '[ "$(nxt)" = "answer $t2" ]'
+( cmd_answer "$t2" ) 2>/dev/null
+check "\"Problem: ...\" sends the PR back with the user's text, takes the label off, keeps the ticket open" \
+  'calls | grep -q "^reject 13 <problem: the headline is cut$" && calls | grep -q "^It shows \"Prue\".>$" && [ "$(issue_state "$t2")" = open ] && ! labels_of "$t2" | grep -qw ready-to-test && ! labels_of 13 | grep -qw ready-for-acceptance'
+rm_label 13 factory:rework
+check "after a problem was acted on, next does not print it again" '[ "$(nxt)" = done ]'
+
+# Ignored comments: the factory's own, another account, an older one, no opening words
+user_pr 15 "Portada"; ( open_test_ticket 15 "1. Look." ) 2>/dev/null; t3="$(test_ticket_of 15)"
+speak OWNER "$t3" "looks good"; echo "Looks good (the factory quoting itself)" | comment "$t3" # the older answer came before the factory's latest comment
+speak NONE "$t3" "Looks good"; speak CONTRIBUTOR "$t3" "problem: from a stranger"; speak OWNER "$t3" "thanks, I will test it tomorrow"
+check "factory comments, other accounts, older comments and other words are not answers" '[ "$(nxt)" = done ] || [ "$(nxt)" = idle ]'
+check "...and nothing was accepted or rejected for them" '! calls | grep -q "^accept 15$" && ! calls | grep -q "^reject 15 "'
+speak NONE "$t3" "looks good"; speak OWNER "$t3" $'\n  PROBLEM: the real one'
+( cmd_answer "$t3" ) 2>/dev/null
+check "the first answer from the owner counts (any case, leading space), not the stranger's" \
+  'calls | grep -q "PROBLEM: the real one" && ! calls | grep -q "stranger" && ! calls | grep -q "^accept 15$"'
+rm_label 15 factory:rework
+
+# Restart: the merge happened, the ticket was not closed yet
+user_pr 17 "Clima"; ( open_test_ticket 17 "1. Look." ) 2>/dev/null; t4="$(test_ticket_of 17)"
+speak OWNER "$t4" "Looks good"; echo MERGED >"$G/17/prstate"; echo closed >"$G/17/state"; rm_label 17 ready-for-acceptance
+check "after a restart following the merge, next still prints the answer" '[ "$(nxt)" = "answer $t4" ]'
+( cmd_answer "$t4" ) 2>/dev/null
+check "...and it closes the ticket without accepting twice" \
+  '! calls | grep -q "^accept 17$" && [ "$(issue_state "$t4")" = closed ] && ! labels_of "$t4" | grep -qw ready-to-test'
+# Restart: the PR was already sent back, the label not yet removed
+user_pr 19 "Deportes"; ( open_test_ticket 19 "1. Look." ) 2>/dev/null; t5="$(test_ticket_of 19)"
+speak OWNER "$t5" "Problem: scores are wrong"; rm_label 19 ready-for-acceptance; add_label 19 factory:rework
+( cmd_answer "$t5" ) 2>/dev/null
+check "a problem whose PR was already sent back just takes the label off" '! calls | grep -q "^reject 19 " && ! labels_of "$t5" | grep -qw ready-to-test'
+rm_label 19 factory:rework
+
+# A change that moved on (merged by someone else) while the user answered "problem"
+user_pr 21 "Mapa"; ( open_test_ticket 21 "1. Look." ) 2>/dev/null; t6="$(test_ticket_of 21)"
+speak OWNER "$t6" "Problem: x"; echo MERGED >"$G/21/prstate"; rm_label 21 ready-for-acceptance
+( cmd_answer "$t6" ) 2>/dev/null
+check "an answer on a change that moved on leaves a marked note and takes the label off" \
+  'ctext "$t6" | grep -q "moved on" && ! labels_of "$t6" | grep -qw ready-to-test && ! calls | grep -q "^reject 21 "'
+
+# Catch-up: a PR already waiting for the user, and a retro PR
+new_item 23 "Factory retro after #9" $'The orchestrator never asks the user anything now.\n\n---\n_Proposed by the factory retro. Merge only if you agree._' factory/retro-9
+add_label 23 ready-for-acceptance
+user_pr 25 "Tiempo"
+printf '## QA: pass\n\nAll good.\n\n## How to test\n\n1. Old steps.\n' | comment 25
+printf '## QA: pass\n\nAll good.\n\n## How to test\n\n1. Newest steps.\n2. Second.\n' | comment 25
+check "a ready-for-acceptance PR with no test ticket makes next print ticket <pr>" '[ "$(nxt)" = "ticket 23" ]'
+( cmd_ticket 23 ) 2>/dev/null; t7="$(test_ticket_of 23)"
+check "a retro PR gets a test ticket that says what it changes and has no test copy link" \
+  '[ -n "$t7" ] && [ "$(issue_title "$t7")" = "Test: Factory retro after #9" ] && body_has "$t7" "The orchestrator never asks the user anything now." && ! body_has "$t7" "Proposed by the factory retro" && ! body_has "$t7" "localhost" && body_has "$t7" "no test copy" && labels_of "$t7" | grep -qw ready-to-test'
+check "next then asks for the ticket of the next waiting PR" '[ "$(nxt)" = "ticket 25" ]'
+( cmd_ticket 25 ) 2>/dev/null; t8="$(test_ticket_of 25)"
+check "catch-up uses the latest How to test from the PR's QA comments" \
+  'body_has "$t8" "1. Newest steps." && body_has "$t8" "2. Second." && ! body_has "$t8" "Old steps" && ! body_has "$t8" "<!-- factory -->"'
+check "with every waiting PR ticketed and its copy alive, next is idle, not done" '[ "$(nxt)" = idle ]'
+( cmd_ticket 25 ) 2>/dev/null; rc=$?
+check "ticket refuses a PR that already has a test ticket" '[ $rc != 0 ]'
+rm_label 23 ready-for-acceptance; rm_label 25 ready-for-acceptance
+check "idle (not done) while only an open ready-to-test ticket is left" '[ "$(nxt)" = idle ]'
+rm_label "$t7" ready-to-test; rm_label "$t8" ready-to-test
+check "done when no PR is waiting and no test ticket is open" '[ "$(nxt)" = done ]'
+
+# A test copy that restarts into rework takes the ticket off the user's list
+user_pr 27 "Foro" pr-conflict; ( open_test_ticket 27 "1. Look." ) 2>/dev/null; t9="$(test_ticket_of 27)"
+( cmd_test 27 ) 2>/dev/null; git worktree prune
+check "when main moved and the PR leaves ready-for-acceptance its test ticket leaves ready-to-test" \
+  '! labels_of "$t9" | grep -qw ready-to-test && ! labels_of 27 | grep -qw ready-for-acceptance'
+rm_label 27 factory:rework
+
+# Answers first, even while a step is running
+user_pr 29 "Cine"; ( open_test_ticket 29 "1. Look." ) 2>/dev/null; t10="$(test_ticket_of 29)"
+bash -c 'sleep 300; :' factory/run >/dev/null 2>&1 & lpid=$!
+mkdir -p "$FACTORY_HOME/locks/999"; echo "$lpid" >"$FACTORY_HOME/locks/999/pid"
+check "next waits while a step runs and no answer is waiting" '[ "$(nxt)" = wait ]'
+speak OWNER "$t10" "looks good"
+check "next prints an answer even while a busy marker is live" '[ "$(nxt)" = "answer $t10" ]'
+mkdir -p "$FACTORY_HOME/locks/29"; echo "$lpid" >"$FACTORY_HOME/locks/29/pid"
+check "...but not while the run on that very change is busy (accept would refuse)" '[ "$(nxt)" = wait ]'
+pkill -P "$lpid"; kill "$lpid" 2>/dev/null; rm -rf "$FACTORY_HOME/locks/999" "$FACTORY_HOME/locks/29"
+
+check "nothing reached GitHub outside the stand-in except undoing ready on a PR" \
+  '! grep -v "^gh pr ready .* --undo" "$G/ghcalls" | grep -q .'
 
 echo "selftest: $fails failed"
 [ "$fails" = 0 ]
