@@ -6,10 +6,14 @@ The front desk no longer starts runs. When the user says go, it adds `ready-for-
 
 ## How the user tests a change
 
-When a change passes QA, the orchestrator starts that version of the app on the Mac, on its own port and with its own database, and gives the user the link and the test steps. Then it waits: herdr marks the tab as blocked, so the user sees it needs them. The user answers in that tab:
+The user never reads the orchestrator's tab. Everything they test lives on GitHub, and they answer through the front desk.
 
-- **"Looks good"**: the orchestrator merges the change, stops the test copy, and runs the retro on the merged change. Any factory improvement the retro suggests arrives as its own change for the user to approve.
-- **"Problem: …"**: the orchestrator helps the user put the problem into words, posts it as a comment on the change, and sends the change back for rework.
+When a change passes QA, the factory starts that version of the app on the Mac, on its own port and with its own database, and opens a **test ticket**: a GitHub issue titled "Test: <what changed>", labelled `ready-to-test` and assigned to the user, so GitHub notifies them. It holds the test copy link, what was built in plain words, numbered steps, and a last line: "Tell the front desk 'looks good' or 'problem: …'". A factory improvement gets a test ticket too, explaining in plain words what changes, with no test copy.
+
+The user tests and tells the front desk, which records the answer as a comment on the test ticket. While its tab is open, the orchestrator checks GitHub every minute or two and acts on it:
+
+- **"Looks good"**: the factory merges the change, stops the test copy, closes the test ticket, and runs the retro on the merged change.
+- **"Problem: …"**: the front desk first writes it up with the user as what they did, what happened and what should happen. The factory sends the change back for rework and takes `ready-to-test` off. When the fixed change passes QA again, new steps go on the same test ticket and the label comes back.
 
 While the user tests, the orchestrator keeps building and checking the next ticket.
 
@@ -44,4 +48,5 @@ The user tests that starting app once, and every change after it goes through th
 - Passwords and secret keys the app needs (the database password, Payload's secret) live in a local file outside the project folder. Each run copies them in, and they never reach GitHub.
 - A change marked `factory:stuck` stops the line for that ticket only. The orchestrator tells the user, and the front desk helps decide what to do: reword the ticket, split it, or give the factory a hint.
 - "Looks good" is final. Merging is a deploy (ADR 0001), so after launch an approved change reaches readers within minutes. There is no publish button and no test copy on the server.
-- If herdr doesn't show the tab as waiting while the orchestrator is busy with the next ticket, the orchestrator also sends a Mac notification when a change is ready to test.
+- The user learns a change is ready to test from GitHub's notification for the test ticket, plus a Mac notification. The orchestrator never waits on the user, so while a test ticket is open it keeps the tab running to watch for the answer.
+- Only answers posted from the user's own GitHub account count. The factory posts from that account too, so its own comments carry a marker and are never read as answers.
