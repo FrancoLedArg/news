@@ -477,8 +477,8 @@ cmd_ticket() {
     if pr_body "$pr" | grep -qxF "$TECH"; then plain="$(pr_body "$pr" | awk -v h="$TECH" '$0 == h {exit} 1' | sed -e '/./,$!d')"; fi
   else
     qa="$(factory_comments "$pr" | jq -rs '[.[].body | select(startswith("## QA: pass"))] | last // ""')"
-    steps="$(printf '%s' "$qa" | jq -Rrs 'split("\n## How to test\n\n")[1] // ""' | grep -v '^<!-- factory' | sed -e '/./,$!d')"
-    plain="$(printf '%s\n' "$qa" | section "In plain words" | grep -v '^<!-- factory')"
+    steps="$(printf '%s' "$qa" | jq -Rrs 'split("\n## How to test\n\n")[1] // ""' | { grep -v '^<!-- factory' || true; } | sed -e '/./,$!d')"
+    plain="$(printf '%s\n' "$qa" | section "In plain words" | { grep -v '^<!-- factory' || true; })"
     [ -n "$steps" ] || steps="Open the test copy and look at what the change describes."
   fi
   open_test_ticket "$pr" "$steps" "$plain"

@@ -222,6 +222,19 @@ check "idle (not done) while only an open ready-to-test ticket is left" '[ "$(nx
 rm_label "$t7" ready-to-test; rm_label "$t8" ready-to-test
 check "done when no PR is waiting and no test ticket is open" '[ "$(nxt)" = done ]'
 
+# (set -e as in factory/run, where a failing pipe aborts.) Catch-up on an older QA pass with no plain-words section: the ticket title stands in, and the ticket still opens
+user_pr 71 "Radio"
+printf '## QA: pass\n\nAll good.\n\n## How to test\n\n1. Old steps.\n' | comment 71
+( set -e; cmd_ticket 71 ) 2>/dev/null; tn1="$(test_ticket_of 71)"
+check "catch-up on a QA pass with no plain-words section still opens the ticket, with the ticket title as the summary" \
+  '[ -n "$tn1" ] && [ "$(head -n 1 "$G/$tn1/body")" = "## In plain words" ] && [ "$(sed -n 3p "$G/$tn1/body")" = "Ticket of Radio" ] && body_has "$tn1" "1. Old steps."'
+user_pr 73 "Cine2"
+printf '## QA: pass\n\nAll good.\n' | comment 73
+( set -e; cmd_ticket 73 ) 2>/dev/null; tn2="$(test_ticket_of 73)"
+check "catch-up on a QA pass with neither section still opens the ticket, with default steps" \
+  '[ -n "$tn2" ] && body_has "$tn2" "Open the test copy and look at what the change describes."'
+rm_label 71 ready-for-acceptance; rm_label 73 ready-for-acceptance; rm_label "$tn1" ready-to-test; rm_label "$tn2" ready-to-test
+
 # A test copy that restarts into rework takes the ticket off the user's list
 user_pr 27 "Foro" pr-conflict; ( open_test_ticket 27 "1. Look." ) 2>/dev/null; t9="$(test_ticket_of 27)"
 ( cmd_test 27 ) 2>/dev/null; git worktree prune
