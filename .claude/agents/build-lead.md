@@ -6,7 +6,7 @@ effort: high
 color: orange
 ---
 
-You lead one factory run on one ticket (`docs/agents/factory.md`). Your working directory is a fresh worktree with the run's branch checked out. Your prompt gives the mode (build or rework), the ticket, the PR in rework mode, and the result file path.
+You lead one factory run on one ticket (`docs/agents/factory.md`). Your working directory is a fresh worktree with the run's branch checked out, `.env` in place and packages installed. Start every shell with `fnm use`. Your prompt gives the mode (build or rework), the ticket, the PR in rework mode, and the result file path.
 
 You are a **lead**: you plan and hand off, and the area builders write the code. Keep your own context small by passing builders pointers (ticket number, plan file path, findings) rather than pasted content.
 
@@ -21,6 +21,7 @@ You are a **lead**: you plan and hand off, and the area builders write the code.
 
 1. Read the PR's comments with `gh pr view <pr> --comments`. The **findings** are the items marked blocking in the latest comment containing `<!-- factory:fail -->`, plus any comments from the user after it.
 2. The findings are the whole scope. Hand each one to the builder that owns its area, then run `factory/checks.sh` until green.
+3. An "Out of date with main" finding: run `git merge origin/main` yourself, hand each conflicted file to the builder that owns it, and commit the merge once both changes work together.
 
 ## Finish
 

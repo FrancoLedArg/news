@@ -4,9 +4,9 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SELF="$REPO_ROOT/factory/run"
 FACTORY_HOME="${FACTORY_HOME:-$HOME/.factory/news}"
-MAX_BUILDS="${FACTORY_MAX_BUILDS:-2}"
+SECRETS="${FACTORY_SECRETS:-$HOME/.config/news/.env}"
+MAX_BUILDS="${FACTORY_MAX_BUILDS:-1}"
 MAX_FAILS="${FACTORY_MAX_FAILS:-3}"
 BASE="${FACTORY_BASE:-main}"
 SETTINGS="$REPO_ROOT/factory/claude-settings.json"
@@ -16,23 +16,27 @@ RUN_DIR="" WT="" LOG="" LOCK="" RESULT=""
 
 die() { echo "factory: $*" >&2; exit 1; }
 say() { echo "[factory $(date +%H:%M:%S)] $*" >&2; }
+notify() { osascript -e "display notification \"$1\" with title \"news factory\"" >/dev/null 2>&1 || true; }
 
 usage() {
   cat <<'EOF'
 Usage: factory/run <command> [number]
 
   status              what is where
-  dispatch            start builds for ready tickets
+  next                print the one next step: "<command> <n>", "wait", "idle" or "done"
+  wait                block until no run is in progress
   build <issue>       one Build run
   review <pr>         one Review run
   rework <pr>         one Rework run
-  qa <pr>             one QA run
+  qa <pr>             one QA run; on pass the test copy keeps running for the user
+  test <pr>           (re)start the test copy of a PR that is ready for acceptance
+  accept <pr>         the user said "looks good": merge, stop the test copy, queue the retro
+  reject <pr>         the user found a problem (text on stdin): comment and send to rework
   retro <pr>          one Retro run on a merged PR
-  tick                one pass over every queue
-  watch [minutes]     tick forever (default every 5 minutes)
 
-Settings (env): FACTORY_MAX_BUILDS=2 FACTORY_MAX_FAILS=3 FACTORY_BASE=main
-                FACTORY_HOME=~/.factory/news FACTORY_KEEP=1 keeps worktrees
+Settings (env): FACTORY_MAX_BUILDS=1 FACTORY_MAX_FAILS=3 FACTORY_BASE=main
+                FACTORY_HOME=~/.factory/news FACTORY_SECRETS=~/.config/news/.env
+                FACTORY_KEEP=1 keeps run worktrees
 EOF
 }
 
@@ -53,26 +57,78 @@ fail_count() {
 pr_branch() { gh pr view "$1" --json headRefName -q .headRefName; }
 pr_ticket() { gh pr view "$1" --json closingIssuesReferences -q '.closingIssuesReferences[0].number // empty'; }
 pr_state() { gh pr view "$1" --json state -q .state; }
-numbers_with_label() {
-  gh api "repos/{owner}/{repo}/issues?labels=$(uri "$1")&state=open&per_page=100&sort=created&direction=asc" \
+numbers_with_label() { # label [state]
+  gh api "repos/{owner}/{repo}/issues?labels=$(uri "$1")&state=${2:-open}&per_page=100&sort=created&direction=asc" \
     --jq '.[].number'
 }
+is_retro_branch() { case "$1" in factory/retro-*) return 0 ;; *) return 1 ;; esac; }
 
-# ---------- run plumbing ----------
+# ---------- local setup ----------
+
+use_tools() {
+  command -v docker >/dev/null || PATH="$HOME/.docker/bin:$PATH"
+  if command -v fnm >/dev/null; then eval "$(fnm env --shell bash)"; fnm use --install-if-missing >/dev/null; fi
+}
+
+# A worktree gets the secrets as .env and its packages installed, ready for agents and checks.
+prepare_wt() {
+  [ -f "$SECRETS" ] || die "secrets file $SECRETS is missing (see Running the app in docs/agents/factory.md)"
+  cp "$SECRETS" "$1/.env"; chmod 600 "$1/.env"
+  ( cd "$1" && pnpm install --frozen-lockfile --reporter=silent ) || say "pnpm install failed in $1; the run will see it"
+}
+
+compose() { docker compose -f "$REPO_ROOT/docker-compose.yml" --env-file "$SECRETS" "$@"; }
+db_up() { compose up -d --wait postgres >/dev/null 2>&1 || die "PostgreSQL did not start (is Docker Desktop running?)"; }
+db_drop() { compose exec -T postgres dropdb -U news --if-exists --force "$1"; }
+
+# ---------- busy markers (locks) ----------
+# A lock is a directory holding the pid of the factory/run that owns it and its run directory.
+# A lock whose process is gone (Mac slept, tab closed) is stale and gets cleared.
+
+lock_alive() { # lockdir
+  local pid; pid="$(cat "$1/pid" 2>/dev/null || true)"
+  [ -n "$pid" ] && ps -p "$pid" -o command= 2>/dev/null | grep -q 'factory/run'
+}
+
+clear_lock() { # lockdir
+  local run; run="$(cat "$1/run" 2>/dev/null || true)"
+  if [ -n "$run" ] && [ -d "$run/worktree" ]; then
+    git -C "$REPO_ROOT" worktree remove --force "$run/worktree" 2>/dev/null || true
+  fi
+  rm -rf "$1"
+}
+
+clear_stale() {
+  local l
+  for l in "$FACTORY_HOME"/locks/*; do
+    [ -d "$l" ] || continue
+    lock_alive "$l" && continue
+    say "clearing a leftover busy marker: $(basename "$l")"
+    clear_lock "$l"
+  done
+  git -C "$REPO_ROOT" worktree prune
+}
+
+live_locks() { local l; for l in "$FACTORY_HOME"/locks/*; do [ -d "$l" ] && lock_alive "$l" && basename "$l"; done; return 0; }
 
 lock() {
   mkdir -p "$FACTORY_HOME/locks"
-  LOCK="$FACTORY_HOME/locks/$1"
-  mkdir "$LOCK" 2>/dev/null || die "#$1 already has a run in progress (remove $LOCK if it crashed)"
+  local l="$FACTORY_HOME/locks/$1"
+  if ! mkdir "$l" 2>/dev/null; then
+    lock_alive "$l" && die "#$1 already has a run in progress"
+    say "clearing a leftover busy marker: $1"; clear_lock "$l"; mkdir "$l"
+  fi
+  LOCK="$l"; echo $$ >"$LOCK/pid"
 }
 
 cleanup() {
   if [ -n "$WT" ] && [ -d "$WT" ] && [ "${FACTORY_KEEP:-0}" != 1 ]; then
-    git -C "$REPO_ROOT" worktree remove --force "$WT" 2>/dev/null || true
+    case "$WT" in "$FACTORY_HOME"/runs/*) git -C "$REPO_ROOT" worktree remove --force "$WT" 2>/dev/null || true ;; esac
   fi
-  if [ -n "$LOCK" ]; then rmdir "$LOCK" 2>/dev/null || true; fi
+  if [ -n "$LOCK" ]; then rm -rf "$LOCK"; fi
 }
 trap cleanup EXIT
+trap 'exit 130' INT TERM HUP
 
 new_run() { # task number
   local id="$1-$2-$(date +%Y%m%d-%H%M%S)"
@@ -81,6 +137,7 @@ new_run() { # task number
   RESULT="$RUN_DIR/result.json"
   LOG="$FACTORY_HOME/logs/$id.jsonl"
   mkdir -p "$RUN_DIR" "$FACTORY_HOME/logs"
+  [ -z "$LOCK" ] || echo "$RUN_DIR" >"$LOCK/run"
   say "run $id (log: $LOG)"
 }
 
@@ -101,7 +158,7 @@ run_checks() {
   ( cd "$WT" && ./factory/checks.sh ) >"$RUN_DIR/checks.log" 2>&1
 }
 
-# Records a failed review or check on a PR; stops the PR after MAX_FAILS.
+# Records a failed review, check, QA or user test on a PR; stops the PR after MAX_FAILS.
 fail_pr() { # pr from-label title body
   printf '%s\n## %s\n\n%s\n' "$FAIL_MARK" "$3" "$4" | comment "$1"
   rm_label "$1" "$2"
@@ -117,22 +174,93 @@ fail_pr() { # pr from-label title body
 
 checks_body() { printf 'The checks failed:\n\n```\n%s\n```\n' "$(tail -n 60 "$RUN_DIR/checks.log")"; }
 
+# Brings the PR's worktree (detached at the branch head) up to date with BASE and pushes the merge.
+# Returns 0 when already up to date, 10 when it merged new commits, 20 on a conflict (reported, sent to rework).
+sync_pr() { # pr branch from-label
+  git -C "$WT" merge-base --is-ancestor "origin/$BASE" HEAD && return 0
+  if git -C "$WT" merge -q --no-edit "origin/$BASE" >/dev/null 2>&1; then
+    git -C "$WT" push -q origin "HEAD:$2"
+    say "PR #$1 brought up to date with $BASE"
+    return 10
+  fi
+  local files; files="$(git -C "$WT" diff --name-only --diff-filter=U)"
+  git -C "$WT" merge --abort
+  fail_pr "$1" "$3" "Out of date with $BASE" "$(printf 'Merging `%s` into this branch conflicts in:\n\n```\n%s\n```\n\n**Blocking:** merge `origin/%s`, resolve the conflicts, keep both changes working.\n' "$BASE" "$files" "$BASE")"
+  return 20
+}
+
+# After review, new commits from BASE mean the PR must be checked and reviewed again.
+back_to_review() { # pr from-label
+  printf '## Factory\n\n`%s` moved since this PR was reviewed. Merged it in; checking and reviewing again.\n' "$BASE" | comment "$1"
+  move_label "$1" "$2" factory:review
+}
+
+# ---------- test copies ----------
+# A test copy is one PR's version of the app, on its own port and database, for QA and then the user.
+
+copy_dir() { echo "$FACTORY_HOME/test/$1"; }
+copy_port() { echo $((4000 + $1)); }
+copy_url() { echo "http://localhost:$(copy_port "$1")"; }
+copy_alive() { curl -fsS -o /dev/null --max-time 5 "$(copy_url "$1")" 2>/dev/null; }
+
+stop_copy() { # pr
+  local d pid; d="$(copy_dir "$1")"
+  pid="$(cat "$d/pid" 2>/dev/null || true)"
+  if [ -n "$pid" ]; then kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true; fi
+  lsof -ti "tcp:$(copy_port "$1")" -sTCP:LISTEN 2>/dev/null | xargs kill 2>/dev/null || true
+  if [ -d "$d/worktree" ]; then git -C "$REPO_ROOT" worktree remove --force "$d/worktree" 2>/dev/null || true; fi
+  rm -rf "$d"
+}
+
+start_copy() { # pr branch -> leaves WT at the copy's worktree
+  local d port db; d="$(copy_dir "$1")"; port="$(copy_port "$1")"; db="news_pr_$1"
+  stop_copy "$1"
+  mkdir -p "$d"
+  git -C "$REPO_ROOT" worktree add -q --detach "$d/worktree" "origin/$2"
+  WT="$d/worktree"
+  prepare_wt "$WT"
+  db_up; db_drop "$db"
+  (
+    cd "$WT"
+    set -a; . ./.env; set +a
+    export DATABASE_URL="${DATABASE_URL%/*}/$db" PORT="$port"
+    set -m # its own process group, so stop_copy can stop pnpm and Next.js together
+    nohup pnpm dev --port "$port" >"$d/app.log" 2>&1 &
+    echo $! >"$d/pid"
+  )
+  local i=0
+  until copy_alive "$1"; do
+    i=$((i + 1)); [ "$i" -le 90 ] || { say "test copy of PR #$1 did not start: $d/app.log"; return 1; }
+    sleep 2
+  done
+  curl -fsS -o /dev/null --max-time 120 "$(copy_url "$1")/admin" 2>/dev/null || true
+  say "test copy of PR #$1 running at $(copy_url "$1")"
+}
+
 # ---------- stations ----------
 
 cmd_build() {
-  local n="$1" branch="factory/issue-$1"
+  local n="$1" branch="factory/issue-$1" pr
   [ "$(gh issue view "$n" --json state -q .state)" = OPEN ] || die "#$n is not open"
   has_label "$n" spec && die "#$n is a spec, not a ticket"
-  has_label "$n" ready-for-agent || die "#$n is not labelled ready-for-agent"
+  has_label "$n" ready-for-agent || has_label "$n" factory:building || die "#$n is not labelled ready-for-agent"
   [ "$(open_blockers "$n")" = 0 ] || die "#$n still has open blockers"
-  [ -z "$(gh pr list --head "$branch" --state open --json number -q '.[].number')" ] || die "#$n already has an open PR"
   lock "$n"
+
+  # A build that died after opening its PR: hand the PR to review instead of building again.
+  pr="$(gh pr list --head "$branch" --state open --json number -q '.[0].number // empty')"
+  if [ -n "$pr" ]; then
+    labels_of "$pr" | grep -qE 'factory:|ready-for-acceptance' || add_label "$pr" factory:review
+    rm_label "$n" factory:building; rm_label "$n" ready-for-agent
+    say "#$n already has PR #$pr"; return 0
+  fi
 
   move_label "$n" ready-for-agent factory:building
   gh issue edit "$n" --add-assignee @me >/dev/null
   new_run build "$n"
   git -C "$REPO_ROOT" fetch -q origin "$BASE"
   git -C "$REPO_ROOT" worktree add -q -B "$branch" "$WT" "origin/$BASE"
+  prepare_wt "$WT"
 
   if ! agent_run build-lead "Mode: build. Ticket: #$n. Branch: $branch."; then
     printf '%s\nThe build run ended without a result. Log: `%s`\n' "$FAIL_MARK" "$LOG" | comment "$n"
@@ -149,23 +277,18 @@ cmd_build() {
     move_label "$n" factory:building factory:stuck; die "#$n: no commits"; }
 
   git -C "$WT" push -q --force -u origin "$branch"
-  local title body pr
+  local title body
   title="$(gh issue view "$n" --json title -q .title)"
   body="$(printf 'Closes #%s\n\n## What changed\n\n%s\n\n---\n_Built by the factory, run `%s`._\n' "$n" "$(result summary)" "$(basename "$RUN_DIR")")"
   gh pr create --draft --base "$BASE" --head "$branch" --title "$title" --body "$body" >/dev/null
   pr="$(gh pr view "$branch" --json number -q .number)"
-
-  if run_checks; then
-    add_label "$pr" factory:review
-    say "#$n built: PR #$pr, factory:review"
-  else
-    add_label "$pr" factory:review
-    fail_pr "$pr" factory:review "Checks failed" "$(checks_body)"
-  fi
+  add_label "$pr" factory:review
+  rm_label "$n" factory:building
+  say "#$n built: PR #$pr, factory:review"
 }
 
 cmd_review() {
-  local pr="$1" branch ticket
+  local pr="$1" branch ticket rc=0
   [ "$(pr_state "$pr")" = OPEN ] || die "PR #$pr is not open"
   has_label "$pr" factory:review || die "PR #$pr is not labelled factory:review"
   lock "$pr"
@@ -173,6 +296,9 @@ cmd_review() {
   new_run review "$pr"
   git -C "$REPO_ROOT" fetch -q origin "$BASE" "$branch"
   git -C "$REPO_ROOT" worktree add -q --detach "$WT" "origin/$branch"
+  sync_pr "$pr" "$branch" factory:review || rc=$?
+  [ "$rc" != 20 ] || return 0
+  prepare_wt "$WT"
 
   if ! run_checks; then fail_pr "$pr" factory:review "Checks failed" "$(checks_body)"; return 0; fi
   agent_run review-lead "PR: #$pr. Ticket: #${ticket:-none}. Base: origin/$BASE." \
@@ -193,11 +319,12 @@ cmd_rework() {
   lock "$pr"
   branch="$(pr_branch "$pr")"; ticket="$(pr_ticket "$pr")"
   new_run rework "$pr"
-  git -C "$REPO_ROOT" fetch -q origin "$branch"
+  git -C "$REPO_ROOT" fetch -q origin "$BASE" "$branch"
   git -C "$REPO_ROOT" worktree add -q -B "$branch" "$WT" "origin/$branch"
+  prepare_wt "$WT"
   local before; before="$(git -C "$WT" rev-parse HEAD)"
 
-  agent_run build-lead "Mode: rework. PR: #$pr. Ticket: #${ticket:-none}. Branch: $branch." \
+  agent_run build-lead "Mode: rework. PR: #$pr. Ticket: #${ticket:-none}. Branch: $branch. Base: origin/$BASE." \
     || die "rework of PR #$pr ended without a result (log: $LOG)"
   if [ "$(result status)" != done ] || [ "$(git -C "$WT" rev-parse HEAD)" = "$before" ]; then
     printf 'The factory could not rework this PR:\n\n%s\n' "$(result reason)" | comment "$pr"
@@ -211,112 +338,185 @@ cmd_rework() {
 }
 
 cmd_qa() {
-  local pr="$1" branch ticket
-  [ -f "$REPO_ROOT/.claude/agents/qa.md" ] || die "the qa agent isn't written yet (it needs the stack)"
+  local pr="$1" branch ticket rc=0
   [ "$(pr_state "$pr")" = OPEN ] || die "PR #$pr is not open"
   has_label "$pr" factory:qa || die "PR #$pr is not labelled factory:qa"
   lock "$pr"
   branch="$(pr_branch "$pr")"; ticket="$(pr_ticket "$pr")"
   new_run qa "$pr"
-  git -C "$REPO_ROOT" fetch -q origin "$branch"
+  git -C "$REPO_ROOT" fetch -q origin "$BASE" "$branch"
   git -C "$REPO_ROOT" worktree add -q --detach "$WT" "origin/$branch"
+  sync_pr "$pr" "$branch" factory:qa || rc=$?
+  [ "$rc" = 0 ] || { [ "$rc" = 20 ] || back_to_review "$pr" factory:qa; return 0; }
+  git -C "$REPO_ROOT" worktree remove --force "$WT"
 
-  agent_run qa "PR: #$pr. Ticket: #${ticket:-none}." || die "QA of PR #$pr ended without a result (log: $LOG)"
+  start_copy "$pr" "$branch" || { stop_copy "$pr"; die "the test copy of PR #$pr did not start"; }
+  if ! agent_run qa "PR: #$pr. Ticket: #${ticket:-none}. App URL: $(copy_url "$pr")."; then
+    stop_copy "$pr"; die "QA of PR #$pr ended without a result (log: $LOG)"
+  fi
   if [ "$(result verdict)" = pass ]; then
     printf '## QA: pass\n\n%s\n\n## How to test\n\n%s\n' "$(result report)" "$(result how_to_test)" | comment "$pr"
     move_label "$pr" factory:qa ready-for-acceptance
     gh pr ready "$pr" >/dev/null
-    say "PR #$pr passed QA: ready-for-acceptance, your turn"
+    notify "PR #$pr is ready for you to test: $(copy_url "$pr")"
+    say "PR #$pr passed QA: ready-for-acceptance at $(copy_url "$pr"), your turn"
   else
+    stop_copy "$pr"
     fail_pr "$pr" factory:qa "QA: fail" "$(result report)"
   fi
 }
 
+cmd_test() {
+  local pr="$1" branch rc=0
+  [ "$(pr_state "$pr")" = OPEN ] || die "PR #$pr is not open"
+  has_label "$pr" ready-for-acceptance || die "PR #$pr is not labelled ready-for-acceptance"
+  branch="$(pr_branch "$pr")"
+  is_retro_branch "$branch" && die "PR #$pr changes only the factory; it has no test copy"
+  lock "$pr"
+  new_run test "$pr"
+  git -C "$REPO_ROOT" fetch -q origin "$BASE" "$branch"
+  git -C "$REPO_ROOT" worktree add -q --detach "$WT" "origin/$branch"
+  sync_pr "$pr" "$branch" ready-for-acceptance || rc=$?
+  if [ "$rc" != 0 ]; then
+    stop_copy "$pr"; gh pr ready "$pr" --undo >/dev/null 2>&1 || true
+    [ "$rc" = 20 ] || back_to_review "$pr" ready-for-acceptance
+    return 0
+  fi
+  git -C "$REPO_ROOT" worktree remove --force "$WT"
+  start_copy "$pr" "$branch" || { stop_copy "$pr"; die "the test copy of PR #$pr did not start"; }
+  notify "PR #$pr is ready for you to test: $(copy_url "$pr")"
+}
+
+cmd_accept() {
+  local pr="$1" branch
+  [ "$(pr_state "$pr")" = OPEN ] || die "PR #$pr is not open"
+  has_label "$pr" ready-for-acceptance || die "PR #$pr is not labelled ready-for-acceptance"
+  branch="$(pr_branch "$pr")"
+  lock "$pr"
+  is_retro_branch "$branch" || add_label "$pr" factory:retro
+  if ! gh api -X PUT "repos/{owner}/{repo}/pulls/$pr/merge" -f merge_method=squash >/dev/null; then
+    rm_label "$pr" factory:retro
+    die "GitHub refused to merge PR #$pr; nothing changed"
+  fi
+  rm_label "$pr" ready-for-acceptance
+  gh api -X DELETE "repos/{owner}/{repo}/git/refs/heads/$branch" >/dev/null 2>&1 || true
+  stop_copy "$pr"
+  db_drop "news_pr_$pr" 2>/dev/null || true
+  git -C "$REPO_ROOT" branch -D "$branch" >/dev/null 2>&1 || true
+  # Keep this copy's factory scripts current, but never touch a copy the user is working in.
+  if [ "$(git -C "$REPO_ROOT" branch --show-current)" = "$BASE" ] && [ -z "$(git -C "$REPO_ROOT" status --porcelain)" ]; then
+    git -C "$REPO_ROOT" pull -q --ff-only origin "$BASE" || say "could not update your copy of $BASE"
+  else
+    say "your copy is not a clean $BASE; run git pull yourself to pick up the merge"
+  fi
+  say "PR #$pr merged"
+}
+
+cmd_reject() {
+  local pr="$1" body
+  [ "$(pr_state "$pr")" = OPEN ] || die "PR #$pr is not open"
+  has_label "$pr" ready-for-acceptance || die "PR #$pr is not labelled ready-for-acceptance"
+  body="$(cat)"; [ -n "$body" ] || die "reject needs the problem on stdin"
+  lock "$pr"
+  stop_copy "$pr"
+  gh pr ready "$pr" --undo >/dev/null 2>&1 || true
+  fail_pr "$pr" ready-for-acceptance "Problem found while testing" "$(printf '**Blocking:**\n\n%s\n' "$body")"
+}
+
 cmd_retro() {
   local pr="$1" branch="factory/retro-$1" ticket
-  [ "$(pr_state "$pr")" = MERGED ] || die "PR #$pr is not merged"
+  [ "$(pr_state "$pr")" = MERGED ] || { rm_label "$pr" factory:retro; die "PR #$pr is not merged"; }
   lock "retro-$pr"
   ticket="$(pr_ticket "$pr")"
   new_run retro "$pr"
   git -C "$REPO_ROOT" fetch -q origin "$BASE"
   git -C "$REPO_ROOT" worktree add -q -B "$branch" "$WT" "origin/$BASE"
+  prepare_wt "$WT"
 
   agent_run retro "PR: #$pr. Ticket: #${ticket:-none}. Run logs: $FACTORY_HOME/logs" \
     || die "retro of PR #$pr ended without a result (log: $LOG)"
   if [ "$(result status)" != done ] || [ "$(git -C "$WT" rev-list --count "origin/$BASE..HEAD")" = 0 ]; then
+    rm_label "$pr" factory:retro
     say "retro of PR #$pr: nothing to change"; return 0
   fi
   git -C "$WT" push -q --force -u origin "$branch"
   gh pr create --base "$BASE" --head "$branch" --title "Factory retro after #$pr" \
     --body "$(printf '%s\n\n---\n_Proposed by the factory retro. Merge only if you agree._\n' "$(result summary)")" >/dev/null
   add_label "$(gh pr view "$branch" --json number -q .number)" ready-for-acceptance
+  rm_label "$pr" factory:retro
   say "retro of PR #$pr opened a PR for you"
 }
 
-cmd_dispatch() {
-  local building slots n started=0
-  building="$(numbers_with_label factory:building | wc -l | tr -d ' ')"
-  slots=$((MAX_BUILDS - building))
-  [ "$slots" -gt 0 ] || { say "$building builds running, the limit is $MAX_BUILDS"; return 0; }
-  for n in $(numbers_with_label ready-for-agent); do
-    [ "$slots" -gt 0 ] || break
-    has_label "$n" spec && continue
-    [ "$(open_blockers "$n")" = 0 ] || continue
-    [ -d "$FACTORY_HOME/locks/$n" ] && continue
-    mkdir -p "$FACTORY_HOME/logs"
-    nohup "$SELF" build "$n" >"$FACTORY_HOME/logs/launch-build-$n.log" 2>&1 &
-    say "started Build for #$n"
-    slots=$((slots - 1)); started=$((started + 1))
+# ---------- the orchestrator's view ----------
+
+# Prints the one next step. Closest to the user goes first, so a change waiting to be tested never waits on a build.
+cmd_next() {
+  local n branch l
+  clear_stale
+  if [ -n "$(live_locks)" ]; then say "in progress: $(live_locks | tr '\n' ' ')"; echo wait; return 0; fi
+  # Nothing is running, so any run worktree left behind belongs to a run that died.
+  for l in $(git -C "$REPO_ROOT" worktree list --porcelain | sed -n "s|^worktree \($FACTORY_HOME/runs/.*\)|\1|p"); do
+    git -C "$REPO_ROOT" worktree remove --force "$l" 2>/dev/null || true
   done
-  [ "$started" -gt 0 ] || say "no ticket is ready to build"
-}
+  git -C "$REPO_ROOT" fetch -q origin
 
-launch_queue() { # label command
-  local n
-  for n in $(numbers_with_label "$1"); do
-    [ -d "$FACTORY_HOME/locks/$n" ] && continue
-    nohup "$SELF" "$2" "$n" >"$FACTORY_HOME/logs/launch-$2-$n.log" 2>&1 &
-    say "started ${2} for PR #$n"
+  for n in $(numbers_with_label ready-for-acceptance); do
+    branch="$(pr_branch "$n")"
+    is_retro_branch "$branch" && continue
+    if ! copy_alive "$n" || ! git -C "$REPO_ROOT" merge-base --is-ancestor "origin/$BASE" "origin/$branch"; then
+      echo "test $n"; return 0
+    fi
   done
+  for l in qa review rework; do
+    n="$(numbers_with_label "factory:$l" | head -n 1)"
+    [ -z "$n" ] || { echo "$l $n"; return 0; }
+  done
+  n="$(numbers_with_label factory:retro closed | head -n 1)"
+  [ -z "$n" ] || { echo "retro $n"; return 0; }
+
+  n="$(numbers_with_label factory:building | head -n 1)"
+  [ -z "$n" ] || { echo "build $n"; return 0; }
+  if [ "$MAX_BUILDS" -gt 0 ]; then
+    for n in $(numbers_with_label ready-for-agent); do
+      has_label "$n" spec && continue
+      [ "$(open_blockers "$n")" = 0 ] || continue
+      echo "build $n"; return 0
+    done
+  fi
+
+  if [ -n "$(numbers_with_label ready-for-acceptance)" ]; then echo idle; else echo done; fi
 }
 
-cmd_tick() {
-  mkdir -p "$FACTORY_HOME/logs"
-  cmd_dispatch
-  launch_queue factory:review review
-  launch_queue factory:rework rework
-  if [ -f "$REPO_ROOT/.claude/agents/qa.md" ]; then launch_queue factory:qa qa; fi
-}
-
-cmd_watch() {
-  local minutes="${1:-5}"
-  say "watching every $minutes minutes (Ctrl-C to stop)"
-  while true; do cmd_tick || true; sleep $((minutes * 60)); done
+cmd_wait() {
+  while [ -n "$(live_locks)" ]; do sleep 15; done
 }
 
 cmd_status() {
-  local l
+  local l n
   for l in ready-for-agent factory:building factory:review factory:rework factory:qa ready-for-acceptance factory:stuck; do
     echo "$l"
     gh api "repos/{owner}/{repo}/issues?labels=$(uri "$l")&state=open&per_page=100" \
       --jq '.[] | "  #\(.number) \(.title)"'
   done
-  if [ -d "$FACTORY_HOME/locks" ] && [ -n "$(ls -A "$FACTORY_HOME/locks" 2>/dev/null)" ]; then
-    echo "running now: $(ls "$FACTORY_HOME/locks" | tr '\n' ' ')"
-  fi
+  echo "factory:retro (merged, retro not run yet)"
+  gh api "repos/{owner}/{repo}/issues?labels=factory%3Aretro&state=closed&per_page=100" --jq '.[] | "  #\(.number) \(.title)"'
+  for n in $(numbers_with_label ready-for-acceptance); do
+    copy_alive "$n" && echo "test copy of PR #$n: $(copy_url "$n")"
+  done
+  [ -z "$(live_locks)" ] || echo "running now: $(live_locks | tr '\n' ' ')"
 }
 
 # ---------- main ----------
 
-for c in gh git jq claude; do command -v "$c" >/dev/null || die "missing $c"; done
+for c in gh git jq claude curl; do command -v "$c" >/dev/null || die "missing $c"; done
 cd "$REPO_ROOT"
+use_tools
 cmd="${1:-}"; shift || true
 case "$cmd" in
   status) cmd_status ;;
-  dispatch) cmd_dispatch ;;
-  tick) cmd_tick ;;
-  watch) cmd_watch "${1:-5}" ;;
-  build|review|rework|qa|retro)
+  next) cmd_next ;;
+  wait) cmd_wait ;;
+  build|review|rework|qa|test|accept|reject|retro)
     [ -n "${1:-}" ] || die "$cmd needs a number"
     "cmd_$cmd" "${1#\#}" ;;
   ""|-h|--help|help) usage ;;

@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, Bash
 disallowedTools: Edit, Write, NotebookEdit
 skills:
   - tdd
-model: opus
+model: sonnet
 effort: high
 ---
 

@@ -1,49 +1,64 @@
 # The factory
 
-news is built by a software factory. The user brings ideas through the **front desk** and tests the finished app. **Runs** write, check and review all the code. Each run is one task on a fresh git worktree, started by `factory/run` on the user's Mac. A run's only memory of earlier runs is GitHub: tickets, PRs, comments and commits.
+news is built by a software factory. The user brings ideas through the **front desk** and tests the finished app. **Runs** write, check and review all the code. Each run is one task on a fresh git worktree (a separate folder with its own copy of the code), started by `factory/run` on the user's Mac. A run's only memory of earlier runs is GitHub: tickets, PRs, comments and commits.
+
+The factory only moves while the **orchestrator** runs (ADR 0006): the user starts `claude --agent orchestrator` in its own herdr tab. It asks `factory/run next` for the one next step, runs it, and repeats until nothing is left. Closing the tab stops the factory; starting it again carries on from what GitHub and the busy markers say.
 
 ## Stations
 
 | Station | Started by | Agent | Ends with |
 |---|---|---|---|
-| Dispatch | `factory/run dispatch` | none (script) | A Build run for every ticket labelled `ready-for-agent` with no open blockers, up to `FACTORY_MAX_BUILDS` (default 2) |
-| Build | Dispatch, or `factory/run build <issue>` | `build-lead` → `<area>-builder` | A draft PR that closes the ticket, labelled `factory:review` |
-| Checks | Every Build, Rework and Review run | none (`factory/checks.sh`) | Green, or a fail comment and `factory:rework` |
-| Review | `factory:review` | `review-lead` → `spec-reviewer`, `standards-reviewer`, `test-reviewer`, `security-reviewer` | Pass: `factory:qa`. Fail: one findings comment and `factory:rework` |
+| Build | a ticket labelled `ready-for-agent` with no open blockers, one at a time | `build-lead` → `<area>-builder` | A draft PR that closes the ticket, labelled `factory:review` |
+| Review | `factory:review` | `review-lead` → `spec-reviewer`, `standards-reviewer`, `test-reviewer`, `security-reviewer` | Checks green and reviewers pass: `factory:qa`. Otherwise one findings comment and `factory:rework` |
 | Rework | `factory:rework` | `build-lead` → `<area>-builder` | Blocking findings fixed and pushed, back to `factory:review` |
-| QA | `factory:qa` | `qa` | Pass: PR marked ready, labelled `ready-for-acceptance`. Fail: `factory:rework` |
-| Acceptance | `ready-for-acceptance` | the user | Merge, or a PR comment that becomes a Rework |
-| Retro | `factory/run retro <pr>` after a merge | `retro` | A PR with changes to the factory itself, labelled `ready-for-acceptance` |
+| QA | `factory:qa` | `qa`, against the PR's test copy | Pass: PR marked ready, `ready-for-acceptance`, test copy left running. Fail: `factory:rework` |
+| Acceptance | `ready-for-acceptance` | the user, in the orchestrator's tab | "Looks good": merged, test copy stopped, `factory:retro`. "Problem: …": a comment and `factory:rework` |
+| Retro | `factory:retro` on a merged PR | `retro` | A PR changing the factory itself, `ready-for-acceptance` |
 
-The `FACTORY_MAX_FAILS`th (default 3) failed review or check on one PR labels it `factory:stuck` and the factory stops touching it until the user steps in.
+**Checks** (`factory/checks.sh`: install, typecheck, lint, generated files, migrations, unit tests, build, browser tests) run at the start of every Review, and `build-lead` runs them until green in Build and Rework.
+
+**Up to date with `main`**: Review, QA and the test copy first merge the latest `main` into the PR. New commits after review send the PR back to `factory:review`. A conflict goes to `factory:rework` as a finding.
+
+**Test copy**: one PR's version of the app, started by QA on port `4000 + PR number` with its own database `news_pr_<PR>`, at `http://localhost:<port>`. It keeps running while the user tests, and stops on accept or reject.
+
+The `FACTORY_MAX_FAILS`th (default 3) failed check, review, QA or user test on one PR labels it `factory:stuck`, and the factory stops touching it until the user steps in through the front desk.
 
 ## Labels
 
-- Tickets: `ready-for-agent` → `factory:building`. A spec issue carries `spec` and is never built.
-- PRs: `factory:review` → `factory:qa` → `ready-for-acceptance`, with `factory:rework` and `factory:stuck` on failure.
+- Tickets: `ready-for-agent` → `factory:building` → (PR opened). A spec issue carries `spec` and is never built.
+- PRs: `factory:review` → `factory:qa` → `ready-for-acceptance` → merged with `factory:retro` until the retro ran. `factory:rework` and `factory:stuck` on failure.
 - `area:frontend`, `area:backend`, `area:platform` on a ticket pick the builders. One ticket can carry several.
 
 ## Commands
 
-Run from the repo root on the user's Mac:
+Run from the repo root on the user's Mac. The orchestrator uses them; a person rarely needs to.
 
 ```
-factory/run status              # what is where
-factory/run dispatch            # start builds for ready tickets
+factory/run status              # what is where, test copies, running steps
+factory/run next                # the one next step: "<command> <n>", "wait", "idle" or "done"
+factory/run wait                # block until no step is running
 factory/run build <issue>       # one Build run
 factory/run review <pr>         # one Review run
 factory/run rework <pr>         # one Rework run
-factory/run qa <pr>             # one QA run
+factory/run qa <pr>             # one QA run; starts the test copy
+factory/run test <pr>           # restart a test copy (after a crash, or when main moved)
+factory/run accept <pr>         # "looks good": merge, stop the test copy, queue the retro
+factory/run reject <pr>         # "problem: …" on stdin: comment, stop the test copy, rework
 factory/run retro <pr>          # one Retro run on a merged PR
-factory/run tick                # one pass over every queue
-factory/run watch [minutes]     # tick forever
+factory/selftest.sh             # self-test for factory/run; run after changing it
 ```
 
-Worktrees, results and run logs (`stream-json`) live in `~/.factory/news/`.
+`next` puts the step closest to the user first: test copy, QA, review, rework, retro, then build. So the line keeps building the next ticket while the user tests. Only one step runs at a time (`FACTORY_MAX_BUILDS=1`), so runs never share the checks database or port. `accept` and `reject` run at once, even while a step runs.
+
+Worktrees, results and run logs (`stream-json`) live in `~/.factory/news/`: `runs/`, `logs/`, `locks/`, `test/`.
+
+## Recovery
+
+Every step is safe to start again. A **busy marker** (`locks/<n>`) holds the process id of the run that owns it. When that process is gone (the Mac slept, the tab closed), `next` clears the marker and its worktree, and the labels on GitHub say where to carry on: a ticket still `factory:building` is built again (or handed to review if its PR already exists), and a PR keeps its station label until its step finishes. A missing test copy is started again.
 
 ## Run contract
 
-Every run's prompt names a **result file**. The agent's last act is writing that JSON file. `factory/run` reads it and does every GitHub write: push, PR, labels, comments. Runs only read GitHub; `factory/claude-settings.json` blocks pushes, merges and GitHub edits from inside a run.
+Every run's prompt names a **result file**. The agent's last act is writing that JSON file. `factory/run` reads it and does every GitHub write: push, PR, labels, comments, merge. Runs only read GitHub; `factory/claude-settings.json` blocks pushes, merges, GitHub edits and `factory/run` from inside a run.
 
 | Agent | Result file |
 |---|---|
@@ -56,11 +71,47 @@ Factory comments carry the marker `<!-- factory:fail -->` on failure, so the nex
 
 ## Crew
 
-| Agent | Status |
-|---|---|
-| `front-desk`, `build-lead`, `review-lead`, the four reviewers, `retro` | Ready |
-| `frontend-builder`, `backend-builder`, `platform-builder`, `qa` | Written once the app is scaffolded (stack: ADRs 0001–0005) |
+| Agent | Model | Job |
+|---|---|---|
+| `front-desk` | Opus | Talks with the user; writes decisions and tickets; on go, labels `ready-for-agent` |
+| `orchestrator` | Sonnet | Moves the line through `factory/run`; brings changes to the user to test |
+| `build-lead` | Opus | Plans a ticket and hands parts to builders, in Build and Rework |
+| `frontend-builder` | Sonnet | Public pages, components and styling, with browser tests |
+| `backend-builder` | Sonnet | Collections, hooks, access and migrations, with unit tests |
+| `platform-builder` | Sonnet | Dependencies, configuration, Docker, deploy |
+| `review-lead` | Sonnet | Runs the reviewers in parallel and merges their verdicts |
+| `spec-reviewer`, `standards-reviewer`, `test-reviewer` | Sonnet | Ticket fit, coding standards, tests |
+| `security-reviewer` | Opus | Logins, stored data, input, dependencies and secrets |
+| `qa` | Sonnet | Tests the acceptance criteria in a real browser; writes the user's test steps |
+| `retro` | Opus | Improves the factory after each merged PR |
 
 ## Running the app
 
-Filled in when the app is scaffolded: the commands to install, start and test the app, and the URL it serves on. `qa` and the builders read this section.
+One Next.js app with Payload inside (ADRs 0001, 0007, 0008). It needs Node 24 through fnm, pnpm, and Docker Desktop (on this Mac the CLI is in `~/.docker/bin`).
+
+First time, from the repo root:
+
+```
+fnm use --install-if-missing          # Node version from .nvmrc
+mkdir -p ~/.config/news
+[ -e ~/.config/news/.env ] || sed -e "s/^PAYLOAD_SECRET=.*/PAYLOAD_SECRET=$(openssl rand -hex 32)/" \
+  -e "s/change-me/$(openssl rand -hex 24)/g" .env.example > ~/.config/news/.env
+chmod 600 ~/.config/news/.env
+ln -s ~/.config/news/.env .env        # the app reads secrets through this link
+pnpm install
+pnpm exec playwright install chromium
+```
+
+Every time:
+
+```
+docker compose up -d --wait           # PostgreSQL on 127.0.0.1:5432
+pnpm dev                              # the app on http://localhost:3000
+```
+
+- Home page: http://localhost:3000. Admin: http://localhost:3000/admin. On an empty database the admin asks you to create the first staff account.
+- Secrets live only in `~/.config/news/.env` (`.env.example` lists them). `factory/run` copies that file into every run's worktree as `.env`. Never print, commit or post its values.
+- One PostgreSQL server (Compose project `news`) is shared by every copy of the repo. Each copy uses its own database by setting `DATABASE_URL`, and Payload creates a missing database by itself: `news` for your own dev, `news_checks` for checks, `news_pr_<n>` for a test copy.
+- Tests: `pnpm test:int` (Vitest, `tests/int/`, uses the database in `DATABASE_URL`) and `pnpm test:e2e` (Playwright, `tests/e2e/`, starts `pnpm dev` on `PORT`, default 3000). `factory/checks.sh` runs every gate on port 3100 with a fresh `news_checks`. Next.js allows one `pnpm dev` per folder, so stop yours before running checks or browser tests in the same folder.
+- Schema: in dev, Payload updates the database to match the code. Any change to collections or fields also needs `pnpm payload migrate:create <name>`, committed in `src/migrations/` (ADR 0004). Checks fail when one is missing.
+- After changing collections, run `pnpm generate:types` and `pnpm generate:importmap` and commit the results.
