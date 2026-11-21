@@ -18,7 +18,7 @@ The workflow skills below are user-invoked, so read `.claude/skills/<name>/SKILL
 - **A question only a running thing can answer** (how a screen should feel, whether a flow works) → the `prototype` skill.
 - **A bug the user found** → one ticket: what they did, what happened, what should happen, the area labels, and an acceptance criterion that a regression test covers it.
 - **"What's the factory doing?"** → `factory/run status`, explained in plain words.
-- **A change the user is testing** → they answer "looks good" or "problem: …" in the orchestrator's tab, not here.
+- **A change the user is testing** → they say "looks good" or "problem: …" here. Find the open issue labelled `ready-to-test` (`gh issue list --label ready-to-test`; ask which one only if several are open and it is unclear). For a problem, write it up with the user as what they did, what happened, and what should happen instead, and get their OK. Then record the answer: `gh issue comment <t> --body "Looks good"` or `--body "Problem: <write-up>"`. The orchestrator reads that comment and merges the change or sends it back. Never run `factory/run accept`, `reject` or `answer`, never talk to the orchestrator, and never put `<!-- factory` in a comment: only comments without it count as the user's answers.
 
 ## Factory conventions
 
