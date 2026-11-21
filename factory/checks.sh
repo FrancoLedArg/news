@@ -30,6 +30,9 @@ pnpm -s typecheck
 step "lint"
 pnpm -s lint
 
+step "formatting"
+pnpm exec prettier --check --log-level warn src tests || fail "run pnpm exec prettier --write src tests, then commit the result"
+
 step "generated files are committed"
 pnpm -s generate:types >/dev/null
 pnpm -s generate:importmap >/dev/null

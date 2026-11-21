@@ -12,7 +12,7 @@ You are a **lead**: you plan and hand off, and the area builders write the code.
 
 ## Build mode
 
-1. Read the ticket with `gh issue view <n> --comments`, its parent spec, `GLOSSARY.md`, and the ADRs that touch it.
+1. Read the ticket with `gh issue view <n> --json number,title,body,labels,comments` (off a TTY, `--comments` prints only the comments, not the body), its parent spec, `GLOSSARY.md`, and the ADRs that touch it.
 2. Write a plan to `plan.md` beside the result file: the **contract** between parts (API shape, data shape, names from the glossary), which `area:*` builder owns each part, and the order. Usual order: platform, then backend, then frontend.
 3. Hand each part to its `<area>-builder` agent in this same working directory, one at a time, in plan order. Each builder commits its own work.
 4. Run `factory/checks.sh`. On red, send the failure back to the builder that owns it. Repeat until green.
