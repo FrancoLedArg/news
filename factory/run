@@ -64,7 +64,7 @@ reopen_issue() { gh issue reopen "$1" >/dev/null; }
 create_issue() { gh issue create --title "$1" --body-file - --assignee @me | sed 's|.*/||'; }
 ensure_label() { gh label create "$1" --description "$2" --color "$3" --force >/dev/null; }
 open_blockers() { gh api "repos/{owner}/{repo}/issues/$1" --jq '.issue_dependencies_summary.blocked_by // 0'; }
-fail_count() { comments_json "$1" | jq -rs --arg m "$FAIL_MARK" '[.[] | select(.body | contains($m))] | length'; }
+fail_count() { comments_json "$1" | jq -rs --arg m "$FAIL_MARK" '[.[] | select(.author_association == "OWNER" and (.body | contains($m)))] | length'; }
 pr_branch() { gh pr view "$1" --json headRefName -q .headRefName; }
 pr_ticket() { gh pr view "$1" --json closingIssuesReferences -q '.closingIssuesReferences[0].number // empty'; }
 pr_state() { gh pr view "$1" --json state -q .state; }
@@ -165,7 +165,8 @@ Run directory: $RUN_DIR"
   [ -s "$RESULT" ] && jq -e . "$RESULT" >/dev/null 2>&1
 }
 
-result() { jq -r ".$1 // empty" "$RESULT"; }
+# Agent text is posted as the user's own account, so it must not carry the factory's hidden markers.
+result() { jq -r ".$1 // empty" "$RESULT" | sed 's/<!-- factory/\&lt;!-- factory/g'; }
 
 run_checks() {
   ( cd "$WT" && ./factory/checks.sh ) >"$RUN_DIR/checks.log" 2>&1
@@ -260,14 +261,14 @@ factory_comments() { comments_json "$1" | jq -c 'select(.author_association == "
 test_ticket_of() { # pr -> its test ticket, or nothing
   factory_comments "$1" | jq -rs '[.[].body | capture("<!-- factory:test-ticket (?<n>[0-9]+) -->")? | .n] | last // empty'
 }
-pr_of_test_ticket() { issue_body "$1" | sed -n 's/.*<!-- factory:test-for \([0-9][0-9]*\) -->.*/\1/p' | head -n 1; }
+pr_of_test_ticket() { issue_body "$1" | sed -n 's/.*<!-- factory:test-for \([0-9][0-9]*\) -->.*/\1/p' | tail -n 1; } # the real one is appended last
 
 # The user's answer on a test ticket, or nothing: the first comment after the factory's latest one that is
 # the owner's, unmarked, and starts with "looks good" or "problem:". Only open, ready-to-test tickets have answers.
 answer_of() { # ticket
   has_label "$1" ready-to-test && [ "$(issue_state "$1")" = open ] || return 0
   comments_json "$1" | jq -rs '
-    ([to_entries[] | select(.value.body | contains("<!-- factory")) | .key] | last // -1) as $f
+    ([to_entries[] | select(.value.author_association == "OWNER" and (.value.body | contains("<!-- factory"))) | .key] | last // -1) as $f
     | [.[$f + 1:][] | select(.author_association == "OWNER" and (.body | contains("<!-- factory") | not)
         and (.body | test("\\A\\s*(looks good|problem:)"; "i")))]
     | .[0].body // empty'
