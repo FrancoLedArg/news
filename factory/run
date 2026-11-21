@@ -254,8 +254,11 @@ start_copy() { # pr branch -> leaves WT at the copy's worktree
 # A change waiting for the user gets a GitHub issue "Test: <title>" labelled ready-to-test; the user answers
 # "looks good" or "problem: ..." on it (through the front desk). Linked both ways by hidden markers.
 
+# Anyone who can comment can write a marker, so only the user's own account writing a factory comment counts.
+factory_comments() { comments_json "$1" | jq -c 'select(.author_association == "OWNER" and (.body | contains("<!-- factory -->")))'; }
+
 test_ticket_of() { # pr -> its test ticket, or nothing
-  comments_json "$1" | jq -rs '[.[].body | capture("<!-- factory:test-ticket (?<n>[0-9]+) -->")? | .n] | last // empty'
+  factory_comments "$1" | jq -rs '[.[].body | capture("<!-- factory:test-ticket (?<n>[0-9]+) -->")? | .n] | last // empty'
 }
 pr_of_test_ticket() { issue_body "$1" | sed -n 's/.*<!-- factory:test-for \([0-9][0-9]*\) -->.*/\1/p' | head -n 1; }
 
@@ -462,7 +465,7 @@ cmd_ticket() {
   lock "$pr"
   if is_retro_branch "$(pr_branch "$pr")"; then steps="$(retro_steps)"
   else
-    steps="$(comments_json "$pr" | jq -rs '[.[].body | select(startswith("## QA: pass"))] | last // "" | split("\n## How to test\n\n")[1] // ""' \
+    steps="$(factory_comments "$pr" | jq -rs '[.[].body | select(startswith("## QA: pass"))] | last // "" | split("\n## How to test\n\n")[1] // ""' \
       | grep -v '^<!-- factory' | sed -e '/./,$!d')"
     [ -n "$steps" ] || steps="Open the test copy and look at what the change describes."
   fi
@@ -475,6 +478,7 @@ cmd_answer() {
   ans="$(answer_of "$t")"; [ -n "$ans" ] || { say "no answer on #$t"; return 0; }
   pr="$(pr_of_test_ticket "$t")"
   [ -n "$pr" ] || { rm_label "$t" ready-to-test; say "#$t does not name its change; ignoring it"; return 0; }
+  [ "$(test_ticket_of "$pr")" = "$t" ] || die "#$t is not the test ticket of PR #$pr; not acting on it"
   lc="$(printf '%s' "$ans" | tr '[:upper:]' '[:lower:]')"; [[ $lc =~ $re ]] && good=1
   has_label "$pr" ready-for-acceptance && ready=1
   if [ "$(pr_state "$pr")" = OPEN ] && [ "$ready" = 1 ]; then
@@ -562,6 +566,7 @@ cmd_next() {
     [ -n "$(answer_of "$t")" ] || continue
     p="$(pr_of_test_ticket "$t")"
     [ -z "$p" ] || ! lock_alive "$FACTORY_HOME/locks/$p" || continue
+    [ -z "$p" ] || [ "$(test_ticket_of "$p")" = "$t" ] || continue # not that change's own ticket: cmd_answer would refuse it
     echo "answer $t"; return 0
   done
   if [ -n "$(live_locks)" ]; then say "in progress: $(live_locks | tr '\n' ' ')"; echo wait; return 0; fi
