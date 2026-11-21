@@ -15,7 +15,7 @@ The factory only moves while the **orchestrator** runs (ADR 0006): the user star
 | Acceptance | `ready-for-acceptance` | the user, in the orchestrator's tab | "Looks good": merged, test copy stopped, `factory:retro`. "Problem: …": a comment and `factory:rework` |
 | Retro | `factory:retro` on a merged PR | `retro` | A PR changing the factory itself, `ready-for-acceptance` |
 
-**Checks** (`factory/checks.sh`: install, typecheck, lint, generated files, migrations, unit tests, build, browser tests) run at the start of every Review, and `build-lead` runs them until green in Build and Rework.
+**Checks** (`factory/checks.sh`: install, typecheck, lint, formatting, generated files, migrations, unit tests, build, browser tests) run at the start of every Review, and `build-lead` runs them until green in Build and Rework.
 
 **Up to date with `main`**: Review, QA and the test copy first merge the latest `main` into the PR. New commits after review send the PR back to `factory:review`. A conflict goes to `factory:rework` as a finding.
 

@@ -1,6 +1,6 @@
 # Coding standards
 
-How code in this repo is written. `factory/checks.sh` enforces types, lint, generated files, migrations, tests and the build; this file covers what it can't. `GLOSSARY.md` and `docs/adr/` win over anything here.
+How code in this repo is written. `factory/checks.sh` enforces types, lint, Prettier formatting, generated files, migrations, tests and the build; this file covers what it can't. `GLOSSARY.md` and `docs/adr/` win over anything here.
 
 ## Where things go
 
