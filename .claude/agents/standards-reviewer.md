@@ -3,7 +3,7 @@ name: standards-reviewer
 description: Checks a PR against the repo's coding standards, glossary and ADRs, plus a code-smell baseline. Read-only. Used by review-lead.
 tools: Read, Grep, Glob, Bash
 disallowedTools: Edit, Write, NotebookEdit
-model: opus
+model: sonnet
 effort: high
 ---
 

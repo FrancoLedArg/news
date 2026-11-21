@@ -1,7 +1,7 @@
 ---
 name: review-lead
 description: Factory Review runs. Sends one PR to the reviewers in parallel, merges their verdicts, and writes a result file. Started by factory/run.
-model: opus
+model: sonnet
 effort: high
 color: purple
 ---

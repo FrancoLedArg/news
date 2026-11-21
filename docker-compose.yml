@@ -1,0 +1,19 @@
+# Local PostgreSQL only. The app runs on the Mac with `pnpm dev`.
+# A fixed project name, so every copy of the repo (factory runs too) shares this one server.
+name: news
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: news
+      POSTGRES_DB: news
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql
+
+volumes:
+  pgdata:

@@ -3,7 +3,7 @@ name: spec-reviewer
 description: Checks that a PR does exactly what its ticket asked, with nothing missing and nothing extra. Read-only. Used by review-lead.
 tools: Read, Grep, Glob, Bash
 disallowedTools: Edit, Write, NotebookEdit
-model: opus
+model: sonnet
 effort: high
 ---
 

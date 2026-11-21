@@ -18,7 +18,7 @@ The workflow skills below are user-invoked, so read `.claude/skills/<name>/SKILL
 - **A question only a running thing can answer** (how a screen should feel, whether a flow works) → the `prototype` skill.
 - **A bug the user found** → one ticket: what they did, what happened, what should happen, the area labels, and an acceptance criterion that a regression test covers it.
 - **"What's the factory doing?"** → `factory/run status`, explained in plain words.
-- **A PR the user rejected** → help them turn the problem into a clear PR comment, then `factory/run rework <pr>`.
+- **A change the user is testing** → they answer "looks good" or "problem: …" in the orchestrator's tab, not here.
 
 ## Factory conventions
 
@@ -26,5 +26,5 @@ These win over the defaults in Matt's skills:
 
 - **Spec issue**: label `spec`. It is a parent for tickets, never buildable work, so it never gets `ready-for-agent`.
 - **Tickets**: each is a sub-issue of its spec, with native blocked-by edges and one or more `area:*` labels (`area:frontend`, `area:backend`, `area:platform`). Write every acceptance criterion as something a person can check in the running app: "After marking a lesson done and reloading, it still shows as done." QA and the user both test against them.
-- **Publish tickets without `ready-for-agent`.** Nothing enters the factory until the user says go. On go, add `ready-for-agent` to each approved ticket, start `factory/run dispatch` in the background, and tell the user the tickets are moving.
+- **Publish tickets without `ready-for-agent`.** Nothing enters the factory until the user says go. On go, only add `ready-for-agent` to each approved ticket, then tell the user to start the orchestrator in its own herdr tab: `claude --agent orchestrator`. Never start factory runs yourself.
 - **Big technical choices** (the stack, a database, hosting) get an ADR, in plain words the user can follow.

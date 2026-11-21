@@ -1,0 +1,38 @@
+import { postgresAdapter } from '@payloadcms/db-postgres'
+import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import path from 'path'
+import { buildConfig } from 'payload'
+import { fileURLToPath } from 'url'
+import sharp from 'sharp'
+
+import { Staff } from './collections/Staff'
+import { migrations } from './migrations'
+
+const filename = fileURLToPath(import.meta.url)
+const dirname = path.dirname(filename)
+
+export default buildConfig({
+  admin: {
+    user: Staff.slug,
+    importMap: {
+      baseDir: path.resolve(dirname),
+    },
+  },
+  collections: [Staff],
+  editor: lexicalEditor(),
+  // Pages use the Local API (ADR 0007); an unused public GraphQL API is only attack surface.
+  graphQL: { disable: true },
+  secret: process.env.PAYLOAD_SECRET || '',
+  typescript: {
+    outputFile: path.resolve(dirname, 'payload-types.ts'),
+  },
+  db: postgresAdapter({
+    pool: {
+      connectionString: process.env.DATABASE_URL || '',
+    },
+    // Development pushes schema changes itself; production applies the committed migrations (ADR 0004).
+    prodMigrations: migrations,
+  }),
+  sharp,
+  plugins: [],
+})
