@@ -279,26 +279,34 @@ section() { awk -v h="## $1" '$0 == h {on = 1; next} /^## / {on = 0} on' | sed -
 
 retro_steps() { printf '1. Read what this changes in the factory, above.\n2. Decide whether you agree.\n'; }
 
+# What a retro PR's body holds: the plain summary first, then the technical write-up under a heading the user can skip.
+TECH="## Technical details (you can skip this)"
+retro_body() { printf '%s\n\n%s\n\n%s\n\n---\n_Proposed by the factory retro. Merge only if you agree._\n' "$1" "$TECH" "$2"; }
+
 # Opens the test ticket of a PR, or, when it has one (a later pass after rework), puts new steps on it.
-open_test_ticket() { # pr steps-markdown
-  local pr="$1" steps="$2" t branch copy built="" tk refs
-  branch="$(pr_branch "$pr")"
+# The plain summary is for the user, who is not a programmer; with none, the ticket's title (then the PR's) stands in.
+open_test_ticket() { # pr steps-markdown plain-summary
+  local pr="$1" steps="$2" plain="${3:-}" t branch copy tech="" tk refs
+  branch="$(pr_branch "$pr")"; tk="$(pr_ticket "$pr")"
   if is_retro_branch "$branch"; then copy="This only changes the factory, so there is no test copy to open."
   else copy="**Test copy:** $(copy_url "$pr")"; fi
+  if [ -n "$plain" ]; then :; elif [ -n "$tk" ]; then plain="$(issue_title "$tk")"; else plain="$(pr_title "$pr")"; fi
   t="$(test_ticket_of "$pr")"
   if [ -n "$t" ]; then
-    printf '## New steps\n\n%s\n\n%s\n\n%s\n' "$copy" "$steps" "$ASK" | comment "$t"
+    printf '## In plain words\n\n%s\n\n## New steps\n\n%s\n\n%s\n\n%s\n' "$plain" "$copy" "$steps" "$ASK" | comment "$t"
     [ "$(issue_state "$t")" = open ] || reopen_issue "$t"
   else
-    tk="$(pr_ticket "$pr")"; refs="Change: #$pr"; [ -z "$tk" ] || refs="$refs"$'\n'"Ticket: #$tk"
-    if is_retro_branch "$branch"; then built="$(pr_body "$pr" | awk '$0 == "---" {exit} 1')"
+    refs="Change: #$pr"; [ -z "$tk" ] || refs="$refs"$'\n'"Ticket: #$tk"
+    if is_retro_branch "$branch"; then
+      tech="$(pr_body "$pr" | awk -v h="$TECH" '$0 == "---" {exit} $0 == h {on = 1; next} on' | sed -e '/./,$!d')"
+      [ -n "$tech" ] || tech="$(pr_body "$pr" | awk '$0 == "---" {exit} 1')" # older retro PRs have no plain part
     else
-      [ -z "$tk" ] || built="$(issue_body "$tk" | section "What to build")"
-      if [ -n "$built" ]; then :; elif [ -n "$tk" ]; then built="$(issue_title "$tk")"; else built="$(pr_title "$pr")"; fi
+      [ -z "$tk" ] || tech="$(issue_body "$tk" | section "What to build")"
+      if [ -n "$tech" ]; then :; elif [ -n "$tk" ]; then tech="$(issue_title "$tk")"; else tech="$(pr_title "$pr")"; fi
     fi
     ensure_label ready-to-test "A change waiting for you to test" 0E8A16
-    t="$(printf '%s\n\n## What was built\n\n%s\n\n## How to test\n\n%s\n\n%s\n\n%s\n\n<!-- factory:test-for %s -->\n' \
-      "$copy" "$built" "$steps" "$refs" "$ASK" "$pr" | create_issue "Test: $(pr_title "$pr")")"
+    t="$(printf '## In plain words\n\n%s\n\n%s\n\n## How to test\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n<!-- factory:test-for %s -->\n' \
+      "$plain" "$copy" "$steps" "$ASK" "$TECH" "$tech" "$refs" "$pr" | create_issue "Test: $(pr_title "$pr")")"
     printf 'Test ticket: #%s\n\n<!-- factory:test-ticket %s -->\n' "$t" "$t" | comment "$pr"
   fi
   add_label "$t" ready-to-test
@@ -424,10 +432,10 @@ cmd_qa() {
     stop_copy "$pr"; die "QA of PR #$pr ended without a result (log: $LOG)"
   fi
   if [ "$(result verdict)" = pass ]; then
-    printf '## QA: pass\n\n%s\n\n## How to test\n\n%s\n' "$(result report)" "$(result how_to_test)" | comment "$pr"
+    printf '## QA: pass\n\n## In plain words\n\n%s\n\n## QA report\n\n%s\n\n## How to test\n\n%s\n' "$(result plain_summary)" "$(result report)" "$(result how_to_test)" | comment "$pr"
     move_label "$pr" factory:qa ready-for-acceptance
     gh pr ready "$pr" >/dev/null
-    open_test_ticket "$pr" "$(result how_to_test)"
+    open_test_ticket "$pr" "$(result how_to_test)" "$(result plain_summary)"
     say "PR #$pr passed QA: ready-for-acceptance at $(copy_url "$pr")"
   else
     stop_copy "$pr"
@@ -459,18 +467,21 @@ cmd_test() {
 
 # Catch-up: opens the test ticket of a change that was already waiting for the user.
 cmd_ticket() {
-  local pr="$1" steps
+  local pr="$1" steps plain="" qa
   [ "$(pr_state "$pr")" = OPEN ] || die "PR #$pr is not open"
   has_label "$pr" ready-for-acceptance || die "PR #$pr is not labelled ready-for-acceptance"
   [ -z "$(test_ticket_of "$pr")" ] || die "PR #$pr already has a test ticket"
   lock "$pr"
-  if is_retro_branch "$(pr_branch "$pr")"; then steps="$(retro_steps)"
+  if is_retro_branch "$(pr_branch "$pr")"; then
+    steps="$(retro_steps)"
+    if pr_body "$pr" | grep -qxF "$TECH"; then plain="$(pr_body "$pr" | awk -v h="$TECH" '$0 == h {exit} 1' | sed -e '/./,$!d')"; fi
   else
-    steps="$(factory_comments "$pr" | jq -rs '[.[].body | select(startswith("## QA: pass"))] | last // "" | split("\n## How to test\n\n")[1] // ""' \
-      | grep -v '^<!-- factory' | sed -e '/./,$!d')"
+    qa="$(factory_comments "$pr" | jq -rs '[.[].body | select(startswith("## QA: pass"))] | last // ""')"
+    steps="$(printf '%s' "$qa" | jq -Rrs 'split("\n## How to test\n\n")[1] // ""' | { grep -v '^<!-- factory' || true; } | sed -e '/./,$!d')"
+    plain="$(printf '%s\n' "$qa" | section "In plain words" | { grep -v '^<!-- factory' || true; })"
     [ -n "$steps" ] || steps="Open the test copy and look at what the change describes."
   fi
-  open_test_ticket "$pr" "$steps"
+  open_test_ticket "$pr" "$steps" "$plain"
 }
 
 # Acts on the user's answer on a test ticket. Removing ready-to-test is the "handled" mark, so a restart acts once.
@@ -531,7 +542,7 @@ cmd_reject() {
 }
 
 cmd_retro() {
-  local pr="$1" branch="factory/retro-$1" ticket rpr
+  local pr="$1" branch="factory/retro-$1" ticket rpr plain
   [ "$(pr_state "$pr")" = MERGED ] || { rm_label "$pr" factory:retro; die "PR #$pr is not merged"; }
   lock "retro-$pr"
   ticket="$(pr_ticket "$pr")"
@@ -547,11 +558,12 @@ cmd_retro() {
     say "retro of PR #$pr: nothing to change"; return 0
   fi
   git -C "$WT" push -q --force -u origin "$branch"
+  plain="$(result plain_summary)"; [ -n "$plain" ] || plain="Changes to how the factory works, proposed after #$pr."
   gh pr create --base "$BASE" --head "$branch" --title "Factory retro after #$pr" \
-    --body "$(printf '%s\n\n---\n_Proposed by the factory retro. Merge only if you agree._\n' "$(result summary)")" >/dev/null
+    --body "$(retro_body "$plain" "$(result summary)")" >/dev/null
   rpr="$(gh pr view "$branch" --json number -q .number)"
   add_label "$rpr" ready-for-acceptance
-  open_test_ticket "$rpr" "$(retro_steps)"
+  open_test_ticket "$rpr" "$(retro_steps)" "$plain"
   rm_label "$pr" factory:retro
   say "retro of PR #$pr opened a PR for you"
 }

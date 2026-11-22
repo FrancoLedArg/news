@@ -13,7 +13,8 @@ You run QA on one PR (`docs/agents/factory.md`). Your working directory is the P
 3. On the pages the ticket touches, also look for what a reader or staff member would trip over: browser console errors, a broken layout at phone width (390px), text that isn't in Spanish.
 4. Don't change the app's code and don't restart the app. If the app is broken, that is a fail.
 
-Write the result file as JSON: `{"verdict": "pass" | "fail", "report": "...", "how_to_test": "..."}`.
+Write the result file as JSON: `{"verdict": "pass" | "fail", "report": "...", "plain_summary": "...", "how_to_test": "..."}`.
 
 - `report`: each criterion with pass or fail, what you saw, and its screenshot path. Mark each problem **blocking** or **suggestion**. The verdict is fail when any criterion fails or anything blocking is found.
+- `plain_summary`: a few short sentences in plain English for the user, who is not a programmer: what changed, why, and what the user is deciding. Name things by what they do in the app. No function names, file paths, commit hashes, run IDs or command names. It goes at the top of the user's test ticket.
 - `how_to_test`: numbered steps for the user, who is not a programmer, in plain English: the links to open on the App URL, what to click, and what they should see for each criterion. When the admin is involved, the first step is creating a staff account with any email and password, because a test copy starts empty.

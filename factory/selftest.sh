@@ -124,22 +124,26 @@ The home page shows $2 in plain words.
 
 # QA pass opens a test ticket
 user_pr 11 "Noticias"
-( open_test_ticket 11 $'1. Open the test copy.\n2. Look at the news list.' ) 2>/dev/null
+( open_test_ticket 11 $'1. Open the test copy.\n2. Look at the news list.' "The home page now lists the latest news. You are deciding whether it looks right." ) 2>/dev/null
 t1="$(test_ticket_of 11)"
 check "a QA pass opens a test ticket titled Test: <PR title>, assigned, labelled ready-to-test" \
   '[ -n "$t1" ] && [ "$(issue_title "$t1")" = "Test: Noticias" ] && grep -q -- "--assignee @me" "$G/$t1/args" && labels_of "$t1" | grep -qw ready-to-test && grep -qx ready-to-test "$G/labels-created"'
-check "the test ticket holds the copy link, what was built, the steps, and the line to tell the front desk" \
+check "the test ticket holds the copy link, the technical details, the steps, and the line to tell the front desk" \
   'body_has "$t1" "**Test copy:** http://localhost:4011" && body_has "$t1" "The home page shows Noticias in plain words." && body_has "$t1" "2. Look at the news list." && body_has "$t1" "Change: #11" && body_has "$t1" "Ticket: #10" && ! body_has "$t1" "Hidden detail" && body_has "$t1" "Tell the front desk \"looks good\" or \"problem: …\"."'
-check "the test ticket ends with its hidden link to the PR, after the line to the user" \
-  '[ "$(tail -n 1 "$G/$t1/body")" = "<!-- factory:test-for 11 -->" ] && [ "$(tail -n 3 "$G/$t1/body" | head -n 1)" = "Tell the front desk \"looks good\" or \"problem: …\"." ] && [ "$(pr_of_test_ticket "$t1")" = 11 ]'
+check "the test ticket ends with its hidden link to the PR, after the technical details" \
+  '[ "$(tail -n 1 "$G/$t1/body")" = "<!-- factory:test-for 11 -->" ] && [ "$(tail -n 3 "$G/$t1/body" | head -n 1)" = "Ticket: #10" ] && [ "$(pr_of_test_ticket "$t1")" = 11 ]'
+check "the test ticket opens with the plain-words summary, then the copy link, then the steps" \
+  '[ "$(head -n 1 "$G/$t1/body")" = "## In plain words" ] && [ "$(sed -n 3p "$G/$t1/body")" = "The home page now lists the latest news. You are deciding whether it looks right." ] && [ "$(sed -n 5p "$G/$t1/body")" = "**Test copy:** http://localhost:4011" ] && [ "$(sed -n 7p "$G/$t1/body")" = "## How to test" ]'
+check "the test ticket puts the technical details under a heading that says to skip them, after the steps and the line to the user" \
+  'l="$(grep -n "^## Technical details (you can skip this)$" "$G/$t1/body" | cut -d: -f1)"; [ -n "$l" ] && [ "$l" -gt "$(grep -n "^2. Look at the news list.$" "$G/$t1/body" | cut -d: -f1)" ] && [ "$l" -gt "$(grep -n "^Tell the front desk" "$G/$t1/body" | cut -d: -f1)" ] && [ "$(grep -c "^## " "$G/$t1/body")" = 3 ] && [ "$(sed -n "$((l + 2))p" "$G/$t1/body")" = "The home page shows Noticias in plain words." ] && ! sed -n "1,$((l - 1))p" "$G/$t1/body" | grep -qE "Change: #|Ticket: #|What to build"'
 check "the PR links to its test ticket, and every factory comment is marked" \
   'ctext 11 | grep -q "Test ticket: #$t1" && [ "$(comments_json 11 | jq -s "[.[] | select(.body | contains(\"<!-- factory -->\"))] | length")" = 1 ] && calls | grep -q "^notify "'
 
 # A later pass after rework: same ticket, new steps, label back
 rm_label "$t1" ready-to-test
-( open_test_ticket 11 "1. The fixed step." ) 2>/dev/null
+( open_test_ticket 11 "1. The fixed step." "The news list is fixed." ) 2>/dev/null
 check "a later pass puts new steps on the same ticket and the label back (no second ticket)" \
-  '[ "$(ls "$G" | grep -E "^3[0-9][0-9]$" | wc -l | tr -d " ")" = 1 ] && ctext "$t1" | grep -q "## New steps" && ctext "$t1" | grep -q "1. The fixed step." && ctext "$t1" | grep -q "<!-- factory -->" && labels_of "$t1" | grep -qw ready-to-test'
+  '[ "$(ls "$G" | grep -E "^3[0-9][0-9]$" | wc -l | tr -d " ")" = 1 ] && [ "$(ctext "$t1" | grep -c "^## In plain words$")" = 1 ] && ctext "$t1" | grep -q "^The news list is fixed.$" && ctext "$t1" | grep -q "## New steps" && ctext "$t1" | grep -q "1. The fixed step." && ctext "$t1" | grep -q "<!-- factory -->" && labels_of "$t1" | grep -qw ready-to-test'
 
 # "Looks good"
 speak OWNER "$t1" "  Looks good, thanks"
@@ -197,15 +201,19 @@ new_item 23 "Factory retro after #9" $'The orchestrator never asks the user anyt
 add_label 23 ready-for-acceptance
 user_pr 25 "Tiempo"
 printf '## QA: pass\n\nAll good.\n\n## How to test\n\n1. Old steps.\n' | comment 25
-printf '## QA: pass\n\nAll good.\n\n## How to test\n\n1. Newest steps.\n2. Second.\n' | comment 25
+printf '## QA: pass\n\n## In plain words\n\nThe weather page is new. You decide if it reads well.\n\n## QA report\n\nAll good.\n\n## How to test\n\n1. Newest steps.\n2. Second.\n' | comment 25
 check "a ready-for-acceptance PR with no test ticket makes next print ticket <pr>" '[ "$(nxt)" = "ticket 23" ]'
 ( cmd_ticket 23 ) 2>/dev/null; t7="$(test_ticket_of 23)"
 check "a retro PR gets a test ticket that says what it changes and has no test copy link" \
   '[ -n "$t7" ] && [ "$(issue_title "$t7")" = "Test: Factory retro after #9" ] && body_has "$t7" "The orchestrator never asks the user anything now." && ! body_has "$t7" "Proposed by the factory retro" && ! body_has "$t7" "localhost" && body_has "$t7" "no test copy" && labels_of "$t7" | grep -qw ready-to-test'
+check "an older retro PR (no plain part) falls back to its title for the plain words and keeps its text as technical details" \
+  '[ "$(sed -n 3p "$G/$t7/body")" = "Factory retro after #9" ] && l="$(grep -n "^## Technical details (you can skip this)$" "$G/$t7/body" | cut -d: -f1)" && [ "$(sed -n "$((l + 2))p" "$G/$t7/body")" = "The orchestrator never asks the user anything now." ]'
 check "next then asks for the ticket of the next waiting PR" '[ "$(nxt)" = "ticket 25" ]'
 ( cmd_ticket 25 ) 2>/dev/null; t8="$(test_ticket_of 25)"
 check "catch-up uses the latest How to test from the PR's QA comments" \
   'body_has "$t8" "1. Newest steps." && body_has "$t8" "2. Second." && ! body_has "$t8" "Old steps" && ! body_has "$t8" "<!-- factory -->"'
+check "catch-up recovers the plain summary from the QA comment, and not the QA report" \
+  '[ "$(head -n 1 "$G/$t8/body")" = "## In plain words" ] && [ "$(sed -n 3p "$G/$t8/body")" = "The weather page is new. You decide if it reads well." ] && ! sed -n 1,5p "$G/$t8/body" | grep -q "All good"'
 check "with every waiting PR ticketed and its copy alive, next is idle, not done" '[ "$(nxt)" = idle ]'
 ( cmd_ticket 25 ) 2>/dev/null; rc=$?
 check "ticket refuses a PR that already has a test ticket" '[ $rc != 0 ]'
@@ -213,6 +221,19 @@ rm_label 23 ready-for-acceptance; rm_label 25 ready-for-acceptance
 check "idle (not done) while only an open ready-to-test ticket is left" '[ "$(nxt)" = idle ]'
 rm_label "$t7" ready-to-test; rm_label "$t8" ready-to-test
 check "done when no PR is waiting and no test ticket is open" '[ "$(nxt)" = done ]'
+
+# (set -e as in factory/run, where a failing pipe aborts.) Catch-up on an older QA pass with no plain-words section: the ticket title stands in, and the ticket still opens
+user_pr 71 "Radio"
+printf '## QA: pass\n\nAll good.\n\n## How to test\n\n1. Old steps.\n' | comment 71
+( set -e; cmd_ticket 71 ) 2>/dev/null; tn1="$(test_ticket_of 71)"
+check "catch-up on a QA pass with no plain-words section still opens the ticket, with the ticket title as the summary" \
+  '[ -n "$tn1" ] && [ "$(head -n 1 "$G/$tn1/body")" = "## In plain words" ] && [ "$(sed -n 3p "$G/$tn1/body")" = "Ticket of Radio" ] && body_has "$tn1" "1. Old steps."'
+user_pr 73 "Cine2"
+printf '## QA: pass\n\nAll good.\n' | comment 73
+( set -e; cmd_ticket 73 ) 2>/dev/null; tn2="$(test_ticket_of 73)"
+check "catch-up on a QA pass with neither section still opens the ticket, with default steps" \
+  '[ -n "$tn2" ] && body_has "$tn2" "Open the test copy and look at what the change describes."'
+rm_label 71 ready-for-acceptance; rm_label 73 ready-for-acceptance; rm_label "$tn1" ready-to-test; rm_label "$tn2" ready-to-test
 
 # A test copy that restarts into rework takes the ticket off the user's list
 user_pr 27 "Foro" pr-conflict; ( open_test_ticket 27 "1. Look." ) 2>/dev/null; t9="$(test_ticket_of 27)"
@@ -237,19 +258,29 @@ user_pr_qa() { new_item 32 "Ticket of Radio" $'## What to build\n\nThe home page
 user_pr_qa
 (
   lock() { :; }; sync_pr() { return 0; }; start_copy() { :; }; agent_run() { :; }; prepare_wt() { :; }
-  result() { case "$1" in verdict) echo pass;; report) echo "All good.";; how_to_test) echo "1. The wired step.";; esac; }
+  result() { case "$1" in verdict) echo pass;; report) echo "All good.";; how_to_test) echo "1. The wired step.";; plain_summary) echo "The radio page is ready. You decide if it looks right.";; esac; }
   cmd_qa 33
 ) >/dev/null 2>&1; t11="$(test_ticket_of 33)"
 check "cmd_qa on a pass opens the test ticket with the agent's steps" \
   '[ -n "$t11" ] && [ "$(issue_title "$t11")" = "Test: Radio" ] && body_has "$t11" "1. The wired step." && body_has "$t11" "Change: #33" && body_has "$t11" "Ticket: #32" && body_has "$t11" "The home page shows Radio." && labels_of "$t11" | grep -qw ready-to-test && labels_of 33 | grep -qw ready-for-acceptance'
+check "cmd_qa puts the plain summary first in the PR's QA comment and at the top of the test ticket" \
+  'ctext 33 | grep -q "^## QA: pass$" && ctext 33 | grep -A2 "^## In plain words$" | grep -q "^The radio page is ready." && [ "$(head -n 1 "$G/$t11/body")" = "## In plain words" ] && [ "$(sed -n 3p "$G/$t11/body")" = "The radio page is ready. You decide if it looks right." ]'
 new_item 35 "Some change" "Closes #34" pr-run; echo MERGED >"$G/35/prstate"
 (
   lock() { :; }; agent_run() { git -C "$WT" commit -q --allow-empty -m retro; }; prepare_wt() { :; }
-  result() { case "$1" in status) echo done;; summary) echo "The retro changed the tests.";; esac; }
+  result() { case "$1" in status) echo done;; summary) echo "The retro changed the tests.";; plain_summary) echo "The factory now checks more. You decide if you agree.";; esac; }
   cmd_retro 35; cleanup
 ) >/dev/null 2>&1; t12="$(test_ticket_of 41)"
 check "cmd_retro opens a test ticket for its PR, with the retro steps and no test copy" \
   '[ -n "$t12" ] && [ "$(issue_title "$t12")" = "Test: Factory retro after #35" ] && body_has "$t12" "The retro changed the tests." && body_has "$t12" "1. Read what this changes in the factory, above." && body_has "$t12" "Change: #41" && body_has "$t12" "no test copy" && labels_of "$t12" | grep -qw ready-to-test'
+check "a retro ticket has the same shape: plain words first, technical details under the skip heading" \
+  '[ "$(head -n 1 "$G/$t12/body")" = "## In plain words" ] && [ "$(sed -n 3p "$G/$t12/body")" = "The factory now checks more. You decide if you agree." ] && l="$(grep -n "^## Technical details (you can skip this)$" "$G/$t12/body" | cut -d: -f1)" && [ "$(sed -n "$((l + 2))p" "$G/$t12/body")" = "The retro changed the tests." ] && [ "$l" -gt "$(grep -n "^Tell the front desk" "$G/$t12/body" | cut -d: -f1)" ]'
+check "the retro PR body leads with the plain summary, then the technical details under the skip heading" \
+  '[ "$(head -n 1 "$G/41/body")" = "The factory now checks more. You decide if you agree." ] && grep -qx "## Technical details (you can skip this)" "$G/41/body" && grep -qx "The retro changed the tests." "$G/41/body" && [ "$(grep -c "^---$" "$G/41/body")" = 1 ]'
+new_item 47 "Factory retro after #12" "$(retro_body "The factory explains things plainly now." "Changed the QA agent file.")" factory/retro-12; add_label 47 ready-for-acceptance
+( cmd_ticket 47 ) 2>/dev/null; t17="$(test_ticket_of 47)"
+check "catch-up recovers a retro PR's plain summary from its body, and its technical part separately" \
+  '[ "$(head -n 1 "$G/$t17/body")" = "## In plain words" ] && [ "$(sed -n 3p "$G/$t17/body")" = "The factory explains things plainly now." ] && body_has "$t17" "Changed the QA agent file." && ! body_has "$t17" "Proposed by the factory retro"'
 
 # Only the user's own factory comments count: a stranger's markers and QA steps are ignored
 user_pr 37 "Alarma"; ( open_test_ticket 37 "1. Look." ) 2>/dev/null; t13="$(test_ticket_of 37)"
