@@ -28,7 +28,7 @@ The `FACTORY_MAX_FAILS`th (default 3) failed check, review, QA or user test on o
 - Tickets: `ready-for-agent` → `factory:building` → (PR opened). A spec issue carries `spec` and is never built.
 - PRs: `factory:review` → `factory:qa` → `ready-for-acceptance` → merged with `factory:retro` until the retro ran. `factory:rework` and `factory:stuck` on failure.
 - Test tickets: an issue titled `Test: <PR title>`, assigned to the user, labelled `ready-to-test` and nothing else (never `ready-for-agent` or `area:*`). It opens with `## In plain words`, a short summary the user can follow without help (what changed, why, what they are deciding; written by QA, or by the retro for a factory change), then the test copy link (none for a retro PR), the numbered steps, and "Tell the front desk "looks good" or "problem: …"". Under `## Technical details (you can skip this)` come what was built (the ticket's "What to build", or the retro's technical summary), `Change: #<pr>` and `Ticket: #<n>`. QA's pass comment and the retro PR body keep the plain summary first, so `ticket <pr>` can rebuild it; with none (older PRs) the ticket's title stands in. Hidden markers link it both ways: `<!-- factory:test-for <pr> -->` in its body and `<!-- factory:test-ticket <t> -->` in a comment on the PR. `ready-to-test` leaves when the answer is acted on, or when the PR leaves `ready-for-acceptance`.
-- `area:frontend`, `area:backend`, `area:platform` on a ticket pick the builders. One ticket can carry several.
+- `area:frontend`, `area:backend`, `area:platform` on a ticket pick the builders. One ticket can carry several. A ticket that changes the factory itself takes `area:platform`.
 
 ## Commands
 
@@ -83,7 +83,7 @@ An **answer** on a test ticket is a comment that: is on an open issue still labe
 | `build-lead` | Opus | Plans a ticket and hands parts to builders, in Build and Rework |
 | `frontend-builder` | Sonnet | Public pages, components and styling, with browser tests |
 | `backend-builder` | Sonnet | Collections, hooks, access and migrations, with unit tests |
-| `platform-builder` | Sonnet | Dependencies, configuration, Docker, deploy |
+| `platform-builder` | Sonnet | Dependencies, configuration, Docker, deploy, and factory changes a ticket asks for |
 | `review-lead` | Sonnet | Runs the reviewers in parallel and merges their verdicts |
 | `spec-reviewer`, `standards-reviewer`, `test-reviewer` | Sonnet | Ticket fit, coding standards, tests |
 | `security-reviewer` | Opus | Logins, stored data, input, dependencies and secrets |
