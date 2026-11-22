@@ -26,6 +26,14 @@ _Avoid_: Unpublished, pending
 A post that is visible to readers.
 _Avoid_: Live, public, active
 
+**Summary** (_bajada_):
+The short text under a post's title that tells the reader what the post is about.
+_Avoid_: Excerpt, lead, subtitle, description
+
+**Cover image** (_imagen principal_):
+The image at the top of a post, with a caption. It also represents the post in lists and in link previews.
+_Avoid_: Featured image, thumbnail, hero
+
 **Author** (_autor_):
 The staff member who created a post.
 _Avoid_: Byline, writer, creator

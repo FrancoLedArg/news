@@ -52,9 +52,9 @@ Uses the five default triage labels: needs-triage, needs-info, ready-for-agent, 
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
-## Factory
+## Working on the app
 
-This repo is built by a software factory: a front desk agent for ideas, and factory runs for code, review and QA. Read `docs/agents/factory.md` before changing anything in `.claude/agents/` or `factory/`, or when your prompt says you are in a factory run.
+The user implements tickets in a normal Claude session (`/implement <ticket>`), not through a factory (ADR 0012). How to run the app, its database and its tests: `docs/running-the-app.md`. Before saving work, `scripts/checks.sh` must pass.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

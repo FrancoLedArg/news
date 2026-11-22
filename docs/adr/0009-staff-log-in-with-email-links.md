@@ -2,7 +2,7 @@
 
 Staff log in by typing their email address. The app emails them a login link and a 6-digit code, valid for a few minutes and usable once. Opening the link, or typing the code on the login page, logs them in. There are no passwords to guess, leak or reuse, and it works on any computer, including the shared newsroom computers. It is the same kind of login GitHub and Anthropic offer.
 
-Payload 3 has no built-in email login, so this uses Better Auth's email login through a community Payload plugin. The ticket that builds this login picks the plugin after checking that it works with our pinned Payload version. Until then, the starting app uses Payload's built-in password login on the developer's Mac only, as scaffolding. The email login replaces it before launch and goes through the factory, so the security reviewer checks it.
+Payload 3 has no built-in email login, so this uses Better Auth's email login through a community Payload plugin. The ticket that builds this login picks the plugin after checking that it works with our pinned Payload version. Until then, the starting app uses Payload's built-in password login on the developer's Mac only, as scaffolding. The email login replaces it before launch, and its change gets a security review (`/security-review`) before it is saved.
 
 ## Considered Options
 

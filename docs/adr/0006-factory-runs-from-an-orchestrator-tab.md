@@ -1,5 +1,7 @@
 # The factory runs on demand from an orchestrator tab on the user's Mac
 
+_Superseded by ADR 0012: the factory is retired._
+
 The factory only moves while an **orchestrator** is running. It's a Claude agent the user starts on purpose (`claude --agent orchestrator`) in a herdr tab on their Mac. When it starts, it reads GitHub and moves every piece of work forward through `factory/run`: build, checks, review, rework, QA. When nothing is left to move, it says so and stops. Closing the tab stops the factory too. Nothing runs in the cloud or in the background without the user knowing.
 
 The front desk no longer starts runs. When the user says go, it adds `ready-for-agent` to the approved tickets and tells the user to start the orchestrator.

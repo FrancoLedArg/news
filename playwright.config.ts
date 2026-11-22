@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 import 'dotenv/config'
 
-// factory/checks.sh sets PORT so the tests never reuse your own dev server on 3000.
+// scripts/checks.sh sets PORT so the tests never reuse your own dev server on 3000.
 const port = Number(process.env.PORT || 3000)
 const baseURL = `http://localhost:${port}`
 

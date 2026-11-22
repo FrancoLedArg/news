@@ -1,0 +1,30 @@
+# Running the app
+
+One Next.js app with Payload inside (ADRs 0001, 0007, 0008). It needs Node 24 through fnm, pnpm, and Docker Desktop (on this Mac the CLI is in `~/.docker/bin`).
+
+First time, from the repo root:
+
+```
+fnm use --install-if-missing          # Node version from .nvmrc
+mkdir -p ~/.config/news
+[ -e ~/.config/news/.env ] || sed -e "s/^PAYLOAD_SECRET=.*/PAYLOAD_SECRET=$(openssl rand -hex 32)/" \
+  -e "s/change-me/$(openssl rand -hex 24)/g" .env.example > ~/.config/news/.env
+chmod 600 ~/.config/news/.env
+ln -s ~/.config/news/.env .env        # the app reads secrets through this link
+pnpm install
+pnpm exec playwright install chromium
+```
+
+Every time:
+
+```
+docker compose up -d --wait           # PostgreSQL on 127.0.0.1:5432
+pnpm dev                              # the app on http://localhost:3000
+```
+
+- Home page: http://localhost:3000. Admin: http://localhost:3000/admin. On an empty database the admin asks you to create the first staff account.
+- Secrets live only in `~/.config/news/.env` (`.env.example` lists them). A worktree needs its own `.env` link to it. Never print, commit or post its values.
+- One PostgreSQL server (Compose project `news`) is shared by every copy of the repo. Each copy uses its own database by setting `DATABASE_URL`, and Payload creates a missing database by itself: `news` for your own dev, `news_checks` for checks.
+- Tests: `pnpm test:int` (Vitest, `tests/int/`, uses the database in `DATABASE_URL`) and `pnpm test:e2e` (Playwright, `tests/e2e/`, starts `pnpm dev` on `PORT`, default 3000). `scripts/checks.sh` runs every gate on port 3100 with a fresh `news_checks`. Next.js allows one `pnpm dev` per folder, so stop yours before running checks or browser tests in the same folder.
+- Schema: in dev, Payload updates the database to match the code. Any change to collections or fields also needs `pnpm payload migrate:create <name>`, committed in `src/migrations/` (ADR 0004). Checks fail when one is missing.
+- After changing collections, run `pnpm generate:types` and `pnpm generate:importmap` and commit the results.

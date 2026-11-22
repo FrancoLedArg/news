@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The Checks station: every automated gate a change must pass, run from the repo root.
-# Exits non-zero on the first failure. Needs .env (factory/run copies it in) and Docker.
+# Every automated gate a change must pass. Run it from the repo root before saving work.
+# Exits non-zero on the first failure. Needs .env and Docker.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -9,7 +9,7 @@ fail() { echo "checks: FAIL: $*" >&2; exit 1; }
 
 command -v docker >/dev/null || PATH="$HOME/.docker/bin:$PATH"
 if command -v fnm >/dev/null; then eval "$(fnm env --shell bash)"; fnm use --install-if-missing >/dev/null; fi
-[ -f .env ] || fail ".env is missing (see Running the app in docs/agents/factory.md)"
+[ -f .env ] || fail ".env is missing (see docs/running-the-app.md)"
 set -a; . ./.env; set +a
 
 # Checks get their own database, rebuilt every time, and their own port, so they never touch your dev data or server.

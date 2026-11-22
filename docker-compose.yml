@@ -1,5 +1,5 @@
 # Local PostgreSQL only. The app runs on the Mac with `pnpm dev`.
-# A fixed project name, so every copy of the repo (factory runs too) shares this one server.
+# A fixed project name, so every copy of the repo (worktrees too) shares this one server.
 name: news
 
 services:

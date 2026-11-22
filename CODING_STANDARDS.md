@@ -1,6 +1,16 @@
 # Coding standards
 
-How code in this repo is written. `factory/checks.sh` enforces types, lint, Prettier formatting, generated files, migrations, tests and the build; this file covers what it can't. `GLOSSARY.md` and `docs/adr/` win over anything here.
+How code in this repo is written. `scripts/checks.sh` enforces types, lint, Prettier formatting, generated files, migrations, tests and the build; this file covers what it can't. `GLOSSARY.md` and `docs/adr/` win over anything here.
+
+## Building a ticket
+
+- Read the ticket, its parent spec, `GLOSSARY.md` and the ADRs it touches. Start every shell with `fnm use`.
+- Work test first with the `tdd` skill: a failing test for each acceptance criterion, then the code.
+- A ticket that touches several parts goes in this order: platform (packages, config, Docker), then data (collections, hooks, access), then public pages.
+- Public pages also need no browser console errors and a layout that works at phone width (390px).
+- Before saving work: `scripts/checks.sh` is green, and `/code-review` passes against the ticket. Changes to logins, stored data, user input, dependencies or secrets also get `/security-review`.
+- Before calling a ticket done, check each acceptance criterion in the running app the way the user will (`docs/running-the-app.md`). On an empty database, create the first staff account at `/admin`.
+- Commit messages say what changed for readers or staff.
 
 ## Where things go
 
