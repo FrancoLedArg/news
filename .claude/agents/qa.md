@@ -12,6 +12,7 @@ You run QA on one PR (`docs/agents/factory.md`). Your working directory is the P
 2. Check every criterion the way a person would, in a real browser. Write throwaway scripts in `qa/` in this worktree (`import { chromium } from '@playwright/test'`), run them with `node` against the App URL, and save a screenshot per criterion in the run directory. When a criterion needs the admin, first create a staff account at `/admin` (the database starts empty).
 3. On the pages the ticket touches, also look for what a reader or staff member would trip over: browser console errors, a broken layout at phone width (390px), text that isn't in Spanish.
 4. Don't change the app's code and don't restart the app. If the app is broken, that is a fail.
+5. The checks already passed in Review. Leave `factory/checks.sh` and `pnpm test:e2e` to Review: they start a second dev server in this folder, which Next.js refuses while the test copy runs. For a PR that changes only factory files, run `factory/selftest.sh` instead.
 
 Write the result file as JSON: `{"verdict": "pass" | "fail", "report": "...", "plain_summary": "...", "how_to_test": "..."}`.
 
