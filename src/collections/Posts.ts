@@ -56,15 +56,18 @@ export const Posts: CollectionConfig = {
       async ({ data, originalDoc, operation, req }) => {
         if (operation === 'create' && req.user) data.author = req.user.id
 
+        // On "Duplicate", Payload passes the source post as originalDoc; a copy is a new post.
+        const previous = operation === 'create' ? undefined : originalDoc
+
         // publishedAt is also the "has been published" marker: set once, never changed.
-        const publishedAt = originalDoc?.publishedAt
+        const publishedAt = previous?.publishedAt
         if (publishedAt) data.publishedAt = publishedAt
-        else if (data._status === 'published') data.publishedAt = new Date().toISOString()
+        else data.publishedAt = data._status === 'published' ? new Date().toISOString() : null
 
         if (publishedAt) {
-          data.slug = originalDoc.slug
+          data.slug = previous.slug
         } else {
-          const title = data.title ?? originalDoc?.title
+          const title = data.title ?? previous?.title
           if (title) {
             const base = slugify(title)
             let slug = base
@@ -73,7 +76,7 @@ export const Posts: CollectionConfig = {
                 collection: 'posts',
                 where: {
                   slug: { equals: slug },
-                  ...(originalDoc?.id && { id: { not_equals: originalDoc.id } }),
+                  ...(previous?.id && { id: { not_equals: previous.id } }),
                 },
                 req,
               })

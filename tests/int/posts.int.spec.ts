@@ -166,6 +166,23 @@ describe('Posts', () => {
     expect(again.slug).toBe('nota-int-repetida-2')
   })
 
+  it('duplicates a published post and a draft as new drafts with their own address', async () => {
+    const published = await publish((await create('para duplicar')).id)
+    const draft = await create('borrador para duplicar')
+
+    for (const source of [published, draft]) {
+      const copy = await payload.duplicate({
+        collection: 'posts',
+        id: source.id,
+        draft: true,
+        user: { collection: 'staff', id: staffId } as never,
+      })
+      expect(copy.slug).toBe(`${source.slug}-2`)
+      expect(copy.publishedAt).toBeFalsy()
+      expect(copy._status).toBe('draft')
+    }
+  })
+
   it('logs a failed cache refresh instead of failing the save', async () => {
     const spy = vi.spyOn(payload.logger, 'error')
     const post = await create('cache')

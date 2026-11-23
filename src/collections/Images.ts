@@ -1,5 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
+import { refreshSite } from '../lib/refreshSite'
+
 const webp = { format: 'webp', options: { quality: 80 } } as const
 
 // Sizes are made once at upload and pages serve them as-is; the original is never shown (ADR 0005).
@@ -38,4 +40,6 @@ export const Images: CollectionConfig = {
       required: true,
     },
   ],
+  // Cached pages point at image files; a replaced or deleted image must not leave them stale.
+  hooks: { afterChange: [refreshSite], afterDelete: [refreshSite] },
 }
