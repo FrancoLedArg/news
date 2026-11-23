@@ -28,3 +28,4 @@ pnpm dev                              # the app on http://localhost:3000
 - Tests: `pnpm test:int` (Vitest, `tests/int/`, uses the database in `DATABASE_URL`) and `pnpm test:e2e` (Playwright, `tests/e2e/`, starts `pnpm dev` on `PORT`, default 3000). `scripts/checks.sh` runs every gate on port 3100 with a fresh `news_checks`. Next.js allows one `pnpm dev` per folder, so stop yours before running checks or browser tests in the same folder.
 - Schema: in dev, Payload updates the database to match the code. Any change to collections or fields also needs `pnpm payload migrate:create <name>`, committed in `src/migrations/` (ADR 0004). Checks fail when one is missing.
 - After changing collections, run `pnpm generate:types` and `pnpm generate:importmap` and commit the results.
+- After switching branches, run `rm -rf .next/types .next/dev/types` before `pnpm build`. Old route types left by `pnpm dev` make the build fail.
