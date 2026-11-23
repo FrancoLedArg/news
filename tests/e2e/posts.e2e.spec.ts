@@ -1,20 +1,47 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Locator, type Page } from '@playwright/test'
 import { getPayload } from 'payload'
+import sharp from 'sharp'
 import config from '../../src/payload.config.js'
 import { login } from '../helpers/login'
 import { seedTestStaff, cleanupTestStaff, testStaff } from '../helpers/seedStaff'
+import { testImageFile } from '../helpers/testImage'
 
 const stamp = Date.now()
 const category = `Deportes e2e ${stamp}`
 const title = `Nota e2e ${stamp}`
 const slug = `nota-e2e-${stamp}`
 const newStaffEmail = `e2e-new-staff-${stamp}@example.com`
+const coverAlt = `Foto de portada e2e ${stamp}`
+const bodyAlt = `Foto del texto e2e ${stamp}`
 
 async function cleanup() {
   const payload = await getPayload({ config })
   await payload.delete({ collection: 'posts', where: { title: { like: `e2e ${stamp}` } } })
   await payload.delete({ collection: 'categories', where: { name: { equals: category } } })
   await payload.delete({ collection: 'staff', where: { email: { equals: newStaffEmail } } })
+  await payload.delete({ collection: 'images', where: { alt: { like: `e2e ${stamp}` } } })
+}
+
+// Uploads a large phone-sized photo through the admin's "Create New" image drawer.
+async function uploadImage(page: Page, alt: string) {
+  const { data, mimetype, name } = await testImageFile({ width: 4000, height: 3000 })
+  const drawer = page.locator('.drawer').filter({ hasText: 'Creating new Imagen' })
+  await drawer.locator('input[type=file]').setInputFiles({ name, mimeType: mimetype, buffer: data })
+  await drawer.locator('#field-alt').fill(alt)
+  const saved = page.waitForResponse(
+    (r) => r.url().includes('/api/images') && r.request().method() === 'POST' && r.ok(),
+  )
+  await drawer.getByRole('button', { name: 'Save', exact: true }).click()
+  await saved
+  await expect(drawer).toBeHidden()
+}
+
+async function expectBefore(first: Locator, second: Locator) {
+  const after = await first.evaluate(
+    (a, b) => !!(a.compareDocumentPosition(b!) & Node.DOCUMENT_POSITION_FOLLOWING),
+    await second.elementHandle(),
+  )
+  expect(after).toBe(true)
 }
 
 // Waits for the save itself: a toast from an earlier save can still be on screen.
@@ -76,24 +103,34 @@ test.describe('Posts', () => {
       await expectNotFound(reader)
     })
 
-    await test.step('publishing without summary and category is refused, naming them', async () => {
+    await test.step('publishing without summary, cover image and category is refused, naming them', async () => {
       await page.getByRole('button', { name: 'Publish changes' }).click()
       const toast = page
         .getByRole('listitem')
         .filter({ hasText: 'The following fields are invalid' })
       await expect(toast).toContainText('Bajada')
+      await expect(toast).toContainText('Imagen principal')
       await expect(toast).toContainText('Categorías')
       await expectNotFound(reader)
     })
 
     await test.step('a complete post is published and readable', async () => {
       await page.fill('#field-summary', 'Una bajda con error')
+      await page.locator('#field-coverImage').getByRole('button', { name: 'Create New' }).click()
+      await uploadImage(page, coverAlt)
+      await page.fill('#field-coverCaption', `Epígrafe e2e ${stamp}`)
       await page.locator('#field-categories').click()
       await page.getByRole('option', { name: category }).click()
       const body = page.locator('[data-lexical-editor="true"]')
       await body.click()
       await page.keyboard.type('## Un subtítulo')
       await page.keyboard.press('Enter')
+      await page.keyboard.type('/upload')
+      await page.getByRole('option', { name: 'Upload' }).click()
+      await page.locator('.list-header__create-new-button').click()
+      await uploadImage(page, bodyAlt)
+      // The editor leaves an empty paragraph after the image.
+      await body.locator('p').last().click()
       await page.keyboard.type('Texto con **negrita** ')
       await page.keyboard.type('y [un enlace](https://example.com) ')
       await publish(page)
@@ -113,6 +150,38 @@ test.describe('Posts', () => {
         'href',
         'https://example.com',
       )
+    })
+
+    await test.step('the cover image and its caption show under the summary, as a smaller version', async () => {
+      const cover = reader.getByRole('img', { name: coverAlt })
+      await expect(cover).toBeVisible()
+      await expect(reader.locator('figcaption')).toHaveText(`Epígrafe e2e ${stamp}`)
+      await expectBefore(reader.getByText('Una bajda con error'), cover)
+      // The 4000×3000 upload is served as the 1200-wide WebP made at upload, not the original.
+      await expect(cover).toHaveAttribute('src', /-1200x900\.webp$/)
+      expect(await cover.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1200)
+    })
+
+    await test.step('an image inside the body text shows in its place, as a smaller version', async () => {
+      const image = reader.getByRole('img', { name: bodyAlt })
+      await image.scrollIntoViewIfNeeded()
+      await expect(image).toBeVisible()
+      await expect(image).toHaveAttribute('src', /-1200x900\.webp$/)
+      await expectBefore(reader.getByRole('heading', { level: 2, name: 'Un subtítulo' }), image)
+      await expectBefore(image, reader.locator('strong', { hasText: 'negrita' }))
+    })
+
+    await test.step('the link preview shows title, summary and a 1200×630 cover image', async () => {
+      const meta = (property: string) =>
+        reader.locator(`meta[property="${property}"]`).getAttribute('content')
+      expect(await meta('og:title')).toBe(title)
+      expect(await meta('og:description')).toBe('Una bajda con error')
+      expect(await meta('og:image:width')).toBe('1200')
+      expect(await meta('og:image:height')).toBe('630')
+      const image = new URL((await meta('og:image'))!)
+      const file = await reader.request.get(image.pathname)
+      expect(file.ok()).toBe(true)
+      expect(await sharp(await file.body()).metadata()).toMatchObject({ width: 1200, height: 630 })
     })
 
     await test.step('a fix shows after saving', async () => {

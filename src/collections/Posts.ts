@@ -40,6 +40,14 @@ export const Posts: CollectionConfig = {
   fields: [
     { name: 'title', label: 'Título', type: 'text', required: true },
     { name: 'summary', label: 'Bajada', type: 'textarea', required: true },
+    {
+      name: 'coverImage',
+      label: 'Imagen principal',
+      type: 'upload',
+      relationTo: 'images',
+      required: true,
+    },
+    { name: 'coverCaption', label: 'Epígrafe', type: 'text' },
     { name: 'body', label: 'Texto', type: 'richText' },
     {
       name: 'categories',

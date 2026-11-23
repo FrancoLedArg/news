@@ -3,9 +3,12 @@ import config from '@/payload.config'
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { testImageFile } from '../helpers/testImage'
+
 let payload: Payload
 let staffId: number
 let categoryId: number
+let imageId: number
 
 const staff = {
   name: 'Autora int',
@@ -28,7 +31,13 @@ const publish = (id: number, extra: Record<string, unknown> = {}) =>
   payload.update({
     collection: 'posts',
     id,
-    data: { summary, categories: [categoryId], _status: 'published', ...extra },
+    data: {
+      summary,
+      categories: [categoryId],
+      coverImage: imageId,
+      _status: 'published',
+      ...extra,
+    },
   })
 
 describe('Posts', () => {
@@ -41,12 +50,20 @@ describe('Posts', () => {
     categoryId = (
       await payload.create({ collection: 'categories', data: { name: 'Cat posts int' } })
     ).id
+    imageId = (
+      await payload.create({
+        collection: 'images',
+        data: { alt: 'Imagen posts int' },
+        file: await testImageFile({ width: 300, height: 200 }),
+      })
+    ).id
   })
 
   afterAll(async () => {
     await payload.delete({ collection: 'posts', where: byMarker })
     await payload.delete({ collection: 'staff', where: { email: { equals: staff.email } } })
     await payload.delete({ collection: 'categories', where: { name: { equals: 'Cat posts int' } } })
+    await payload.delete({ collection: 'images', where: { alt: { equals: 'Imagen posts int' } } })
   })
 
   it('saves a draft that has only a title, with the author and no publishedAt', async () => {
@@ -68,6 +85,13 @@ describe('Posts', () => {
     await expect(
       payload.update({ collection: 'posts', id: post.id, data: { _status: 'published' } }),
     ).rejects.toThrow(/Categorías/)
+  })
+
+  it('refuses to publish without a cover image, naming the field', async () => {
+    const post = await create('sin imagen', { summary, categories: [categoryId] })
+    await expect(
+      payload.update({ collection: 'posts', id: post.id, data: { _status: 'published' } }),
+    ).rejects.toThrow(/Imagen principal/)
   })
 
   it('sets publishedAt on first publish and never changes it', async () => {
