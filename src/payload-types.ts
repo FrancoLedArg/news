@@ -157,6 +157,7 @@ export interface Category {
   _order?: string | null;
   name: string;
   slug?: string | null;
+  oldSlugs?: string[] | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -352,6 +353,7 @@ export interface CategoriesSelect<T extends boolean = true> {
   _order?: T;
   name?: T;
   slug?: T;
+  oldSlugs?: T;
   updatedAt?: T;
   createdAt?: T;
 }

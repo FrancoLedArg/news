@@ -9,6 +9,8 @@ const dirname = path.dirname(__filename)
 const nextConfig: NextConfig = {
   // Image sizes are made by Payload at upload (ADR 0005).
   images: { unoptimized: true },
+  // One Spanish 404 for addresses that match no route; the app has two root layouts.
+  experimental: { globalNotFound: true },
   // Page 1 of each list is served by its /pagina/[page] route, so it is cached like the other pages
   // without reading the database at build time (ADR 0003).
   rewrites: async () => [
