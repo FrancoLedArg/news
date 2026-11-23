@@ -44,13 +44,41 @@ _Avoid_: Section, tag, topic
 
 ## Advertising
 
+**Ad slot** (_espacio publicitario_):
+A grid of blocks that staff put on the site's pages, either horizontal or vertical, where pieces appear.
+_Avoid_: Placement, zone, position, band
+
+**Block** (_módulo_):
+One equal cell in an ad slot's grid, the unit ad space is sold in. One piece can take several blocks.
+_Avoid_: Cell, unit, space, square
+
+**Free block** (_módulo libre_):
+A block with no piece appearing in it.
+_Avoid_: Empty slot, vacancy, available space
+
+**Piece** (_pieza_):
+Anything staff place in an ad slot: an ad, a house banner or a widget. A piece appears only when it is active and today is within its run dates, if it has them.
+_Avoid_: Item, module, element, content
+
 **Ad** (_publicidad_):
-A banner (an image with a link) that the publication sold to a business and that staff manage. An ad is either active or inactive.
+A piece the publication sold to a business: an image with a link. An ad always has run dates.
 _Avoid_: Advert, banner, sponsor, campaign
 
-**Ad slot** (_espacio publicitario_):
-A fixed place on the site's pages where an ad can appear.
-_Avoid_: Placement, zone, position
+**House banner** (_banner propio_):
+A piece with the publication's own image and link, such as a promo for its social media or an event.
+_Avoid_: House ad, promo, internal ad
+
+**Widget** (_widget_):
+A piece that shows live information instead of an image, such as the weather or the dollar price.
+_Avoid_: Box, gadget, info box, module
+
+**Active** (_activa_):
+Staff's on/off switch for a piece, separate from its run dates.
+_Avoid_: Live, enabled, published
+
+**Run dates** (_vigencia_):
+The days a piece appears, from a start day to an end day. For an ad, the days it was paid for.
+_Avoid_: Period, schedule, campaign dates, duration
 
 ## Statistics
 
