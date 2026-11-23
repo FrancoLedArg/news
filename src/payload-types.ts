@@ -154,6 +154,7 @@ export interface Staff {
  */
 export interface Category {
   id: number;
+  _order?: string | null;
   name: string;
   slug?: string | null;
   updatedAt: string;
@@ -348,6 +349,7 @@ export interface StaffSelect<T extends boolean = true> {
  * via the `definition` "categories_select".
  */
 export interface CategoriesSelect<T extends boolean = true> {
+  _order?: T;
   name?: T;
   slug?: T;
   updatedAt?: T;

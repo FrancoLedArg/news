@@ -3,17 +3,23 @@ import config from '@/payload.config'
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { testImageFile } from '../helpers/testImage'
+
 let payload: Payload
 const name = 'Categoría Ñandú int'
 
 describe('Categories', () => {
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
-    await payload.delete({ collection: 'categories', where: { name: { equals: name } } })
+    await payload.delete({ collection: 'posts', where: { title: { like: name } } })
+    await payload.delete({ collection: 'categories', where: { name: { like: name } } })
+    await payload.delete({ collection: 'images', where: { alt: { equals: name } } })
   })
 
   afterAll(async () => {
-    await payload.delete({ collection: 'categories', where: { name: { equals: name } } })
+    await payload.delete({ collection: 'posts', where: { title: { like: name } } })
+    await payload.delete({ collection: 'categories', where: { name: { like: name } } })
+    await payload.delete({ collection: 'images', where: { alt: { equals: name } } })
   })
 
   it('makes the slug from the name and updates it when the name changes', async () => {
@@ -46,5 +52,58 @@ describe('Categories', () => {
     await payload.delete({ collection: 'categories', id: category.id })
     expect(spy).toHaveBeenCalledTimes(2)
     spy.mockRestore()
+  })
+
+  it('refuses to delete a category a post uses, and deletes it once no post does', async () => {
+    const category = await payload.create({
+      collection: 'categories',
+      data: { name: `${name} en uso` },
+    })
+    const post = await payload.create({
+      collection: 'posts',
+      data: { title: `${name} nota`, categories: [category.id] },
+      draft: true,
+    })
+
+    await expect(payload.delete({ collection: 'categories', id: category.id })).rejects.toThrow(
+      /Primero pasá esas notas a otra categoría/,
+    )
+
+    // Once a post is published, a draft save only reaches its versions, and still counts as using it.
+    const other = await payload.create({
+      collection: 'categories',
+      data: { name: `${name} otra` },
+    })
+    const image = await payload.create({
+      collection: 'images',
+      data: { alt: name },
+      file: await testImageFile({ width: 300, height: 200 }),
+    })
+    await payload.update({
+      collection: 'posts',
+      id: post.id,
+      data: {
+        summary: 'Bajada',
+        coverImage: image.id,
+        categories: [other.id],
+        _status: 'published',
+      },
+    })
+    await payload.update({
+      collection: 'posts',
+      id: post.id,
+      data: { categories: [other.id, category.id] },
+      draft: true,
+    })
+    await expect(payload.delete({ collection: 'categories', id: category.id })).rejects.toThrow(
+      /Primero pasá esas notas a otra categoría/,
+    )
+
+    await payload.delete({ collection: 'posts', id: post.id })
+    await payload.delete({ collection: 'categories', id: category.id })
+    expect(
+      (await payload.count({ collection: 'categories', where: { id: { equals: category.id } } }))
+        .totalDocs,
+    ).toBe(0)
   })
 })

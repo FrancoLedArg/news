@@ -1,6 +1,8 @@
 import React from 'react'
 import './styles.css'
 
+import { CategoryMenu } from '@/components/CategoryMenu'
+
 export const metadata = {
   // Link previews need absolute image URLs. shortcut: falls back to localhost, set SITE_URL before launch.
   metadataBase: new URL(process.env.SITE_URL || 'http://localhost:3000'),
@@ -14,6 +16,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
   return (
     <html lang="es">
       <body>
+        <CategoryMenu />
         <main>{children}</main>
       </body>
     </html>
