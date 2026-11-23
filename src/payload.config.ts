@@ -5,6 +5,8 @@ import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 
+import { Categories } from './collections/Categories'
+import { Posts } from './collections/Posts'
 import { Staff } from './collections/Staff'
 import { migrations } from './migrations'
 
@@ -18,7 +20,7 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Staff],
+  collections: [Staff, Categories, Posts],
   editor: lexicalEditor(),
   // Pages use the Local API (ADR 0007); an unused public GraphQL API is only attack surface.
   graphQL: { disable: true },
