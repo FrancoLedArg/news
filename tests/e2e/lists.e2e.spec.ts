@@ -126,6 +126,29 @@ test.describe('Lists of posts', () => {
     ).toBeVisible()
   })
 
+  test("a renamed category's old address redirects to the new one, page number included", async ({
+    page,
+  }) => {
+    const payload = await getPayload({ config })
+    const category = await payload.create({
+      collection: 'categories',
+      data: { name: `Viejo ${marker}` },
+    })
+    const renamed = await payload.update({
+      collection: 'categories',
+      id: category.id,
+      data: { name: `Nuevo ${marker}` },
+    })
+    for (const [from, to] of [
+      [`/categoria/${category.slug}`, `/categoria/${renamed.slug}`],
+      [`/categoria/${category.slug}/pagina/2`, `/categoria/${renamed.slug}/pagina/2`],
+    ]) {
+      const response = await page.request.get(from, { maxRedirects: 0 })
+      expect(response.status()).toBe(308)
+      expect(response.headers().location).toBe(to)
+    }
+  })
+
   test('an unknown category says so', async ({ page }) => {
     const response = await page.goto(`/categoria/no-existe-${stamp}`)
     expect(response?.status()).toBe(404)

@@ -1,5 +1,5 @@
 import config from '@payload-config'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import { getPayload } from 'payload'
 
 import { PostList } from '@/components/PostList'
@@ -21,7 +21,16 @@ export default async function CategoryPage({ params }: Props) {
     limit: 1,
   })
   const category = docs[0]
-  if (!category) notFound()
+  if (!category) {
+    // A renamed category's old address keeps working: old shared links live for years.
+    const { docs: renamed } = await payload.find({
+      collection: 'categories',
+      where: { oldSlugs: { equals: slug } },
+      limit: 1,
+    })
+    if (!renamed[0]) notFound()
+    permanentRedirect(`/categoria/${renamed[0].slug}${page === '1' ? '' : `/pagina/${page}`}`)
+  }
 
   return (
     <PostList

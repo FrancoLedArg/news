@@ -42,6 +42,36 @@ describe('Categories', () => {
     await payload.update({ collection: 'categories', id: category.id, data: { name } })
   })
 
+  it('keeps old addresses after a rename, drops one renamed back to, and gives one up to a new owner', async () => {
+    const category = await payload.create({ collection: 'categories', data: { name: `${name} A` } })
+    expect(category.oldSlugs ?? []).toEqual([])
+
+    const b = await payload.update({
+      collection: 'categories',
+      id: category.id,
+      data: { name: `${name} B` },
+    })
+    const c = await payload.update({
+      collection: 'categories',
+      id: category.id,
+      data: { name: `${name} C` },
+    })
+    expect(c.oldSlugs).toEqual(['categoria-nandu-int-a', 'categoria-nandu-int-b'])
+    expect(b.slug).toBe('categoria-nandu-int-b')
+
+    const back = await payload.update({
+      collection: 'categories',
+      id: category.id,
+      data: { name: `${name} A` },
+    })
+    expect(back.oldSlugs).toEqual(['categoria-nandu-int-b', 'categoria-nandu-int-c'])
+
+    const newOwner = await payload.create({ collection: 'categories', data: { name: `${name} B` } })
+    expect(newOwner.slug).toBe('categoria-nandu-int-b')
+    const after = await payload.findByID({ collection: 'categories', id: category.id })
+    expect(after.oldSlugs).toEqual(['categoria-nandu-int-c'])
+  })
+
   it('refuses a second category whose name makes the same address, with a clear message', async () => {
     const first = await payload.create({
       collection: 'categories',

@@ -19,6 +19,16 @@ export const Categories: CollectionConfig = {
       index: true,
       admin: { readOnly: true, position: 'sidebar' },
     },
+    {
+      // Addresses this category had before a rename; they redirect to the current one.
+      name: 'oldSlugs',
+      label: 'Direcciones anteriores',
+      type: 'text',
+      hasMany: true,
+      // Only this file's hooks write it, so no request can plant a redirect.
+      access: { create: () => false, update: () => false },
+      admin: { position: 'sidebar' },
+    },
   ],
   hooks: {
     beforeChange: [
@@ -40,6 +50,29 @@ export const Categories: CollectionConfig = {
             'Ya hay una categoría con ese nombre o uno casi igual. Elegí otro nombre.',
             400,
           )
+        }
+        // A rename keeps the old address; renaming back drops it.
+        const previous: string[] = data.oldSlugs ?? originalDoc?.oldSlugs ?? []
+        const renamedFrom =
+          originalDoc?.slug && originalDoc.slug !== data.slug ? [originalDoc.slug] : []
+        data.oldSlugs = [...previous, ...renamedFrom].filter(
+          (slug, i, all) => slug !== data.slug && all.indexOf(slug) === i,
+        )
+        // An address someone else used to have now belongs to this category, so their redirect stops.
+        const { docs: formerOwners } = await req.payload.find({
+          collection: 'categories',
+          where: { oldSlugs: { equals: data.slug } },
+          pagination: false,
+          req,
+        })
+        for (const owner of formerOwners) {
+          if (owner.id === originalDoc?.id) continue
+          await req.payload.update({
+            collection: 'categories',
+            id: owner.id,
+            data: { oldSlugs: owner.oldSlugs?.filter((slug) => slug !== data.slug) },
+            req,
+          })
         }
         return data
       },
