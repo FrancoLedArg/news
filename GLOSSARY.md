@@ -44,40 +44,44 @@ _Avoid_: Section, tag, topic
 
 ## Advertising
 
-**Ad slot** (_espacio publicitario_):
-A grid of blocks that staff put on the site's pages, either horizontal or vertical, where pieces appear.
-_Avoid_: Placement, zone, position, band
+**Location** (_ubicación_):
+A fixed spot on the site's pages where blocks appear. There are two: the banner and the side column. A location with no block showing is not drawn.
+_Avoid_: Ad slot, placement, zone, position, area
 
-**Block** (_módulo_):
-One equal cell in an ad slot's grid, the unit ad space is sold in. One piece can take several blocks.
-_Avoid_: Cell, unit, space, square
+**Banner** (_banner_):
+The location under the menu, on every page: one full-width block, seen first on phones too. It holds ads and promos, never widgets.
+_Avoid_: Header ad, top slot, leaderboard
 
-**Free block** (_módulo libre_):
-A block with no piece appearing in it.
-_Avoid_: Empty slot, vacancy, available space
+**Side column** (_columna lateral_):
+The location beside the news on Home, category and post pages: a stack of slots, one slot wide. On phones it falls below the news.
+_Avoid_: Sidebar, side panel, aside
 
-**Piece** (_pieza_):
-Anything staff place in an ad slot: an ad, a house banner or a widget. A piece appears only when it is active and today is within its run dates, if it has them.
-_Avoid_: Item, module, element, content
+**Slot** (_espacio_):
+One square cell of the side column, the unit side space is sold in. A block there is one or more slots tall.
+_Avoid_: Cell, unit, module, square
+
+**Block** (_bloque_):
+Anything staff place in a location: an ad, a promo or a widget. A block sits in one location and appears only when it is active and today is within its run dates, if it has them.
+_Avoid_: Piece, item, module, element, content
 
 **Ad** (_publicidad_):
-A piece the publication sold to a business: an image with a link. An ad always has run dates.
+A block the publication sold to a business: an image with a link. An ad always has run dates.
 _Avoid_: Advert, banner, sponsor, campaign
 
-**House banner** (_banner propio_):
-A piece with the publication's own image and link, such as a promo for its social media or an event.
-_Avoid_: House ad, promo, internal ad
+**Promo** (_promoción propia_):
+A block with the publication's own image and link, such as for its social media or an event.
+_Avoid_: House banner, house ad, internal ad
 
 **Widget** (_widget_):
-A piece that shows live information instead of an image, such as the weather or the dollar price.
+A block that shows live information instead of an image, such as the weather or the dollar price. Widgets go only in the side column.
 _Avoid_: Box, gadget, info box, module
 
 **Active** (_activa_):
-Staff's on/off switch for a piece, separate from its run dates.
+Staff's on/off switch for a block, separate from its run dates.
 _Avoid_: Live, enabled, published
 
 **Run dates** (_vigencia_):
-The days a piece appears, from a start day to an end day. For an ad, the days it was paid for.
+The days a block appears, from a start day to an end day. For an ad, the days it was paid for.
 _Avoid_: Period, schedule, campaign dates, duration
 
 ## Statistics
