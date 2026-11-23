@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
+import { refreshSite } from '../lib/refreshSite'
 import { slugify } from '../lib/slugify'
 
 export const Categories: CollectionConfig = {
@@ -24,5 +25,7 @@ export const Categories: CollectionConfig = {
         return data
       },
     ],
+    afterChange: [refreshSite],
+    afterDelete: [refreshSite],
   },
 }

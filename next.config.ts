@@ -9,6 +9,12 @@ const dirname = path.dirname(__filename)
 const nextConfig: NextConfig = {
   // Image sizes are made by Payload at upload (ADR 0005).
   images: { unoptimized: true },
+  // Page 1 of each list is served by its /pagina/[page] route, so it is cached like the other pages
+  // without reading the database at build time (ADR 0003).
+  rewrites: async () => [
+    { source: '/', destination: '/pagina/1' },
+    { source: '/categoria/:slug', destination: '/categoria/:slug/pagina/1' },
+  ],
   webpack: (webpackConfig) => {
     webpackConfig.resolve.extensionAlias = {
       '.cjs': ['.cts', '.cjs'],

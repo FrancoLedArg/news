@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 import { cache } from 'react'
 
-import { UploadedImage } from '@/components/UploadedImage'
+import { asImage, UploadedImage } from '@/components/UploadedImage'
 import type { Image } from '@/payload-types'
 
 // No posts at build time: each renders on its first visit, then stays cached until a save refreshes it (ADR 0003).
@@ -27,10 +27,6 @@ const findPost = cache(async (slug: string) => {
   })
   return docs[0]
 })
-
-// A deleted image leaves an id or null behind.
-const asImage = (value: number | Image | null | undefined) =>
-  typeof value === 'object' && value ? value : undefined
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const post = await findPost((await params).slug)

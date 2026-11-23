@@ -1,36 +1,7 @@
-import { revalidatePath } from 'next/cache'
-import type {
-  CollectionAfterChangeHook,
-  CollectionAfterDeleteHook,
-  CollectionConfig,
-} from 'payload'
+import type { CollectionConfig } from 'payload'
 
+import { refreshSite } from '../lib/refreshSite'
 import { slugify } from '../lib/slugify'
-
-// Next.js caches the public page (ADR 0003). revalidatePath throws outside a Next.js request
-// (scripts, tests), so a failure is logged and never fails the save.
-const refreshPages: CollectionAfterChangeHook = ({ doc, previousDoc, req }) => {
-  for (const slug of new Set([doc.slug, previousDoc?.slug])) {
-    if (!slug) continue
-    try {
-      revalidatePath(`/nota/${slug}`)
-    } catch (error) {
-      req.payload.logger.error({ err: error, slug }, 'Could not refresh the cached post page')
-    }
-  }
-  return doc
-}
-
-const refreshDeletedPage: CollectionAfterDeleteHook = ({ doc, req }) => {
-  try {
-    revalidatePath(`/nota/${doc.slug}`)
-  } catch (error) {
-    req.payload.logger.error(
-      { err: error, slug: doc.slug },
-      'Could not refresh the cached post page',
-    )
-  }
-}
 
 export const Posts: CollectionConfig = {
   slug: 'posts',
@@ -115,7 +86,7 @@ export const Posts: CollectionConfig = {
         return data
       },
     ],
-    afterChange: [refreshPages],
-    afterDelete: [refreshDeletedPage],
+    afterChange: [refreshSite],
+    afterDelete: [refreshSite],
   },
 }

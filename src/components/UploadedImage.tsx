@@ -25,3 +25,7 @@ export function UploadedImage({ image, size, ...props }: Props) {
     />
   )
 }
+
+/** A deleted image leaves an id or null behind. */
+export const asImage = (value: number | Image | null | undefined) =>
+  typeof value === 'object' && value ? value : undefined
