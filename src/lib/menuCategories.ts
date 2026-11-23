@@ -8,7 +8,7 @@ export async function menuCategories(payload: Payload) {
     pagination: false,
     select: { name: true, slug: true },
   })
-  const published = await Promise.all(
+  const publishedCounts = await Promise.all(
     docs.map(({ id }) =>
       payload.count({
         collection: 'posts',
@@ -16,5 +16,5 @@ export async function menuCategories(payload: Payload) {
       }),
     ),
   )
-  return docs.filter((_, i) => published[i].totalDocs > 0)
+  return docs.filter((_, i) => publishedCounts[i].totalDocs > 0)
 }

@@ -117,6 +117,15 @@ test.describe('Lists of posts', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title(0))
   })
 
+  test('a page past the last one says so in Spanish and keeps the menu', async ({ page }) => {
+    const response = await page.goto('/pagina/999')
+    expect(response?.status()).toBe(404)
+    await expect(page.getByRole('heading', { name: 'Página no encontrada' })).toBeVisible()
+    await expect(
+      page.getByRole('navigation', { name: 'Categorías' }).getByRole('link', { name: deportes }),
+    ).toBeVisible()
+  })
+
   test('an unknown category says so', async ({ page }) => {
     const response = await page.goto(`/categoria/no-existe-${stamp}`)
     expect(response?.status()).toBe(404)

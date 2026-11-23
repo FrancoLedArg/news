@@ -6,13 +6,15 @@ const webp = { format: 'webp', options: { quality: 80 } } as const
 export const Images: CollectionConfig = {
   slug: 'images',
   labels: { singular: 'Imagen', plural: 'Imágenes' },
-  // Readers' browsers load the files directly.
-  access: { read: () => true },
+  // Readers' browsers load the files; only staff list or look up images (some belong to unpublished posts).
+  access: { read: ({ req, isReadingStaticFile }) => Boolean(isReadingStaticFile || req.user) },
   upload: {
     // Stored on disk (ADR 0001); /media is ignored by git.
     staticDir: 'media',
     // No SVG: it can carry scripts that would run on the site's own domain.
     mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
+    // Re-encodes the original too, which drops camera data such as where the photo was taken.
+    formatOptions: webp,
     adminThumbnail: 'card',
     imageSizes: [
       { name: 'card', width: 640, height: 360, formatOptions: webp },

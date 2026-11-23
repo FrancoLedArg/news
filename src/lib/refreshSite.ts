@@ -9,6 +9,7 @@ export function refreshSite({ req }: { req: PayloadRequest }) {
   try {
     revalidatePath('/', 'layout')
   } catch (error) {
+    // shortcut: a failed refresh only reaches the server log, report it to Sentry once that is set up (ADR 0003).
     req.payload.logger.error({ err: error }, 'Could not refresh the cached public pages')
   }
 }

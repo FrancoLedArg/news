@@ -1,4 +1,8 @@
+import { readFile } from 'node:fs/promises'
+import path from 'node:path'
+
 import { getPayload, Payload } from 'payload'
+import sharp from 'sharp'
 import config from '@/payload.config'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -39,6 +43,22 @@ describe('Images', () => {
       file: await testImageFile({ width: 300, height: 200 }),
     })
     expect(image.sizes?.linkPreview).toMatchObject({ width: 1200, height: 630 })
+  })
+
+  it('stores the uploaded photo without its camera data (such as where it was taken)', async () => {
+    const { data, ...file } = await testImageFile({ width: 800, height: 600 })
+    const withGps = await sharp(data)
+      .withExif({ IFD0: { Artist: 'Fotógrafo' }, IFD3: { GPSLatitudeRef: 'S' } })
+      .toBuffer()
+    expect((await sharp(withGps).metadata()).exif).toBeDefined()
+
+    const image = await payload.create({
+      collection: 'images',
+      data: { alt: `${alt} exif` },
+      file: { ...file, data: withGps, size: withGps.length },
+    })
+    const stored = await readFile(path.resolve('media', image.filename!))
+    expect((await sharp(stored).metadata()).exif).toBeUndefined()
   })
 
   it('refuses files that are not photos', async () => {

@@ -42,6 +42,30 @@ describe('Categories', () => {
     await payload.update({ collection: 'categories', id: category.id, data: { name } })
   })
 
+  it('refuses a second category whose name makes the same address, with a clear message', async () => {
+    const first = await payload.create({
+      collection: 'categories',
+      data: { name: `${name} Política` },
+    })
+    const clash = 'Ya hay una categoría con ese nombre o uno casi igual. Elegí otro nombre.'
+    await expect(
+      payload.create({ collection: 'categories', data: { name: `${name} Politica` } }),
+    ).rejects.toThrow(clash)
+
+    const other = await payload.create({
+      collection: 'categories',
+      data: { name: `${name} Economía` },
+    })
+    await expect(
+      payload.update({
+        collection: 'categories',
+        id: other.id,
+        data: { name: `${name} POLITICA` },
+      }),
+    ).rejects.toThrow(clash)
+    expect(first.slug).toBe('categoria-nandu-int-politica')
+  })
+
   it('logs a failed cache refresh instead of failing the save or the delete', async () => {
     const spy = vi.spyOn(payload.logger, 'error')
     const category = await payload.create({
