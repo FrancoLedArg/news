@@ -84,6 +84,10 @@ _Avoid_: Live, enabled, published
 The days a block appears, from a start day to an end day. For an ad, the days it was paid for.
 _Avoid_: Period, schedule, campaign dates, duration
 
+**Ads map** (_mapa de publicidad_):
+The admin page that draws the site's locations with their blocks. The only place where staff create blocks in a location, move them and delete them.
+_Avoid_: Layout editor, slot drawing, placement screen, builder
+
 ## Statistics
 
 **Visit** (_visita_):
