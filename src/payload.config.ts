@@ -22,6 +22,8 @@ export default buildConfig({
     },
   },
   collections: [Staff, Categories, Posts, Images],
+  // The draft preview button's label, as staff call it (#54).
+  i18n: { translations: { en: { version: { preview: 'Vista previa' } } } },
   editor: lexicalEditor(),
   // Pages use the Local API (ADR 0007); an unused public GraphQL API is only attack surface.
   graphQL: { disable: true },

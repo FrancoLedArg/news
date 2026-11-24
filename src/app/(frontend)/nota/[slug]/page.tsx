@@ -6,6 +6,7 @@ import { getPayload } from 'payload'
 import { cache } from 'react'
 
 import { asImage, UploadedImage } from '@/components/UploadedImage'
+import { isPreviewing } from '@/lib/preview'
 import type { Image } from '@/payload-types'
 
 // No posts at build time: each renders on its first visit, then stays cached until a save refreshes it (ADR 0003).
@@ -16,11 +17,16 @@ export async function generateStaticParams() {
 type Props = { params: Promise<{ slug: string }> }
 
 // The page and its metadata need the same post; cache() reads it once per render.
+// In staff preview it reads the last saved version: a draft, or a published post's newer draft.
 const findPost = cache(async (slug: string) => {
+  const previewing = await isPreviewing()
   const payload = await getPayload({ config })
   const { docs } = await payload.find({
     collection: 'posts',
-    where: { slug: { equals: slug }, _status: { equals: 'published' } },
+    where: previewing
+      ? { slug: { equals: slug } }
+      : { slug: { equals: slug }, _status: { equals: 'published' } },
+    draft: previewing,
     limit: 1,
     depth: 1,
     populate: { staff: { name: true } },

@@ -6,7 +6,14 @@ import { slugify } from '../lib/slugify'
 export const Posts: CollectionConfig = {
   slug: 'posts',
   labels: { singular: 'Nota', plural: 'Notas' },
-  admin: { useAsTitle: 'title' },
+  admin: {
+    useAsTitle: 'title',
+    // Payload's Preview button: opens the draft on its real page through the preview route.
+    preview: ({ slug }) =>
+      typeof slug === 'string'
+        ? `/preview?${new URLSearchParams({ path: `/nota/${slug}`, previewSecret: process.env.PREVIEW_SECRET || '' })}`
+        : null,
+  },
   versions: { drafts: true },
   fields: [
     { name: 'title', label: 'Título', type: 'text', required: true },
