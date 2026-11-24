@@ -23,6 +23,12 @@ pnpm dev                              # the app on http://localhost:3000
 ```
 
 - Home page: http://localhost:3000. Admin: http://localhost:3000/admin. On an empty database the admin asks you to create the first staff account.
+- The weather and dollar widgets: in production a timer calls `/internal/refresh` every 30 minutes (ADR 0013); in development nothing does. To fetch SMN and DolarApi and refresh the site once, while `pnpm dev` runs (it answers `{"weather":true,"dollar":true}` when both reads worked):
+
+  ```
+  curl -X POST -H "Authorization: Bearer $(grep '^REFRESH_SECRET=' .env | cut -d= -f2-)" http://localhost:3000/internal/refresh
+  ```
+
 - Secrets live only in `~/.config/news/.env` (`.env.example` lists them). A worktree needs its own `.env` link to it. Never print, commit or post its values.
 - One PostgreSQL server (Compose project `news`) is shared by every copy of the repo. Each copy uses its own database by setting `DATABASE_URL`, and Payload creates a missing database by itself: `news` for your own dev, `news_checks` for checks.
 - Tests: `pnpm test:int` (Vitest, `tests/int/`, uses the database in `DATABASE_URL`) and `pnpm test:e2e` (Playwright, `tests/e2e/`, starts `pnpm dev` on `PORT`, default 3000). `scripts/checks.sh` runs every gate on port 3100 with a fresh `news_checks`. Next.js allows one `pnpm dev` per folder, so stop yours before running checks or browser tests in the same folder.

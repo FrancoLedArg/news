@@ -118,4 +118,25 @@ describe('The ads map', () => {
     expect(saved.location).toBe('side')
     expect(saved._order).toBe(block._order)
   })
+
+  it('refuses a save that puts a widget in the banner, and changes nothing', async () => {
+    const widget = await payload.create({
+      collection: 'blocks',
+      data: { type: 'widget', widget: 'dollar', location: 'side' },
+    })
+    try {
+      const map = await readAdsMap(payload)
+      await expect(
+        save({
+          version: map.version,
+          banner: [...ids(map.banner), widget.id],
+          side: ids(map.side).filter((id) => id !== widget.id),
+          deleted: [],
+        }),
+      ).rejects.toThrow('Ubicación')
+      expect(await readAdsMap(payload)).toEqual(map)
+    } finally {
+      await payload.delete({ collection: 'blocks', id: widget.id })
+    }
+  })
 })

@@ -10,6 +10,7 @@ import { Categories } from './collections/Categories'
 import { Images } from './collections/Images'
 import { Posts } from './collections/Posts'
 import { Staff } from './collections/Staff'
+import { Readings } from './globals/Readings'
 import { migrations } from './migrations'
 
 const filename = fileURLToPath(import.meta.url)
@@ -29,6 +30,7 @@ export default buildConfig({
     },
   },
   collections: [Staff, Categories, Posts, Images, Blocks],
+  globals: [Readings],
   // The draft preview button's label, as staff call it (#54).
   i18n: { translations: { en: { version: { preview: 'Vista previa' } } } },
   editor: lexicalEditor(),

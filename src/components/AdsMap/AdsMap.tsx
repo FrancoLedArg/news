@@ -284,13 +284,20 @@ function MapBlock({
         {...listeners}
         aria-label={`Mover ${block.title}`}
       >
-        {image && (
-          <UploadedImage
-            image={image}
-            size={location === 'side' ? 'side' : 'large'}
-            draggable={false}
-            className={styles.image}
-          />
+        {block.type === 'widget' ? (
+          <span className={styles.widget}>
+            <small>Widget</small>
+            {block.title}
+          </span>
+        ) : (
+          image && (
+            <UploadedImage
+              image={image}
+              size={location === 'side' ? 'side' : 'large'}
+              draggable={false}
+              className={styles.image}
+            />
+          )
         )}
       </div>
       <div className={styles.caption}>

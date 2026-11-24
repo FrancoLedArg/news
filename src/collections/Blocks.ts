@@ -6,6 +6,8 @@ import { argentinaDay, fitsIn } from '../lib/blockStatus'
 import { refreshSite } from '../lib/refreshSite'
 
 const isAd = (data: Partial<{ type: unknown }> | undefined) => data?.type === 'ad'
+const isPromo = (data: Partial<{ type: unknown }> | undefined) => data?.type === 'promo'
+const isWidget = (data: Partial<{ type: unknown }> | undefined) => data?.type === 'widget'
 const isSide = (data: Partial<{ location: unknown }> | undefined) => data?.location === 'side'
 
 // An ad runs exactly the days it was paid for, so it can't be saved open-ended.
@@ -24,9 +26,11 @@ const runDate: Validate<string | Date | null | undefined> = (value, { siblingDat
 
 // Hidden fields are still validated, so "required" depends on the type.
 const requiredFor =
-  (type: string, message: string): Validate<string | null | undefined> =>
+  (types: string[], message: string): Validate<unknown> =>
   (value, { siblingData }) =>
-    (siblingData as { type?: string }).type !== type || Boolean(value) || message
+    !types.includes((siblingData as { type?: string }).type!) || Boolean(value) || message
+
+const widgetNames = { weather: 'Clima', dollar: 'Dólar' } as const
 
 // Links end up on the public pages; only web addresses, never javascript: or similar.
 const webAddress: Validate<string | null | undefined> = (value) => {
@@ -79,6 +83,7 @@ export const Blocks: CollectionConfig = {
       options: [
         { label: 'Publicidad', value: 'ad' },
         { label: 'Promoción propia', value: 'promo' },
+        { label: 'Widget', value: 'widget' },
       ],
     },
     {
@@ -86,19 +91,43 @@ export const Blocks: CollectionConfig = {
       label: 'Anunciante',
       type: 'text',
       admin: { condition: (_, siblingData) => isAd(siblingData) },
-      validate: requiredFor('ad', 'Escribí el nombre del anunciante.'),
+      validate: requiredFor(['ad'], 'Escribí el nombre del anunciante.'),
     },
     {
       name: 'name',
       label: 'Nombre (solo lo ve el equipo)',
       type: 'text',
-      admin: { condition: (_, siblingData) => !isAd(siblingData) },
-      validate: requiredFor('promo', 'Escribí un nombre para la promoción.'),
+      admin: { condition: (_, siblingData) => isPromo(siblingData) },
+      validate: requiredFor(['promo'], 'Escribí un nombre para la promoción.'),
     },
-    // What the admin list shows: the advertiser for an ad, the name for a promo.
+    {
+      name: 'widget',
+      label: 'Widget',
+      type: 'select',
+      options: [
+        { label: widgetNames.weather, value: 'weather' },
+        { label: widgetNames.dollar, value: 'dollar' },
+      ],
+      admin: { condition: (_, siblingData) => isWidget(siblingData) },
+      validate: requiredFor(['widget'], 'Elegí qué widget mostrar.'),
+    },
+    // What the admin list shows: the advertiser for an ad, the name for a promo, the kind of a widget.
     { name: 'title', type: 'text', admin: { hidden: true } },
-    { name: 'image', label: 'Imagen', type: 'upload', relationTo: 'images', required: true },
-    { name: 'link', label: 'Enlace', type: 'text', validate: webAddress },
+    {
+      name: 'image',
+      label: 'Imagen',
+      type: 'upload',
+      relationTo: 'images',
+      admin: { condition: (_, siblingData) => !isWidget(siblingData) },
+      validate: requiredFor(['ad', 'promo'], 'Elegí una imagen.'),
+    },
+    {
+      name: 'link',
+      label: 'Enlace',
+      type: 'text',
+      admin: { condition: (_, siblingData) => !isWidget(siblingData) },
+      validate: webAddress,
+    },
     {
       type: 'row',
       fields: [
@@ -151,7 +180,11 @@ export const Blocks: CollectionConfig = {
       required: true,
       defaultValue: 1,
       min: 1,
-      admin: { step: 1, condition: (_, siblingData) => isSide(siblingData) },
+      // A widget is always one slot.
+      admin: {
+        step: 1,
+        condition: (_, siblingData) => isSide(siblingData) && !isWidget(siblingData),
+      },
       validate: (value: number | null | undefined) =>
         (Number.isInteger(value) && value! >= 1) || 'El alto es un número entero, de 1 o más.',
     },
@@ -160,7 +193,7 @@ export const Blocks: CollectionConfig = {
       label: 'Imagen para celulares (opcional)',
       type: 'upload',
       relationTo: 'images',
-      admin: { condition: (_, siblingData) => !isSide(siblingData) },
+      admin: { condition: (_, siblingData) => !isSide(siblingData) && !isWidget(siblingData) },
     },
     {
       name: 'status',
@@ -201,7 +234,10 @@ export const Blocks: CollectionConfig = {
     beforeChange: [
       async ({ data, operation, originalDoc, req }) => {
         const block = { ...originalDoc, ...data }
-        data.title = isAd(block) ? block.advertiser : block.name
+        if (isWidget(block)) {
+          data.title = widgetNames[block.widget as keyof typeof widgetNames]
+          data.slots = 1
+        } else data.title = isAd(block) ? block.advertiser : block.name
         // A new block goes at the end of its location.
         if (operation === 'create' && !data._order) {
           const { docs } = await req.payload.find({

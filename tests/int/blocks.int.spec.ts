@@ -103,4 +103,41 @@ describe('Blocks', () => {
     expect(ids.indexOf(copy.id)).toBe(ids.indexOf(a.id) + 1)
     expect(ids.indexOf(b.id)).toBe(ids.indexOf(copy.id) + 1)
   })
+
+  describe('widgets', () => {
+    const widgets: number[] = []
+    afterAll(() => payload.delete({ collection: 'blocks', where: { id: { in: widgets } } }))
+
+    it('creates a weather widget in the side column, one slot tall, with no image', async () => {
+      const widget = await payload.create({
+        collection: 'blocks',
+        data: { type: 'widget', widget: 'weather', location: 'side', slots: 3 },
+      })
+      widgets.push(widget.id)
+      expect(widget.title).toBe('Clima')
+      expect(widget.slots).toBe(1)
+      expect(widget.active).toBe(true)
+    })
+
+    it('refuses a widget in the banner, and a widget without its kind', async () => {
+      await expect(
+        payload.create({
+          collection: 'blocks',
+          data: { type: 'widget', widget: 'dollar', location: 'banner' },
+        }),
+      ).rejects.toThrow('Ubicación')
+      await expect(
+        payload.create({ collection: 'blocks', data: { type: 'widget', location: 'side' } }),
+      ).rejects.toThrow('Widget')
+    })
+
+    it('still needs an image for ads and promos', async () => {
+      await expect(
+        payload.create({
+          collection: 'blocks',
+          data: { type: 'promo', name: `${marker} sin imagen`, location: 'side' },
+        }),
+      ).rejects.toThrow('Imagen')
+    })
+  })
 })

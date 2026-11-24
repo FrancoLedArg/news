@@ -143,6 +143,23 @@
   height: 100%;
 }
 
+/* A widget has no image: its kind stands in for it. */
+.widget {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--base) / 4);
+  font-size: 20px;
+  color: var(--theme-elevation-800);
+}
+
+.widget small {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--theme-elevation-600);
+}
+
 /* Banner images are wide; a square one dragged up stays a sensible size. */
 .banner .image {
   height: auto;

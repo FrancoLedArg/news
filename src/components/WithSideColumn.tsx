@@ -3,8 +3,11 @@ import { getPayload } from 'payload'
 import type { ReactNode } from 'react'
 
 import { BlockCard } from '@/components/BlockCard'
+import Card10 from '@/components/blocks/card-10'
+import Card9 from '@/components/blocks/card-9'
 import { asImage, UploadedImage } from '@/components/UploadedImage'
 import { blocksOnSite } from '@/lib/blockStatus'
+import { dollarToShow, weatherToShow } from '@/lib/readings'
 
 /**
  * A page's news with the side column beside it, or below it on phones. The column is one slot wide
@@ -12,7 +15,12 @@ import { blocksOnSite } from '@/lib/blockStatus'
  * the full width.
  */
 export async function WithSideColumn({ children }: { children: ReactNode }) {
-  const blocks = await blocksOnSite(await getPayload({ config }), 'side', new Date())
+  const payload = await getPayload({ config })
+  const now = new Date()
+  const blocks = await blocksOnSite(payload, 'side', now)
+  const readings = blocks.some((b) => b.type === 'widget')
+    ? await payload.findGlobal({ slug: 'readings' })
+    : undefined
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8 lg:flex-row lg:items-start">
       <div className="min-w-0 flex-1">{children}</div>
@@ -23,6 +31,14 @@ export async function WithSideColumn({ children }: { children: ReactNode }) {
         >
           <ul className="flex flex-col gap-4">
             {blocks.map((block) => {
+              const id = `bloque-${block.id}`
+              if (block.type === 'widget') {
+                return block.widget === 'weather' ? (
+                  <Card9 key={block.id} id={id} weather={weatherToShow(readings?.weather, now)} />
+                ) : (
+                  <Card10 key={block.id} id={id} dollar={dollarToShow(readings?.dollar, now)} />
+                )
+              }
               const image = asImage(block.image)
               if (!image) return null
               return (

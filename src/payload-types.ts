@@ -93,8 +93,12 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    readings: Reading;
+  };
+  globalsSelect: {
+    readings: ReadingsSelect<false> | ReadingsSelect<true>;
+  };
   locale: null;
   widgets: {
     collections: CollectionsWidget;
@@ -256,11 +260,12 @@ export interface Image {
 export interface Block {
   id: number;
   _order?: string | null;
-  type: 'ad' | 'promo';
+  type: 'ad' | 'promo' | 'widget';
   advertiser?: string | null;
   name?: string | null;
+  widget?: ('weather' | 'dollar') | null;
   title?: string | null;
-  image: number | Image;
+  image?: (number | null) | Image;
   link?: string | null;
   startDate?: string | null;
   endDate?: string | null;
@@ -482,6 +487,7 @@ export interface BlocksSelect<T extends boolean = true> {
   type?: T;
   advertiser?: T;
   name?: T;
+  widget?: T;
   title?: T;
   image?: T;
   link?: T;
@@ -533,6 +539,72 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "readings".
+ */
+export interface Reading {
+  id: number;
+  weather?: {
+    temperature?: number | null;
+    high?: number | null;
+    low?: number | null;
+    sky?: string | null;
+    readAt?: string | null;
+  };
+  dollar?: {
+    oficial?: {
+      buy?: number | null;
+      sell?: number | null;
+      priceAt?: string | null;
+    };
+    blue?: {
+      buy?: number | null;
+      sell?: number | null;
+      priceAt?: string | null;
+    };
+    readAt?: string | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "readings_select".
+ */
+export interface ReadingsSelect<T extends boolean = true> {
+  weather?:
+    | T
+    | {
+        temperature?: T;
+        high?: T;
+        low?: T;
+        sky?: T;
+        readAt?: T;
+      };
+  dollar?:
+    | T
+    | {
+        oficial?:
+          | T
+          | {
+              buy?: T;
+              sell?: T;
+              priceAt?: T;
+            };
+        blue?:
+          | T
+          | {
+              buy?: T;
+              sell?: T;
+              priceAt?: T;
+            };
+        readAt?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
