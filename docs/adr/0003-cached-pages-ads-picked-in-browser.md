@@ -1,3 +1,7 @@
+---
+status: superseded by ADR-0013
+---
+
 # Cached pages refreshed on save, with ads picked in the browser
 
 Public pages (Home, Category, Post) are cached by Next.js and refreshed on demand. Payload save and delete hooks on posts, categories and ads tell Next.js which pages to rebuild. This keeps a small VPS fast when a post spreads on WhatsApp, because most visits never touch PostgreSQL.
