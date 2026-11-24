@@ -7,6 +7,8 @@ const __filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(__filename)
 
 const nextConfig: NextConfig = {
+  // A minimal server for the Docker image (Dockerfile, ADR 0001).
+  output: 'standalone',
   // Image sizes are made by Payload at upload (ADR 0005).
   images: { unoptimized: true },
   // One Spanish 404 for addresses that match no route; the app has two root layouts.

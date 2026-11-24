@@ -35,3 +35,19 @@ pnpm dev                              # the app on http://localhost:3000
 - Schema: in dev, Payload updates the database to match the code. Any change to collections or fields also needs `pnpm payload migrate:create <name>`, committed in `src/migrations/` (ADR 0004). Checks fail when one is missing.
 - After changing collections, run `pnpm generate:types` and `pnpm generate:importmap` and commit the results.
 - After switching branches, run `rm -rf .next/types .next/dev/types` before `pnpm build`. Old route types left by `pnpm dev` make the build fail.
+
+## The production setup on the laptop
+
+The same Docker setup the VPS will run (ADR 0001): the app image, PostgreSQL, Caddy and the cron timer, in `docker-compose.prod.yml`. It is its own Compose project (`news-prod`) with its own database and `media` volume, so it never touches your dev data. It reads the same `.env`.
+
+```
+docker compose -f docker-compose.prod.yml up -d --build    # build the app image and start all four
+docker compose -f docker-compose.prod.yml logs -f app       # the app's log (or caddy, cron, postgres)
+docker compose -f docker-compose.prod.yml exec cron refresh # call /internal/refresh once, like the timer does
+docker compose -f docker-compose.prod.yml down              # stop; the data stays in the volumes
+docker compose -f docker-compose.prod.yml down -v           # stop and delete the database and images
+```
+
+- The site is at http://localhost:8080 (Caddy). Only Caddy is open on the laptop. The app and PostgreSQL are reachable only inside Docker's network.
+- To rebuild after a code change, run the first command again. The app applies new migrations when it starts.
+- The cron container calls the refresh address at :00 and :30. Each call shows "Refreshed the readings and the site" in the app's log.

@@ -1,0 +1,66 @@
+# The production setup (ADR 0001), run on the laptop for now. See docs/running-the-app.md.
+# Its own project name, so its containers and volumes never mix with the dev database (project `news`).
+name: news-prod
+
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://news:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/news
+      # Caddy's address on the laptop; the real domain comes with the VPS.
+      SITE_URL: http://localhost:8080
+    volumes:
+      - media:/app/media
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: news
+      POSTGRES_DB: news
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'news']
+      interval: 2s
+      retries: 30
+
+  caddy:
+    image: caddy:2.10.2-alpine
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:8080:80'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - app
+
+  # Calls the refresh address at :00 and :30 (ADR 0013). Busybox crond gives jobs no env vars, so the
+  # secret is written into the job script at start. crond logs the job's command line, which holds no secret.
+  cron:
+    image: alpine:3.22
+    restart: unless-stopped
+    environment:
+      REFRESH_SECRET: ${REFRESH_SECRET:?set REFRESH_SECRET in .env}
+    command:
+      - sh
+      - -c
+      - |
+        { echo '#!/bin/sh'; export -p | grep ' REFRESH_SECRET='
+          echo 'exec wget -qO- --post-data= --header="Authorization: Bearer $$REFRESH_SECRET" http://app:3000/internal/refresh'
+        } > /usr/local/bin/refresh
+        chmod 700 /usr/local/bin/refresh
+        echo '0,30 * * * * /usr/local/bin/refresh > /proc/1/fd/1 2>&1' > /etc/crontabs/root
+        exec crond -f
+    depends_on:
+      - app
+
+volumes:
+  pgdata:
+  media:

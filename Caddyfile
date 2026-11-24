@@ -1,0 +1,6 @@
+# Plain HTTP on the laptop. The real domain and the Cloudflare Origin Certificate come with the VPS (ADR 0001).
+:80 {
+	# Private addresses: the cron container calls the app directly, never through Caddy (ADR 0013).
+	respond /internal/* 404
+	reverse_proxy app:3000
+}

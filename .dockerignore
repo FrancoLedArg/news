@@ -1,0 +1,9 @@
+# Keep secrets, local builds and uploads out of the image.
+.env*
+.git
+node_modules
+.next
+media
+test-results
+playwright-report
+blob-report
