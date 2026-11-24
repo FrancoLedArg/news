@@ -10,7 +10,7 @@ export async function CategoryMenu() {
 
   return (
     <header className="border-b border-neutral-200">
-      <nav aria-label="Categorías" className="mx-auto max-w-5xl px-4 py-4">
+      <nav aria-label="Categorías" className="mx-auto max-w-6xl px-4 py-4">
         <Link href="/" className="text-2xl font-bold">
           Noticias
         </Link>

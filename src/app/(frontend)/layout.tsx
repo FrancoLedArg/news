@@ -1,6 +1,7 @@
 import React from 'react'
 import './styles.css'
 
+import { Banner } from '@/components/Banner'
 import { CategoryMenu } from '@/components/CategoryMenu'
 import { PreviewBar } from '@/components/PreviewBar'
 
@@ -19,6 +20,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
       <body>
         <PreviewBar />
         <CategoryMenu />
+        <Banner />
         <main>{children}</main>
       </body>
     </html>

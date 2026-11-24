@@ -22,6 +22,8 @@ export const Images: CollectionConfig = {
       { name: 'card', width: 640, height: 360, formatOptions: webp },
       // Keeps the photo's shape. Smaller uploads get no large size and are served as uploaded.
       { name: 'large', width: 1200, formatOptions: webp },
+      // Side column blocks: the column is about 300px wide, so twice that for sharp phone and retina screens.
+      { name: 'side', width: 600, formatOptions: webp },
       // Link previews (WhatsApp, Facebook) want exactly 1200×630, so small uploads are enlarged.
       {
         name: 'linkPreview',

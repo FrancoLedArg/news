@@ -1,0 +1,48 @@
+import config from '@payload-config'
+import { getPayload } from 'payload'
+import type { ReactNode } from 'react'
+
+import { BlockCard } from '@/components/BlockCard'
+import { asImage, UploadedImage } from '@/components/UploadedImage'
+import { blocksOnSite } from '@/lib/blockStatus'
+
+/**
+ * A page's news with the side column beside it, or below it on phones. The column is one slot wide
+ * (--side-column in styles.css); a block of height 2 is two slots tall. With no block showing, the news takes
+ * the full width.
+ */
+export async function WithSideColumn({ children }: { children: ReactNode }) {
+  const blocks = await blocksOnSite(await getPayload({ config }), 'side', new Date())
+  return (
+    <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8 lg:flex-row lg:items-start">
+      <div className="min-w-0 flex-1">{children}</div>
+      {blocks.length > 0 && (
+        <aside
+          aria-label="Columna lateral"
+          className="mx-auto w-(--side-column) max-w-full shrink-0"
+        >
+          <ul className="flex flex-col gap-4">
+            {blocks.map((block) => {
+              const image = asImage(block.image)
+              if (!image) return null
+              return (
+                <BlockCard
+                  key={block.id}
+                  block={block}
+                  style={{ aspectRatio: `1 / ${block.slots ?? 1}` }}
+                >
+                  <UploadedImage
+                    image={image}
+                    size="side"
+                    loading="lazy"
+                    className="h-full w-full object-contain"
+                  />
+                </BlockCard>
+              )
+            })}
+          </ul>
+        </aside>
+      )}
+    </div>
+  )
+}

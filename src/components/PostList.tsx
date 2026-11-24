@@ -37,7 +37,7 @@ export async function PostList({ heading, basePath, page, categoryId }: Props) {
   if (docs.length === 0 && pageNumber > 1) notFound()
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <div>
       <h1 className="text-3xl font-bold">{heading}</h1>
       {docs.length === 0 && <p className="mt-6">Todavía no hay notas.</p>}
       <div className="mt-6 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">

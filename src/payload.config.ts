@@ -5,6 +5,7 @@ import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 
+import { Blocks } from './collections/Blocks'
 import { Categories } from './collections/Categories'
 import { Images } from './collections/Images'
 import { Posts } from './collections/Posts'
@@ -21,7 +22,7 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Staff, Categories, Posts, Images],
+  collections: [Staff, Categories, Posts, Images, Blocks],
   // The draft preview button's label, as staff call it (#54).
   i18n: { translations: { en: { version: { preview: 'Vista previa' } } } },
   editor: lexicalEditor(),

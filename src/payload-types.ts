@@ -71,6 +71,7 @@ export interface Config {
     categories: Category;
     posts: Post;
     images: Image;
+    blocks: Block;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -82,6 +83,7 @@ export interface Config {
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     posts: PostsSelect<false> | PostsSelect<true>;
     images: ImagesSelect<false> | ImagesSelect<true>;
+    blocks: BlocksSelect<false> | BlocksSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -229,6 +231,14 @@ export interface Image {
       filesize?: number | null;
       filename?: string | null;
     };
+    side?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
     linkPreview?: {
       url?: string | null;
       width?: number | null;
@@ -238,6 +248,28 @@ export interface Image {
       filename?: string | null;
     };
   };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "blocks".
+ */
+export interface Block {
+  id: number;
+  _order?: string | null;
+  type: 'ad' | 'promo';
+  advertiser?: string | null;
+  name?: string | null;
+  title?: string | null;
+  image: number | Image;
+  link?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  active?: boolean | null;
+  location: 'banner' | 'side';
+  slots?: number | null;
+  phoneImage?: (number | null) | Image;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -278,6 +310,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'images';
         value: number | Image;
+      } | null)
+    | ({
+        relationTo: 'blocks';
+        value: number | Block;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -415,6 +451,16 @@ export interface ImagesSelect<T extends boolean = true> {
               filesize?: T;
               filename?: T;
             };
+        side?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
         linkPreview?:
           | T
           | {
@@ -426,6 +472,27 @@ export interface ImagesSelect<T extends boolean = true> {
               filename?: T;
             };
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "blocks_select".
+ */
+export interface BlocksSelect<T extends boolean = true> {
+  _order?: T;
+  type?: T;
+  advertiser?: T;
+  name?: T;
+  title?: T;
+  image?: T;
+  link?: T;
+  startDate?: T;
+  endDate?: T;
+  active?: T;
+  location?: T;
+  slots?: T;
+  phoneImage?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

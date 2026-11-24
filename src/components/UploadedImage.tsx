@@ -4,7 +4,15 @@ import type { Image } from '@/payload-types'
 
 type Props = Omit<ComponentProps<'img'>, 'src' | 'alt' | 'width' | 'height'> & {
   image: Image
-  size: 'card' | 'large'
+  size: Size
+}
+
+type Size = 'card' | 'large' | 'side'
+
+/** The file of one size made at upload, or the original when the upload was smaller than that size. */
+export function madeFile(image: Image, size: Size) {
+  const made = image.sizes?.[size]
+  return made?.url ? made : image
 }
 
 /**
@@ -12,8 +20,7 @@ type Props = Omit<ComponentProps<'img'>, 'src' | 'alt' | 'width' | 'height'> & {
  * has none, and is shown as uploaded.
  */
 export function UploadedImage({ image, size, ...props }: Props) {
-  const made = image.sizes?.[size]
-  const file = made?.url ? made : image
+  const file = madeFile(image, size)
   return (
     // eslint-disable-next-line @next/next/no-img-element -- Next.js's image optimizer is off (ADR 0005)
     <img
