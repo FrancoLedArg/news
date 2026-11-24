@@ -4,6 +4,7 @@ import * as migration_20261123_001602_post_images from './20261123_001602_post_i
 import * as migration_20261123_004042_category_order from './20261123_004042_category_order';
 import * as migration_20261123_230016_category_old_addresses from './20261123_230016_category_old_addresses';
 import * as migration_20261124_210727_blocks from './20261124_210727_blocks';
+import * as migration_20261124_212447_block_location_from_map from './20261124_212447_block_location_from_map';
 
 export const migrations = [
   {
@@ -34,6 +35,11 @@ export const migrations = [
   {
     up: migration_20261124_210727_blocks.up,
     down: migration_20261124_210727_blocks.down,
-    name: '20261124_210727_blocks'
+    name: '20261124_210727_blocks',
+  },
+  {
+    up: migration_20261124_212447_block_location_from_map.up,
+    down: migration_20261124_212447_block_location_from_map.down,
+    name: '20261124_212447_block_location_from_map'
   },
 ];

@@ -156,32 +156,6 @@ test.describe('Ads and promos on the site', () => {
     expect(overflow).toBe(0)
   })
 
-  test('changing the order in the list changes the order on the site', async ({
-    page,
-    browser,
-  }) => {
-    await createAd('Primera')
-    await createAd('Segunda')
-    await login({ page, user: testStaff })
-    await page.goto('/admin/collections/blocks?limit=100')
-    const handle = (name: string) =>
-      page.getByRole('row').filter({ hasText: name }).locator('.sort-row')
-
-    const from = (await handle(`Segunda ${marker}`).boundingBox())!
-    const to = (await handle(`Primera ${marker}`).boundingBox())!
-    const saved = page.waitForResponse((r) => r.url().includes('/reorder') && r.ok())
-    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
-    await page.mouse.down()
-    await page.mouse.move(to.x + to.width / 2, to.y + 2, { steps: 20 })
-    await page.mouse.up()
-    await saved
-
-    const reader = await (await browser.newContext()).newPage()
-    await reader.goto('/')
-    const order = await ourImages(sideColumn(reader))
-    expect(order.indexOf('Logo de Segunda')).toBe(order.indexOf('Logo de Primera') - 1)
-  })
-
   test('ads outside their run dates stay off the site, and the list says why', async ({ page }) => {
     await createAd('Mañana', { startDate: runDate(1), endDate: runDate(5) })
     await createAd('Ayer', { startDate: runDate(-5), endDate: runDate(-1) })

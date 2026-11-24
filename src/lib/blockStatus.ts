@@ -36,3 +36,7 @@ export async function blocksOnSite(payload: Payload, location: Block['location']
   })
   return docs.filter((block) => blockStatus(block, now) === onSite)
 }
+
+/** The banner holds only ads and promos; a widget goes only in the side column. */
+export const fitsIn = (type: string | null | undefined, location: string | null | undefined) =>
+  !(type === 'widget' && location === 'banner')

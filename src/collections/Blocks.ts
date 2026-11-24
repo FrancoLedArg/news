@@ -1,7 +1,8 @@
-import type { CollectionConfig, Validate } from 'payload'
-import { generateKeyBetween } from 'payload/shared'
+import type { CollectionConfig, SelectFieldValidation, Validate } from 'payload'
+import { generateKeyBetween, select } from 'payload/shared'
 
-import { argentinaDay } from '../lib/blockStatus'
+import { saveAdsMap } from '../lib/adsMap'
+import { argentinaDay, fitsIn } from '../lib/blockStatus'
 import { refreshSite } from '../lib/refreshSite'
 
 const isAd = (data: Partial<{ type: unknown }> | undefined) => data?.type === 'ad'
@@ -36,16 +37,39 @@ const webAddress: Validate<string | null | undefined> = (value) => {
   return 'Escribí una dirección completa, que empiece con https://'
 }
 
+// The ads map saves through the Local API, which skips access; a form saved from an older copy can't move a block.
+const onlyTheMap = () => false
+
 const dayPicker = { date: { pickerAppearance: 'dayOnly', displayFormat: 'dd/MM/yyyy' } } as const
 
 export const Blocks: CollectionConfig = {
   slug: 'blocks',
   labels: { singular: 'Bloque', plural: 'Bloques' },
   admin: { useAsTitle: 'title', defaultColumns: ['title', 'type', 'location', 'status'] },
-  // Staff drag blocks into the order the site shows; order is shared by both locations, read per location.
-  // shortcut: location and order are set in the form and the list, until the ads map (#57) takes them over.
-  orderable: true,
+  // The list shows the banner, then the side column, each in the site's order.
+  defaultSort: ['location', '_order'],
+  endpoints: [
+    {
+      path: '/map',
+      method: 'post',
+      handler: async (req) => {
+        if (!req.user)
+          return Response.json({ errors: [{ message: 'Unauthorized' }] }, { status: 401 })
+        await saveAdsMap(req, await req.json?.())
+        return Response.json({ ok: true })
+      },
+    },
+  ],
   fields: [
+    // The order the site shows blocks in: fractional keys shared by both locations, read per location. Set only on
+    // the ads map, so not Payload's `orderable`, whose list drag would set it too.
+    {
+      name: '_order',
+      type: 'text',
+      index: true,
+      admin: { disabled: true },
+      access: { update: onlyTheMap },
+    },
     {
       name: 'type',
       label: 'Tipo',
@@ -101,11 +125,24 @@ export const Blocks: CollectionConfig = {
       label: 'Ubicación',
       type: 'select',
       required: true,
-      defaultValue: 'side',
+      // The ads map's "+" opens the form with ?location=; the map is the only place that moves a block.
+      defaultValue: ({ req }) => (req?.query?.location === 'banner' ? 'banner' : 'side'),
+      admin: { readOnly: true },
+      access: { update: onlyTheMap },
       options: [
         { label: 'Banner', value: 'banner' },
         { label: 'Columna lateral', value: 'side' },
       ],
+      validate: ((value, args) =>
+        fitsIn((args.siblingData as { type?: string }).type, value as string)
+          ? select(value, args)
+          : 'Un widget va solo en la columna lateral.') satisfies SelectFieldValidation,
+    },
+    {
+      name: 'place',
+      label: 'Lugar en el sitio',
+      type: 'ui',
+      admin: { components: { Field: '/components/BlockPlace#BlockPlace' } },
     },
     {
       name: 'slots',
@@ -162,9 +199,21 @@ export const Blocks: CollectionConfig = {
       },
     ],
     beforeChange: [
-      ({ data, originalDoc }) => {
+      async ({ data, operation, originalDoc, req }) => {
         const block = { ...originalDoc, ...data }
         data.title = isAd(block) ? block.advertiser : block.name
+        // A new block goes at the end of its location.
+        if (operation === 'create' && !data._order) {
+          const { docs } = await req.payload.find({
+            collection: 'blocks',
+            where: { _order: { exists: true } },
+            sort: '-_order',
+            limit: 1,
+            depth: 0,
+            req,
+          })
+          data._order = generateKeyBetween(docs[0]?._order ?? null, null)
+        }
         return data
       },
     ],

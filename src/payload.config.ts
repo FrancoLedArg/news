@@ -18,6 +18,12 @@ const dirname = path.dirname(filename)
 export default buildConfig({
   admin: {
     user: Staff.slug,
+    components: {
+      afterNavLinks: ['/components/AdsMap/AdsMapNavLink#AdsMapNavLink'],
+      views: {
+        adsMap: { Component: '/components/AdsMap/AdsMapView#AdsMapView', path: '/mapa-publicidad' },
+      },
+    },
     importMap: {
       baseDir: path.resolve(dirname),
     },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { blockStatus, onSite } from '@/lib/blockStatus'
+import { blockStatus, fitsIn, onSite } from '@/lib/blockStatus'
 
 // The admin's day picker stores the picked day at 12:00 UTC.
 const day = (isoDay: string) => `${isoDay}T12:00:00.000Z`
@@ -34,5 +34,15 @@ describe('blockStatus: whether a block is on the site on a date', () => {
     expect(blockStatus({ active: true }, now)).toBe(onSite)
     expect(blockStatus({ active: true, startDate: day('2026-11-20') }, now)).toBe(onSite)
     expect(blockStatus({ active: true, endDate: day('2026-11-24') }, now)).toBe('Vencida')
+  })
+})
+
+describe('fitsIn: which blocks a location takes', () => {
+  it('takes ads and promos in both locations, and widgets only in the side column', () => {
+    expect(fitsIn('ad', 'banner')).toBe(true)
+    expect(fitsIn('promo', 'banner')).toBe(true)
+    expect(fitsIn('ad', 'side')).toBe(true)
+    expect(fitsIn('widget', 'side')).toBe(true)
+    expect(fitsIn('widget', 'banner')).toBe(false)
   })
 })
