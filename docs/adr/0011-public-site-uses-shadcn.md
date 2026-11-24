@@ -1,3 +1,7 @@
+---
+status: superseded by ADR-0014
+---
+
 # The public site is built from shadcn pieces
 
 The public site builds its screen pieces (buttons, cards, menus, pop-up windows) from shadcn/ui rather than drawing each one from scratch, so every page shares one consistent, accessible set. shadcn copies each piece into `src/components/ui/` as our own code, styled with the Tailwind the app already uses, so we can change anything without fighting a library. It sits on Base UI, shadcn's default since July 2026, so its current docs and examples match ours.
