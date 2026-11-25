@@ -27,6 +27,10 @@ async function setReadings(data: Partial<Reading>) {
 const sideColumn = (page: Page) => page.getByRole('complementary', { name: 'Columna lateral' })
 const widget = (page: Page, name: 'Clima' | 'Dólar') =>
   sideColumn(page).getByRole('region', { name: new RegExp(name) })
+const slot = (page: Page, name: 'Clima' | 'Dólar') =>
+  sideColumn(page)
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('region', { name: new RegExp(name) }) })
 
 test.describe('Weather and dollar widgets', () => {
   test.describe.configure({ mode: 'serial' })
@@ -84,22 +88,24 @@ test.describe('Weather and dollar widgets', () => {
     await expect(page.getByRole('button', { name: 'Guardar cambios' })).toBeDisabled()
   })
 
-  test('before any refresh, both widgets say they are not available and keep their square slot', async ({
+  test('before any refresh, each widget shrinks to one line and keeps its place', async ({
     page,
   }) => {
     await setReadings({ weather: { readAt: null }, dollar: { readAt: null } })
     await page.goto('/')
-    await expect(widget(page, 'Clima')).toContainText('Clima no disponible por el momento.')
-    await expect(widget(page, 'Dólar')).toContainText(
-      'Cotización del dólar no disponible por el momento.',
-    )
+    await expect(widget(page, 'Clima')).toHaveText('Clima no disponible por el momento.')
+    await expect(widget(page, 'Dólar')).toHaveText('Dólar no disponible por el momento.')
+    const boxes = []
     for (const name of ['Clima', 'Dólar'] as const) {
-      const slot = sideColumn(page)
-        .getByRole('listitem')
-        .filter({ has: page.getByRole('region', { name: new RegExp(name) }) })
-      const box = (await slot.boundingBox())!
-      expect(box.height / box.width).toBeCloseTo(1, 1)
+      const lineHeight = await widget(page, name).evaluate((el) =>
+        parseFloat(getComputedStyle(el.querySelector('h2')!).lineHeight),
+      )
+      const text = (await widget(page, name).boundingBox())!
+      expect(text.height).toBeLessThan(lineHeight * 1.5)
+      boxes.push((await slot(page, name).boundingBox())!)
     }
+    // Staff added Clima first, so it stays above Dólar.
+    expect(boxes[0].y).toBeLessThan(boxes[1].y)
   })
 
   test('after a good reading, the widgets show the weather and the dollar with their sources', async ({
@@ -115,6 +121,13 @@ test.describe('Weather and dollar widgets', () => {
       },
     })
     await page.goto('/')
+    // Their own look, not the ad frame: an ink rule on top, no border box and no shadow.
+    for (const name of ['Clima', 'Dólar'] as const) {
+      await expect(slot(page, name)).toHaveCSS('border-top-width', '6px')
+      await expect(slot(page, name)).toHaveCSS('border-left-width', '0px')
+      await expect(slot(page, name)).toHaveCSS('box-shadow', 'none')
+      await expect(slot(page, name).getByText('Publicidad')).toHaveCount(0)
+    }
     const weather = widget(page, 'Clima')
     await expect(weather).toContainText('Santiago del Estero')
     await expect(weather).toContainText('23°')

@@ -1,23 +1,10 @@
 import { smnSite } from '@/lib/readings'
 
-// React Bits Pro card-9 ("Profile card with stats"), cut down to one square slot of the side column: the header
-// holds the weather, the stat row today's high and low. The avatar, tags, buttons and icons are gone, so it needs no
-// client code.
+import { Unavailable, widgetShell, widgetSource, widgetTitle } from './widget'
 
-const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
-
-const text1 = 'text-neutral-900 dark:text-neutral-100'
-const text2 = 'text-neutral-900/80 dark:text-neutral-100/80'
-const text3 = 'text-neutral-900/66 dark:text-neutral-100/66'
-const ruleEnd = 'border-r border-neutral-900/8 dark:border-neutral-100/8'
-const rowsRuled = 'divide-y divide-neutral-900/8 dark:divide-neutral-100/8'
-const typeHeadingXs = 'text-[16px]/[20px] font-[450] tracking-[-0.015em]'
-const typeBodySm = 'text-[13px]/[18px] font-normal'
-const typeCaption = 'text-[12px]/[16px] font-normal tabular-nums'
-const panel =
-  'relative flex min-w-0 flex-col overflow-hidden rounded-[var(--rb-r-lg,10px)] border border-neutral-900/10 dark:border-neutral-100/14 bg-neutral-50 text-neutral-900 dark:text-neutral-100 dark:bg-neutral-900'
-const panelBody =
-  'mx-1 mb-1 flex min-w-0 flex-col overflow-hidden rounded-[var(--rb-r-sm,6px)] border border-neutral-900/8 bg-white [&:has(+*)]:mb-0 dark:border-neutral-100/8 dark:bg-neutral-950'
+// React Bits Pro card-9 ("Profile card with stats"), cut down to the weather in BOTICA's widget look (round 3, #66):
+// an ink rule on top, the temperature in Archivo Black, today's high and low, the source. Not the ad frame: a widget
+// is not an ad. The avatar, tags, buttons and icons are gone, so it needs no client code.
 
 type Props = {
   id: string
@@ -26,43 +13,29 @@ type Props = {
 }
 
 export default function Card9({ id, weather }: Props) {
-  const stats = weather?.high && [
-    { label: 'Máx.', value: weather.high },
-    { label: 'Mín.', value: weather.low },
-  ]
+  if (!weather) return <Unavailable id={id} name="Clima" />
   return (
-    <li className={cx(panel, 'aspect-square')}>
-      <section aria-labelledby={id} className={cx(panelBody, rowsRuled, 'mt-1 flex-1')}>
-        <div className="flex-1 p-4">
-          <h2 id={id} className={cx(typeHeadingXs, text1)}>
-            <span className={cx(typeCaption, text3, 'block uppercase tracking-wide')}>Clima</span>
-            Santiago del Estero
-          </h2>
-          {weather ? (
-            <>
-              <p className={cx(text1, 'mt-3 text-[40px]/[44px] font-[450] tabular-nums')}>
-                {weather.temperature}
-              </p>
-              <p className={cx(typeBodySm, text2, 'mt-1')}>{weather.sky}</p>
-            </>
-          ) : (
-            <p className={cx(typeBodySm, text2, 'mt-3')}>Clima no disponible por el momento.</p>
-          )}
-        </div>
-
-        {stats && (
-          <dl className="grid grid-cols-2">
-            {stats.map((stat, i) => (
-              <div key={stat.label} className={cx(i === 0 && ruleEnd, 'px-3 py-3 text-center')}>
-                <dt className={cx(typeCaption, text3)}>{stat.label}</dt>
-                <dd className={cx(typeHeadingXs, text1, 'mt-0.5 tabular-nums')}>{stat.value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-
-        <p className={cx(typeCaption, text3, 'px-4 py-2')}>
-          <a href={smnSite} className="underline underline-offset-2">
+    <li className={widgetShell}>
+      <section aria-labelledby={id}>
+        <h2 id={id} className="flex items-baseline justify-between gap-3 font-sans">
+          <span className={widgetTitle}>Clima</span>
+          <span className="text-[13px] text-ink/75">Santiago del Estero</span>
+        </h2>
+        <p className="mt-3 flex items-end gap-3">
+          <span className="font-display text-[64px] leading-[0.85] tracking-[-0.04em] tabular-nums">
+            {weather.temperature}
+          </span>
+          <span className="pb-1 text-[15px] leading-tight">{weather.sky}</span>
+        </p>
+        <p className="mt-3 flex items-baseline justify-between gap-3 text-[14px] tabular-nums">
+          <span>
+            {weather.high && (
+              <>
+                Máx. {weather.high} · Mín. {weather.low}
+              </>
+            )}
+          </span>
+          <a href={smnSite} className={widgetSource}>
             Fuente: SMN
           </a>
         </p>

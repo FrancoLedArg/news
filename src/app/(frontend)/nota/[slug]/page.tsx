@@ -66,6 +66,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
+const container = 'mx-auto w-full max-w-page px-4 sm:px-6 lg:px-8'
 // Beside the text on desktop; on phones the side column waits until after "Más para leer".
 const columns = 'lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-x-16'
 // The body keeps a 65–75 character line.
@@ -105,18 +106,21 @@ export default async function PostPage({ params }: Props) {
       {/* clip, not hidden: the turned quote may not scroll sideways, and the side column stays sticky. */}
       <article className="overflow-clip">
         <PostTop post={post} />
-        <div className="mx-auto w-full max-w-page px-4 sm:px-6 lg:px-8">
+        <div className={container}>
           <div className={`mt-12 lg:mt-16 ${columns}`}>
             <div className={body}>
               <PostText nodes={intro} layout={layout} />
             </div>
             {first && <Side items={[first]} />}
           </div>
+        </div>
 
-          <div className="mt-14 empty:hidden lg:mt-16">
-            <Banner />
-          </div>
+        {/* The banner brings its own page-wide box. */}
+        <div className="mt-8 empty:hidden lg:mt-10">
+          <Banner />
+        </div>
 
+        <div className={container}>
           <div className={`mt-14 ${columns}`}>
             <div className={body}>
               <PostText nodes={mid < 0 ? rest : rest.slice(0, midRead)} layout={layout} />
