@@ -6,9 +6,9 @@ import { asImage, madeFile, UploadedImage } from '@/components/UploadedImage'
 import { blocksOnSite } from '@/lib/blockStatus'
 
 /**
- * The banner under the menu, on every page: full width, at most one slot (300px) tall with its frame. An image
- * narrower than the frame sits centered on an ink dot screen, never stretched or cropped. Not drawn when no block is
- * showing; two stack in staff's order.
+ * The banner, where round 3 puts it: under the cover on Home and category pages, under the menu on post pages. Full
+ * width, at most one slot (300px) tall with its frame. An image narrower than the frame sits centered on an ink dot
+ * screen, never stretched or cropped. Not drawn when no block is showing; two stack in staff's order.
  */
 export async function Banner() {
   const blocks = await blocksOnSite(await getPayload({ config }), 'banner', new Date())
