@@ -1,22 +1,10 @@
 import { dolarApiSite } from '@/lib/readings'
 
-// React Bits Pro card-10 ("Balance card with recent activity"), cut down to one square slot of the side column: the
-// balance header names the dollar and the price's time, the activity rows become a compra/venta table. The buttons
-// and icons are gone, so it needs no client code.
+import { Unavailable, widgetShell, widgetSource, widgetTitle } from './widget'
 
-const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
-
-const text1 = 'text-neutral-900 dark:text-neutral-100'
-const text3 = 'text-neutral-900/66 dark:text-neutral-100/66'
-const rowsRuled = 'divide-y divide-neutral-900/8 dark:divide-neutral-100/8'
-const typeLabel = 'text-[14px]/[16px] font-[450]'
-const typeBody = 'text-[14px]/[20px] font-normal'
-const typeCaption = 'text-[12px]/[16px] font-normal tabular-nums'
-const statLabel = 'text-[14px]/[16px] font-[450] text-neutral-900/80 dark:text-neutral-100/80'
-const panel =
-  'relative flex min-w-0 flex-col overflow-hidden rounded-[var(--rb-r-lg,10px)] border border-neutral-900/10 dark:border-neutral-100/14 bg-neutral-50 text-neutral-900 dark:text-neutral-100 dark:bg-neutral-900'
-const panelBody =
-  'mx-1 mb-1 flex min-w-0 flex-col overflow-hidden rounded-[var(--rb-r-sm,6px)] border border-neutral-900/8 bg-white [&:has(+*)]:mb-0 dark:border-neutral-100/8 dark:bg-neutral-950'
+// React Bits Pro card-10 ("Balance card with recent activity"), cut down to the dollar in BOTICA's widget look
+// (round 3, #66): an ink rule on top, the price's time, a compra/venta table with the selling price in Archivo Black.
+// Not the ad frame: a widget is not an ad. The buttons and icons are gone, so it needs no client code.
 
 type Price = { buy: string; sell: string }
 type Props = {
@@ -26,53 +14,42 @@ type Props = {
 }
 
 export default function Card10({ id, dollar }: Props) {
+  if (!dollar) return <Unavailable id={id} name="Dólar" />
   return (
-    <li className={cx(panel, 'aspect-square')}>
-      <section aria-labelledby={id} className={cx(panelBody, rowsRuled, 'mt-1 flex-1')}>
-        <div className="p-4">
-          <h2 id={id} className={statLabel}>
-            Dólar
-          </h2>
-          <p className={cx(typeCaption, text3, 'mt-1')}>
-            {dollar ? dollar.when : 'Cotización del dólar no disponible por el momento.'}
-          </p>
-        </div>
-
-        <div className="flex-1 px-4 py-1">
-          {dollar && (
-            <table className="w-full">
-              <thead>
-                <tr className={cx(typeCaption, text3)}>
-                  <td />
-                  <th scope="col" className="py-2 text-right font-normal">
-                    Compra
-                  </th>
-                  <th scope="col" className="py-2 text-right font-normal">
-                    Venta
-                  </th>
-                </tr>
-              </thead>
-              <tbody className={rowsRuled}>
-                {(['oficial', 'blue'] as const).map((casa) => (
-                  <tr key={casa}>
-                    <th scope="row" className={cx(typeLabel, text1, 'py-3 text-left')}>
-                      {casa === 'oficial' ? 'Oficial' : 'Blue'}
-                    </th>
-                    <td className={cx(typeBody, text1, 'py-3 text-right tabular-nums')}>
-                      {dollar[casa].buy}
-                    </td>
-                    <td className={cx(typeBody, text1, 'py-3 text-right tabular-nums')}>
-                      {dollar[casa].sell}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
-
-        <p className={cx(typeCaption, text3, 'px-4 py-2')}>
-          <a href={dolarApiSite} className="underline underline-offset-2">
+    <li className={widgetShell}>
+      <section aria-labelledby={id}>
+        <h2 id={id} className="flex items-baseline justify-between gap-3 font-sans">
+          <span className={widgetTitle}>Dólar</span>
+          <span className="text-[13px] text-ink/75">{dollar.when}</span>
+        </h2>
+        <table className="mt-2 w-full tabular-nums">
+          <thead>
+            <tr className="text-[12px] text-ink/75">
+              <td />
+              <th scope="col" className="py-1 text-right font-normal">
+                Compra
+              </th>
+              <th scope="col" className="py-1 text-right font-normal">
+                Venta
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {(['oficial', 'blue'] as const).map((casa) => (
+              <tr key={casa} className="border-t border-ink/20">
+                <th scope="row" className="py-2 text-left text-[14px] font-semibold">
+                  {casa === 'oficial' ? 'Oficial' : 'Blue'}
+                </th>
+                <td className="py-2 text-right text-[15px]">{dollar[casa].buy}</td>
+                <td className="py-2 text-right font-display text-[22px] leading-none tracking-[-0.02em]">
+                  {dollar[casa].sell}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mt-1 text-right">
+          <a href={dolarApiSite} className={widgetSource}>
             Fuente: DolarApi (DolarHoy)
           </a>
         </p>

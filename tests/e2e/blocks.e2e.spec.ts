@@ -29,15 +29,19 @@ async function image(alt: string, size = { width: 600, height: 600 }) {
   })
 }
 
-/** A side column ad running from today to next week. Its image is described as "Logo de <advertiser>". */
-async function createAd(advertiser: string, extra: Partial<Block> = {}) {
+/** A side column ad running from today to next week. Its image, 300×300 unless given, is "Logo de <advertiser>". */
+async function createAd(
+  advertiser: string,
+  extra: Partial<Block> = {},
+  size = { width: 300, height: 300 },
+) {
   const payload = await getPayload({ config })
   return payload.create({
     collection: 'blocks',
     data: {
       type: 'ad',
       advertiser: `${advertiser} ${marker}`,
-      image: (await image(`Logo de ${advertiser}`)).id,
+      image: (await image(`Logo de ${advertiser}`, size)).id,
       startDate: runDate(0),
       endDate: runDate(7),
       location: 'side',
@@ -55,6 +59,34 @@ const ourImages = async (where: Locator) =>
   (await where.getByRole('img').evaluateAll((imgs) => imgs.map((i) => i.getAttribute('alt'))))
     .filter((alt) => alt?.endsWith(marker))
     .map((alt) => alt!.replace(` ${marker}`, ''))
+
+/** The "Recorte" frame: an ink border and a hard ink shadow. */
+async function expectRecorte(frame: Locator) {
+  await expect(frame).toHaveCSS('border-top-width', '2px')
+  await expect(frame).toHaveCSS('border-top-color', 'rgb(13, 13, 13)')
+  await expect(frame).toHaveCSS('box-shadow', /rgb\(13, 13, 13\) 6px 6px 0px 0px$/)
+}
+
+/** The black "Publicidad" tab at the top of an ad's frame, above its image. */
+async function expectTab(frame: Locator, img: Locator) {
+  const tab = frame.getByText('Publicidad', { exact: true })
+  await expect(tab).toBeVisible()
+  await expect(tab).toHaveCSS('background-color', 'rgb(13, 13, 13)')
+  expect((await tab.boundingBox())!.y).toBeLessThan((await img.boundingBox())!.y)
+}
+
+/** The image shows whole: inside its frame and in its own shape (natural width / height), never cropped. */
+async function expectWhole(frame: Locator, img: Locator, ratio: number) {
+  const box = (await img.boundingBox())!
+  const outer = (await frame.boundingBox())!
+  expect(box.x).toBeGreaterThanOrEqual(outer.x)
+  expect(box.y).toBeGreaterThanOrEqual(outer.y)
+  expect(box.x + box.width).toBeLessThanOrEqual(outer.x + outer.width)
+  expect(box.y + box.height).toBeLessThanOrEqual(outer.y + outer.height)
+  // object-fit: contain draws the whole image inside the box; with the box in the image's shape nothing is cut.
+  const fit = await img.evaluate((el) => getComputedStyle(el).objectFit)
+  if (fit !== 'contain') expect(box.width / box.height).toBeCloseTo(ratio, 1)
+}
 
 test.describe('Ads and promos on the site', () => {
   test.describe.configure({ mode: 'serial' })
@@ -112,9 +144,10 @@ test.describe('Ads and promos on the site', () => {
     for (const path of pages) {
       await page.goto(path)
       await expect(logo(page)).toBeVisible()
-      const label = card(page, /Logo de Farmacia Central/).getByText('Publicidad', { exact: true })
-      await expect(label).toBeVisible()
-      expect((await label.boundingBox())!.y).toBeLessThan((await logo(page).boundingBox())!.y)
+      const frame = card(page, /Logo de Farmacia Central/)
+      await expectTab(frame, logo(page))
+      await expectRecorte(frame)
+      await expectWhole(frame, logo(page), 1)
     }
 
     const link = sideColumn(page).getByRole('link', { name: /Logo de Farmacia Central/ })
@@ -124,10 +157,10 @@ test.describe('Ads and promos on the site', () => {
     await tab.close()
   })
 
-  test('a 2-slot ad is twice as tall as a 1-slot one, and its image shows whole', async ({
+  test('a 300×600 ad is twice as tall as a 300×300 one, and shows whole in the Recorte frame', async ({
     page,
   }) => {
-    await createAd('Doble', { slots: 2 })
+    await createAd('Doble', { slots: 2 }, { width: 300, height: 600 })
     await page.setViewportSize({ width: 1280, height: 1600 })
     await page.goto('/')
     const single = card(page, /Logo de Farmacia Central/)
@@ -137,9 +170,39 @@ test.describe('Ads and promos on the site', () => {
     expect(two.height / one.height).toBeCloseTo(2, 1)
 
     await expect(img).toHaveCSS('object-fit', 'contain')
-    const box = (await img.boundingBox())!
-    expect(box.y).toBeGreaterThanOrEqual(two.y)
-    expect(box.y + box.height).toBeLessThanOrEqual(two.y + two.height)
+    await expectWhole(card(page, /Logo de Doble/), img, 0.5)
+    await expectRecorte(card(page, /Logo de Doble/))
+    await expectTab(card(page, /Logo de Doble/), img)
+
+    // Framed ads take the slot's width: the frame plus its shadow fill the column.
+    const column = (await sideColumn(page).boundingBox())!
+    expect(one.width + 6).toBeCloseTo(column.width, 0)
+  })
+
+  test('a wide banner ad shows whole in the Recorte frame, at most 300px tall, centered on a dot screen', async ({
+    page,
+  }) => {
+    await createAd('Ancho', { location: 'banner' }, { width: 1600, height: 400 })
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/')
+    const frame = card(page, /Logo de Ancho/)
+    const img = frame.getByRole('img', { name: /Logo de Ancho/ })
+    await expect(img).toBeVisible()
+    await expectRecorte(frame)
+    await expectTab(frame, img)
+    await expectWhole(frame, img, 4)
+    const box = (await frame.boundingBox())!
+    expect(box.height).toBeLessThanOrEqual(300)
+    // Full width: the frame spans the page's content, like the header.
+    expect(box.width).toBeGreaterThan(1150)
+
+    // Capped at 300px, the 4:1 image is narrower than the frame: centered, the dot screen on both sides.
+    const shown = (await img.boundingBox())!
+    expect(shown.width).toBeLessThan(box.width - 100)
+    expect(shown.x + shown.width / 2).toBeCloseTo(box.x + box.width / 2, 0)
+    const screen = await img.evaluate((el) => getComputedStyle(el.parentElement!))
+    expect(screen.backgroundColor).toBe('rgb(13, 13, 13)')
+    expect(screen.backgroundImage).toContain('radial-gradient')
   })
 
   test('on a phone the side column falls below the news', async ({ page }) => {
@@ -226,6 +289,7 @@ test.describe('Ads and promos on the site', () => {
       await expect(promo).toBeVisible()
       await expect(promo).not.toHaveAttribute('target')
       await expect(card(page, /Seguinos en Instagram/)).not.toContainText('Publicidad')
+      await expectRecorte(card(page, /Seguinos en Instagram/))
       const menu = (await page.getByRole('navigation', { name: 'Categorías' }).boundingBox())!
       expect((await promo.boundingBox())!.y).toBeGreaterThanOrEqual(menu.y + menu.height)
     }
