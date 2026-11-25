@@ -11,7 +11,7 @@ const title = `Borrador ${marker}`
 const slug = `borrador-e2e-${stamp}`
 const publishedTitle = `Nota publicada ${marker}`
 const hiddenTitle = `Borrador con categoría ${marker}`
-const bar = 'Vista previa: estás viendo el último borrador guardado'
+const bar = 'Vista previa: está viendo el último borrador guardado'
 
 let publishedId: number
 let publishedSlug: string
@@ -51,7 +51,7 @@ test.describe('Draft preview', () => {
     const image = await payload.create({
       collection: 'images',
       data: { alt: `Portada ${marker}` },
-      file: await testImageFile({ width: 1600, height: 900 }),
+      file: await testImageFile({ width: 2000, height: 1125 }),
     })
     const category = await payload.create({
       collection: 'categories',
@@ -62,6 +62,7 @@ test.describe('Draft preview', () => {
       collection: 'posts',
       data: {
         title: publishedTitle,
+        highlight: publishedTitle.split(' ')[0],
         summary: 'Bajada publicada',
         coverImage: image.id,
         categories: [category.id],

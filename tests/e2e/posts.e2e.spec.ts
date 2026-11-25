@@ -31,9 +31,9 @@ async function autosaved(page: Page, change: () => Promise<unknown>) {
   await saved
 }
 
-// Uploads a large phone-sized photo through the admin's "Crear" image drawer.
-async function uploadImage(page: Page, alt: string) {
-  const { data, mimetype, name } = await testImageFile({ width: 4000, height: 3000 })
+// Uploads a photo (by default a large phone-sized one) through the admin's "Crear" image drawer.
+async function uploadImage(page: Page, alt: string, size = { width: 4000, height: 3000 }) {
+  const { data, mimetype, name } = await testImageFile(size)
   const drawer = page.locator('.drawer').filter({ hasText: 'Creando Imagen' })
   await drawer.locator('input[type=file]').setInputFiles({ name, mimeType: mimetype, buffer: data })
   await drawer.locator('#field-alt').fill(alt)
@@ -61,6 +61,8 @@ async function publish(page: Page) {
   await page.getByRole('button', { name: 'Publicar cambios' }).click()
   await saved
 }
+
+const missingList = (page: Page) => page.getByRole('status').filter({ hasText: 'Falta:' })
 
 async function expectNotFound(reader: Page) {
   await reader.goto(`/nota/${slug}`)
@@ -90,6 +92,48 @@ test.describe('Posts', () => {
     await expect(page).toHaveURL(/\/admin\/collections\/staff\/\d+/)
   })
 
+  test('the title and Bajada count characters; too long, or a photo under 2000 px, is refused', async ({
+    page,
+  }) => {
+    await login({ page, user: testStaff })
+    await page.goto('/admin/collections/posts/create')
+    await expect(page).toHaveURL(/\/admin\/collections\/posts\/\d+/)
+    const long = `Larga e2e ${stamp} `.padEnd(81, 'x')
+    await autosaved(page, () => page.fill('#field-title', long))
+    await expect(page.getByText('81 / 80 caracteres')).toBeVisible()
+    await page.fill('#field-summary', 'Una bajada corta')
+    await expect(page.getByText('16 / 200 caracteres')).toBeVisible()
+    await expect(missingList(page)).toContainText('Título: tiene 81 caracteres; el máximo es 80.')
+
+    await page.locator('#field-coverImage').getByRole('button', { name: 'Crear' }).click()
+    await uploadImage(page, `Foto chica e2e ${stamp}`, { width: 1500, height: 1000 })
+    await expect(missingList(page)).toContainText(
+      'Imagen principal: debe tener al menos 2000 px de ancho; esta tiene 1500 px.',
+    )
+
+    // A Cita with the quote but not who said it.
+    await page.locator('[data-lexical-editor="true"]').click()
+    await page.keyboard.type('/cita')
+    await page.getByRole('option', { name: 'Cita', exact: true }).click()
+    await page.getByLabel('Frase').fill('Vamos a ganar')
+    await expect(missingList(page)).toContainText(
+      'Texto: cada Cita necesita la frase y quién la dijo.',
+    )
+
+    await page.getByRole('button', { name: 'Publicar cambios' }).click()
+    await expect(
+      page.getByText('Cada Cita necesita la frase y quién la dijo.', { exact: true }),
+    ).toBeVisible()
+    await expect(
+      page.getByText('Este valor debe tener una longitud máxima de 80 caracteres.'),
+    ).toBeVisible()
+    await expect(
+      page.getByText(
+        'La imagen principal debe tener al menos 2000 px de ancho; esta tiene 1500 px.',
+      ),
+    ).toBeVisible()
+  })
+
   test('staff write, publish, fix, unpublish and delete a post that readers see', async ({
     page,
     browser,
@@ -113,6 +157,9 @@ test.describe('Posts', () => {
     })
 
     await test.step('publishing without summary, cover image and category is refused, naming them', async () => {
+      const missing = missingList(page)
+      for (const item of ['Palabra resaltada', 'Bajada', 'Imagen principal', 'Categorías'])
+        await expect(missing.getByRole('listitem').filter({ hasText: item })).toHaveCount(1)
       await page.getByRole('button', { name: 'Publicar cambios' }).click()
       const toast = page
         .getByRole('listitem')
@@ -124,6 +171,7 @@ test.describe('Posts', () => {
     })
 
     await test.step('a complete post is published and readable', async () => {
+      await page.fill('#field-highlight', 'Nota')
       await page.fill('#field-summary', 'Una bajda con error')
       await page.locator('#field-coverImage').getByRole('button', { name: 'Crear' }).click()
       await uploadImage(page, coverAlt)
@@ -142,6 +190,7 @@ test.describe('Posts', () => {
       await body.locator('p').last().click()
       await page.keyboard.type('Texto con **negrita** ')
       await page.keyboard.type('y [un enlace](https://example.com) ')
+      await expect(missingList(page)).toBeHidden()
       await publish(page)
 
       await reader.goto(`/nota/${slug}`)
@@ -202,6 +251,7 @@ test.describe('Posts', () => {
 
     await test.step('a new title keeps the original address', async () => {
       await page.fill('#field-title', `Título nuevo e2e ${stamp}`)
+      await page.fill('#field-highlight', 'Título nuevo')
       await publish(page)
       await reader.goto(`/nota/${slug}`)
       await expect(reader.getByRole('heading', { level: 1 })).toHaveText(

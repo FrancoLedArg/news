@@ -36,6 +36,59 @@ describe('Images', () => {
     })
   })
 
+  it('makes the fixed crops of post photos, and a large uncropped size', async () => {
+    const image = await payload.create({
+      collection: 'images',
+      data: { alt: `${alt} recortes` },
+      file: await testImageFile({ width: 4000, height: 3000 }),
+    })
+    expect(image.sizes).toMatchObject({
+      wide: { width: 1600, height: 1000 },
+      portrait: { width: 960, height: 1200 },
+      landscape: { width: 1200, height: 800 },
+      square: { width: 400, height: 400 },
+      full: { width: 2000, height: 1500 },
+    })
+  })
+
+  it('cuts the crops around the focal point, and again when staff move it', async () => {
+    // Left half red, right half blue: a square crop shows only one of them.
+    const halves = await sharp({
+      create: { width: 4000, height: 2000, channels: 3, background: { r: 255, g: 0, b: 0 } },
+    })
+      .composite([
+        {
+          input: { create: { width: 2000, height: 2000, channels: 3, background: '#0000ff' } },
+          left: 2000,
+          top: 0,
+        },
+      ])
+      .jpeg()
+      .toBuffer()
+    const squareColour = async (image: { sizes?: { square?: { filename?: string | null } } }) => {
+      const file = await readFile(path.resolve('media', image.sizes!.square!.filename!))
+      const { dominant } = await sharp(file).stats()
+      return dominant.r > dominant.b ? 'red' : 'blue'
+    }
+
+    const image = await payload.create({
+      collection: 'images',
+      data: { alt: `${alt} foco`, focalX: 10, focalY: 50 },
+      file: { data: halves, mimetype: 'image/jpeg', name: 'mitades.jpg', size: halves.length },
+    })
+    expect(await squareColour(image)).toBe('red')
+
+    // The admin's "Editar imagen" sends the new focal point this way.
+    const moved = await payload.update({
+      collection: 'images',
+      id: image.id,
+      data: {},
+      req: { query: { uploadEdits: { focalPoint: { x: 90, y: 50 } } } },
+    })
+    expect(moved.focalX).toBe(90)
+    expect(await squareColour(moved)).toBe('blue')
+  })
+
   it('still makes a 1200×630 link preview from a small image', async () => {
     const image = await payload.create({
       collection: 'images',

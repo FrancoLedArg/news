@@ -50,7 +50,7 @@ export const Categories: CollectionConfig = {
         })
         if (totalDocs > 0) {
           throw new APIError(
-            'Ya hay una categoría con ese nombre o uno casi igual. Elegí otro nombre.',
+            'Ya hay una categoría con ese nombre o uno casi igual. Elija otro nombre.',
             400,
           )
         }
@@ -94,7 +94,7 @@ export const Categories: CollectionConfig = {
         ])
         if (inPosts.totalDocs + inDrafts.totalDocs > 0) {
           throw new APIError(
-            'Hay notas en esta categoría. Primero pasá esas notas a otra categoría y después borrala.',
+            'Hay notas en esta categoría. Primero pase esas notas a otra categoría y después bórrela.',
             400,
           )
         }

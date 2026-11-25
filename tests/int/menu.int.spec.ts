@@ -24,6 +24,7 @@ const post = (title: string, categoryId: number, _status: 'draft' | 'published')
     collection: 'posts',
     data: {
       title: `${title} ${marker}`,
+      highlight: title,
       summary: 'Bajada',
       coverImage: imageId,
       categories: [categoryId],
@@ -43,7 +44,7 @@ describe('Category menu', () => {
       await payload.create({
         collection: 'images',
         data: { alt: marker },
-        file: await testImageFile({ width: 300, height: 200 }),
+        file: await testImageFile({ width: 2000, height: 1125 }),
       })
     ).id
   })

@@ -1,5 +1,6 @@
 import { getPayload, Payload } from 'payload'
 import config from '@/payload.config'
+import type { Post } from '@/payload-types'
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
@@ -9,6 +10,7 @@ let payload: Payload
 let staffId: number
 let categoryId: number
 let imageId: number
+let smallImageId: number
 
 const staff = {
   name: 'Autora int',
@@ -19,6 +21,43 @@ const marker = 'Nota int'
 const byMarker = { title: { like: marker } }
 
 const summary = 'Resumen de prueba'
+
+const text = (t: string) => ({
+  type: 'text',
+  text: t,
+  format: 0,
+  detail: 0,
+  mode: 'normal',
+  style: '',
+  version: 1,
+})
+const paragraph = (t: string) => ({
+  type: 'paragraph',
+  version: 1,
+  format: '',
+  indent: 0,
+  direction: null,
+  textFormat: 0,
+  children: [text(t)],
+})
+const block = (fields: Record<string, unknown>) => ({
+  type: 'block',
+  version: 2,
+  format: '',
+  fields: { id: crypto.randomUUID().slice(0, 24), blockName: '', ...fields },
+})
+const richText = (...children: Record<string, unknown>[]) =>
+  ({
+    root: { type: 'root', version: 1, format: '', indent: 0, direction: null, children },
+  }) as unknown as Post['body']
+const words = (n: number) => Array.from({ length: n }, (_, i) => `palabra${i}`).join(' ')
+
+// The first problem Payload names when it refuses a save, e.g. "Palabra resaltada: Debe aparecer…".
+const refusal = (save: Promise<unknown>) =>
+  save.then(
+    () => 'saved',
+    (e) => e.data?.errors?.map((x: { label?: string; message: string }) => x.message).join(' | '),
+  )
 const create = (title: string, extra: Record<string, unknown> = {}) =>
   payload.create({
     collection: 'posts',
@@ -33,6 +72,7 @@ const publish = (id: number, extra: Record<string, unknown> = {}) =>
     id,
     data: {
       summary,
+      highlight: 'Nota',
       categories: [categoryId],
       coverImage: imageId,
       _status: 'published',
@@ -54,7 +94,14 @@ describe('Posts', () => {
       await payload.create({
         collection: 'images',
         data: { alt: 'Imagen posts int' },
-        file: await testImageFile({ width: 300, height: 200 }),
+        file: await testImageFile({ width: 4000, height: 3000 }),
+      })
+    ).id
+    smallImageId = (
+      await payload.create({
+        collection: 'images',
+        data: { alt: 'Imagen posts int' },
+        file: await testImageFile({ width: 1500, height: 1000 }),
       })
     ).id
   })
@@ -92,6 +139,76 @@ describe('Posts', () => {
     await expect(
       payload.update({ collection: 'posts', id: post.id, data: { _status: 'published' } }),
     ).rejects.toThrow(/Imagen principal/)
+  })
+
+  it('refuses to publish without a Palabra resaltada, naming the field', async () => {
+    const post = await create('sin resaltada')
+    await expect(publish(post.id, { highlight: '' })).rejects.toThrow(/Palabra resaltada/)
+  })
+
+  it('refuses a Palabra resaltada that is not in the title as written, or longer than 4 words', async () => {
+    const post = await create('Ganó Central Córdoba en casa')
+    expect(await refusal(publish(post.id, { highlight: 'central córdoba' }))).toBe(
+      'Debe aparecer en el título tal como está escrita.',
+    )
+    expect(await refusal(publish(post.id, { highlight: 'Ganó Central Córdoba en casa' }))).toBe(
+      'Use de 1 a 4 palabras.',
+    )
+    expect((await publish(post.id, { highlight: 'Central Córdoba' }))._status).toBe('published')
+  })
+
+  it('refuses a title over 80 and a Bajada over 200 characters, but a draft keeps them', async () => {
+    const post = await create('larga')
+    const title = `${marker} ${'x'.repeat(72)}` // 81 characters
+    await expect(publish(post.id, { title })).rejects.toThrow(/Título/)
+    await expect(publish(post.id, { summary: 'y'.repeat(201) })).rejects.toThrow(/Bajada/)
+    const draft = await payload.update({
+      collection: 'posts',
+      id: post.id,
+      data: { title, summary: 'y'.repeat(201) },
+      draft: true,
+    })
+    expect(draft.title).toBe(title)
+    expect((await publish(post.id, { title: `${marker} ${'x'.repeat(71)}` }))._status).toBe(
+      'published',
+    )
+  })
+
+  it('refuses a cover photo under 2000 px wide, in Spanish', async () => {
+    const post = await create('foto chica')
+    expect(await refusal(publish(post.id, { coverImage: smallImageId }))).toBe(
+      'La imagen principal debe tener al menos 2000 px de ancho; esta tiene 1500 px.',
+    )
+  })
+
+  it('refuses to publish a Cita without who said it; a draft keeps it', async () => {
+    const body = richText(block({ blockType: 'quote', quote: 'Vamos a ganar' }))
+    const post = await create('cita', { body })
+    await expect(publish(post.id)).rejects.toThrow(/Texto/)
+    const fixed = richText(block({ blockType: 'quote', quote: 'Vamos a ganar', author: 'El DT' }))
+    expect((await publish(post.id, { body: fixed }))._status).toBe('published')
+  })
+
+  it('works out the reading time when saving: words ÷ 200, at least 1, Pregunta and Cita included', async () => {
+    const long = await create('lectura', { body: richText(paragraph(words(1000))) })
+    expect(long.readingTime).toBe(5)
+
+    const short = await create('lectura corta')
+    expect(short.readingTime).toBe(1)
+
+    const withBlocks = await payload.update({
+      collection: 'posts',
+      id: short.id,
+      data: {
+        body: richText(
+          paragraph(words(300)),
+          block({ blockType: 'question', question: words(100) }),
+          block({ blockType: 'quote', quote: words(150), author: 'Ana Díaz' }),
+        ),
+      },
+      draft: true,
+    })
+    expect(withBlocks.readingTime).toBe(3) // 552 words
   })
 
   it('sets publishedAt on first publish and never changes it', async () => {

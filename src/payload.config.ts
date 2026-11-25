@@ -44,7 +44,12 @@ export default buildConfig({
   collections: [Posts, Images, Categories, Staff, Blocks],
   globals: [Readings],
   // Payload's own words in Spanish too (#70).
-  i18n: { supportedLanguages: { es }, fallbackLanguage: 'es' },
+  i18n: {
+    supportedLanguages: { es },
+    fallbackLanguage: 'es',
+    // Shown on every refused publish; Payload's own wording uses "tú" (#76: formal Spanish in the admin).
+    translations: { es: { general: { correctInvalidFields: 'Corrija los campos marcados.' } } },
+  },
   editor: lexicalEditor(),
   // Pages use the Local API (ADR 0007); an unused public GraphQL API is only attack surface.
   graphQL: { disable: true },

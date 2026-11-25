@@ -77,7 +77,7 @@ describe('Categories', () => {
       collection: 'categories',
       data: { name: `${name} Política` },
     })
-    const clash = 'Ya hay una categoría con ese nombre o uno casi igual. Elegí otro nombre.'
+    const clash = 'Ya hay una categoría con ese nombre o uno casi igual. Elija otro nombre.'
     await expect(
       payload.create({ collection: 'categories', data: { name: `${name} Politica` } }),
     ).rejects.toThrow(clash)
@@ -122,7 +122,7 @@ describe('Categories', () => {
     })
 
     await expect(payload.delete({ collection: 'categories', id: category.id })).rejects.toThrow(
-      /Primero pasá esas notas a otra categoría/,
+      /Primero pase esas notas a otra categoría/,
     )
 
     // Once a post is published, a draft save only reaches its versions, and still counts as using it.
@@ -133,12 +133,13 @@ describe('Categories', () => {
     const image = await payload.create({
       collection: 'images',
       data: { alt: name },
-      file: await testImageFile({ width: 300, height: 200 }),
+      file: await testImageFile({ width: 2000, height: 1125 }),
     })
     await payload.update({
       collection: 'posts',
       id: post.id,
       data: {
+        highlight: 'nota',
         summary: 'Bajada',
         coverImage: image.id,
         categories: [other.id],
@@ -152,7 +153,7 @@ describe('Categories', () => {
       draft: true,
     })
     await expect(payload.delete({ collection: 'categories', id: category.id })).rejects.toThrow(
-      /Primero pasá esas notas a otra categoría/,
+      /Primero pase esas notas a otra categoría/,
     )
 
     await payload.delete({ collection: 'posts', id: post.id })

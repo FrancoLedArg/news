@@ -7,6 +7,7 @@ import * as migration_20261124_210727_blocks from './20261124_210727_blocks';
 import * as migration_20261124_212447_block_location_from_map from './20261124_212447_block_location_from_map';
 import * as migration_20261124_215648_widgets_and_readings from './20261124_215648_widgets_and_readings';
 import * as migration_20261125_204332_posts_autosave from './20261125_204332_posts_autosave';
+import * as migration_20261125_212722_post_fields_and_crops from './20261125_212722_post_fields_and_crops';
 
 export const migrations = [
   {
@@ -52,6 +53,11 @@ export const migrations = [
   {
     up: migration_20261125_204332_posts_autosave.up,
     down: migration_20261125_204332_posts_autosave.down,
-    name: '20261125_204332_posts_autosave'
+    name: '20261125_204332_posts_autosave',
+  },
+  {
+    up: migration_20261125_212722_post_fields_and_crops.up,
+    down: migration_20261125_212722_post_fields_and_crops.down,
+    name: '20261125_212722_post_fields_and_crops'
   },
 ];

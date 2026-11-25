@@ -35,7 +35,7 @@ test.describe('The site frame', () => {
       await payload.create({
         collection: 'images',
         data: { alt: marker },
-        file: await testImageFile({ width: 800, height: 450 }),
+        file: await testImageFile({ width: 2000, height: 1125 }),
       })
     ).id
     for (const name of names) {
@@ -45,6 +45,7 @@ test.describe('The site frame', () => {
           collection: 'posts',
           data: {
             title,
+            highlight: title.split(' ')[0],
             summary: 'Bajada',
             coverImage: imageId,
             categories: [category.id],

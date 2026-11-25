@@ -39,7 +39,7 @@ const webAddress: Validate<string | null | undefined> = (value) => {
   try {
     if (['http:', 'https:'].includes(new URL(value).protocol)) return true
   } catch {}
-  return 'Escribí una dirección completa, que empiece con https://'
+  return 'Escriba una dirección completa, que empiece con https://'
 }
 
 // The ads map saves through the Local API, which skips access; a form saved from an older copy can't move a block.
@@ -63,7 +63,7 @@ export const Blocks: CollectionConfig = {
       method: 'post',
       handler: async (req) => {
         if (!req.user) {
-          const message = 'Tu sesión terminó. Volvé a entrar para guardar los cambios.'
+          const message = 'Su sesión terminó. Vuelva a entrar para guardar los cambios.'
           return Response.json({ errors: [{ message }] }, { status: 401 })
         }
         await saveAdsMap(req, await req.json?.())
@@ -98,14 +98,14 @@ export const Blocks: CollectionConfig = {
       label: 'Anunciante',
       type: 'text',
       admin: { condition: (_, siblingData) => isAd(siblingData) },
-      validate: requiredFor(['ad'], 'Escribí el nombre del anunciante.'),
+      validate: requiredFor(['ad'], 'Escriba el nombre del anunciante.'),
     },
     {
       name: 'name',
       label: 'Nombre (solo lo ve el equipo)',
       type: 'text',
       admin: { condition: (_, siblingData) => isPromo(siblingData) },
-      validate: requiredFor(['promo'], 'Escribí un nombre para la promoción.'),
+      validate: requiredFor(['promo'], 'Escriba un nombre para la promoción.'),
     },
     {
       name: 'widget',
@@ -116,7 +116,7 @@ export const Blocks: CollectionConfig = {
         { label: widgetNames.dollar, value: 'dollar' },
       ],
       admin: { condition: (_, siblingData) => isWidget(siblingData) },
-      validate: requiredFor(['widget'], 'Elegí qué widget mostrar.'),
+      validate: requiredFor(['widget'], 'Elija qué widget mostrar.'),
     },
     // What the admin list shows: the advertiser for an ad, the name for a promo, the kind of a widget.
     { name: 'title', type: 'text', admin: { hidden: true } },
@@ -126,7 +126,7 @@ export const Blocks: CollectionConfig = {
       type: 'upload',
       relationTo: 'images',
       admin: { condition: (_, siblingData) => !isWidget(siblingData) },
-      validate: requiredFor(['ad', 'promo'], 'Elegí una imagen.'),
+      validate: requiredFor(['ad', 'promo'], 'Elija una imagen.'),
     },
     {
       name: 'link',
