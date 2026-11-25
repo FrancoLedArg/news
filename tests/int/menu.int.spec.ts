@@ -33,8 +33,8 @@ const post = (title: string, categoryId: number, _status: 'draft' | 'published')
     draft: _status === 'draft',
   })
 
-const ours = async () =>
-  (await menuCategories(payload)).filter((c) => c.name.endsWith(marker)).map((c) => c.name)
+const ours = <T extends { name: string }>(list: T[]) =>
+  list.filter((c) => c.name.endsWith(marker)).map((c) => c.name.replace(` ${marker}`, ''))
 
 describe('Category menu', () => {
   beforeAll(async () => {
@@ -60,7 +60,7 @@ describe('Category menu', () => {
     await post('Elecciones', politica.id, 'published')
     await post('Sin publicar', borrador.id, 'draft')
 
-    expect(await ours()).toEqual([`Deportes ${marker}`, `Política ${marker}`])
+    expect(ours((await menuCategories(payload)).main)).toEqual(['Deportes', 'Política'])
 
     // Staff drag Deportes below Política: a fractional key just after Política's.
     await payload.update({
@@ -68,9 +68,38 @@ describe('Category menu', () => {
       id: deportes.id,
       data: { _order: `${politica._order}V` },
     })
-    expect(await ours()).toEqual([`Política ${marker}`, `Deportes ${marker}`])
+    expect(ours((await menuCategories(payload)).main)).toEqual(['Política', 'Deportes'])
 
     await post('Ahora sí', vacia.id, 'published')
-    expect(await ours()).toEqual([`Política ${marker}`, `Deportes ${marker}`, `Vacía ${marker}`])
+    expect(ours((await menuCategories(payload)).main)).toEqual(['Política', 'Deportes', 'Vacía'])
+  })
+
+  it('puts the first 6 first, each with its newest published post, and lists every category A to Z', async () => {
+    await payload.delete({ collection: 'posts', where: { title: { like: marker } } })
+    await payload.delete({ collection: 'categories', where: { name: { like: marker } } })
+    const names = ['Zonda', 'Ñandú', 'Ámbito', 'Barrio', 'Cultura', 'Deportes', 'Economía']
+    const made = []
+    for (const name of names) {
+      const c = await category(name)
+      await post(`Primera de ${name}`, c.id, 'published')
+      made.push(c)
+    }
+    await post('Segunda de Zonda', made[0].id, 'published')
+    await post('Borrador de Zonda', made[0].id, 'draft')
+
+    const { main, all } = await menuCategories(payload)
+
+    expect(ours(main)).toEqual(['Zonda', 'Ñandú', 'Ámbito', 'Barrio', 'Cultura', 'Deportes'])
+    expect(main[0].newest).toMatchObject({ title: `Segunda de Zonda ${marker}` })
+    expect(main[0].newest.slug).toBeTruthy()
+    expect(ours(all)).toEqual([
+      'Ámbito',
+      'Barrio',
+      'Cultura',
+      'Deportes',
+      'Economía',
+      'Ñandú',
+      'Zonda',
+    ])
   })
 })
