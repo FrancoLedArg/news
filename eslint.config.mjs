@@ -24,5 +24,7 @@ export default defineConfig([
     'src/migrations/**',
     'test-results/**',
     'playwright-report/**',
+    // Agent tooling, vendored as is (e.g. Impeccable's bundled browser scripts); not app code.
+    '.claude/**',
   ]),
 ])
