@@ -16,6 +16,6 @@ test.describe('Admin', () => {
     await login({ page, user: testStaff })
     await page.reload()
     await expect(page).toHaveURL(/\/admin$/)
-    await expect(page.locator('span[title="Dashboard"]').first()).toBeVisible()
+    await expect(page.getByRole('heading', { name: /^Hola,/ })).toBeVisible()
   })
 })

@@ -97,7 +97,7 @@ test.describe('Ads and promos on the site', () => {
     await login({ page, user: testStaff })
     await page.goto('/admin/collections/blocks/create')
     await page.getByLabel('Anunciante').fill(`Sin fechas ${marker}`)
-    await page.getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
     await expect(
       page.getByText('Una publicidad necesita fecha de inicio y de fin.').first(),
     ).toBeVisible()
@@ -190,7 +190,7 @@ test.describe('Ads and promos on the site', () => {
       const saved = page.waitForResponse(
         (r) => r.url().includes('/api/blocks') && r.request().method() !== 'GET' && r.ok(),
       )
-      await page.getByRole('button', { name: 'Save' }).click()
+      await page.getByRole('button', { name: 'Guardar', exact: true }).click()
       await saved
     }
 

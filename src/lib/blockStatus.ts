@@ -13,6 +13,13 @@ export const dayMonth = new Intl.DateTimeFormat('es-AR', {
   timeZone,
 }).format
 
+/** Whole Argentina days from now's day to a block's last day: 0 is today, negative is past. */
+export const daysUntil = (end: Date, now: Date) =>
+  Math.round((Date.parse(argentinaDay(end)) - Date.parse(argentinaDay(now))) / 864e5)
+
+export const endsLabel = (days: number) =>
+  days === 0 ? 'Vence hoy' : days === 1 ? 'Vence mañana' : `Vence en ${days} días`
+
 /**
  * The one rule for whether a block is on the site at a moment (ADR 0013): active, and that moment's Argentina day
  * within its run dates, if it has them. Anything else returns the reason staff see: "Inactiva", "Vencida" or

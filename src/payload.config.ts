@@ -1,5 +1,6 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import { es } from '@payloadcms/translations/languages/es'
 import path from 'path'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
@@ -20,9 +21,19 @@ const dirname = path.dirname(filename)
 export default buildConfig({
   admin: {
     user: Staff.slug,
+    dateFormat: 'dd/MM/yyyy HH:mm',
+    meta: { titleSuffix: ' · BOTICA' },
     components: {
-      afterNavLinks: ['/components/AdsMap/AdsMapNavLink#AdsMapNavLink'],
+      graphics: {
+        Logo: '/components/admin/BoticaLogo#BoticaLogo',
+        Icon: '/components/admin/BoticaLogo#BoticaIcon',
+      },
+      beforeNavLinks: ['/components/admin/StaffNav#KeepNavOpen'],
+      afterNavLinks: [
+        { path: '/components/admin/StaffNav#StaffNavGroups', clientProps: { adsMapPath } },
+      ],
       views: {
+        dashboard: { Component: '/components/admin/StaffHome#StaffHome' },
         adsMap: { Component: '/components/AdsMap/AdsMapView#AdsMapView', path: adsMapPath },
       },
     },
@@ -30,10 +41,10 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Staff, Categories, Posts, Images, Blocks],
+  collections: [Posts, Images, Categories, Staff, Blocks],
   globals: [Readings],
-  // The draft preview button's label, as staff call it (#54).
-  i18n: { translations: { en: { version: { preview: 'Vista previa' } } } },
+  // Payload's own words in Spanish too (#70).
+  i18n: { supportedLanguages: { es }, fallbackLanguage: 'es' },
   editor: lexicalEditor(),
   // Pages use the Local API (ADR 0007); an unused public GraphQL API is only attack surface.
   graphQL: { disable: true },

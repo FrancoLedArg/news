@@ -118,7 +118,7 @@ test.describe('The ads map', () => {
     const reader = await (await browser.newContext()).newPage()
 
     await login({ page, user: testStaff })
-    await page.getByRole('link', { name: 'Mapa de publicidad' }).click()
+    await page.getByRole('link', { name: 'Mapa de publicidad', exact: true }).click()
     await expect(page).toHaveURL(mapURL)
     const side = zone(page, 'Columna lateral')
     expect(await ourBlocks(side)).toEqual(['Primera', 'Apagada', 'Segunda'])
@@ -151,15 +151,15 @@ test.describe('The ads map', () => {
     await expect(page).toHaveURL(/blocks\/create\?location=side/)
     await expect(page.getByRole('main').getByText('Columna lateral', { exact: true })).toBeVisible()
     await page.getByLabel('Anunciante').fill(`Nueva ${marker}`)
-    await page.getByRole('button', { name: 'Create New' }).click()
-    const drawer = page.getByRole('dialog').filter({ hasText: 'Creating new Imagen' })
+    await page.getByRole('button', { name: 'Crear' }).click()
+    const drawer = page.getByRole('dialog').filter({ hasText: 'Creando Imagen' })
     const { data, mimetype, name } = await testImageFile({ width: 600, height: 600 })
     const chooser = page.waitForEvent('filechooser')
-    await drawer.getByRole('button', { name: 'Select a file' }).click()
+    await drawer.getByRole('button', { name: 'Selecciona un archivo' }).click()
     await (await chooser).setFiles({ name, mimeType: mimetype, buffer: data })
     // Payload doesn't tie a required field's label to its input, nor a date's label to the picker's input.
     await drawer.locator('#field-alt').fill(`Logo de Nueva ${marker}`)
-    await drawer.getByRole('button', { name: 'Save', exact: true }).click()
+    await drawer.getByRole('button', { name: 'Guardar', exact: true }).click()
     await expect(drawer).toBeHidden()
     const day = (offset: number) => runDate(offset).slice(0, 10).split('-').reverse().join('/')
     await page.locator('#field-startDate input').fill(day(0))
@@ -168,7 +168,7 @@ test.describe('The ads map', () => {
     const created = page.waitForResponse(
       (r) => r.url().includes('/api/blocks') && r.request().method() === 'POST' && r.ok(),
     )
-    await page.getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
     await created
 
     await page.goto(mapURL)
@@ -196,7 +196,7 @@ test.describe('The ads map', () => {
     await page.locator('#field-type').click()
     await page.getByRole('option', { name: 'Promoción propia', exact: true }).click()
     await page.getByLabel('Nombre (solo lo ve el equipo)').fill(`Arriba ${marker}`)
-    await page.getByRole('button', { name: 'Choose from existing' }).first().click()
+    await page.getByRole('button', { name: 'Elegir de los existentes' }).first().click()
     await page
       .getByRole('dialog')
       .getByRole('row', { name: new RegExp(`Logo de Arriba ${marker}`) })
@@ -205,7 +205,7 @@ test.describe('The ads map', () => {
     const created = page.waitForResponse(
       (r) => r.url().includes('/api/blocks') && r.request().method() === 'POST' && r.ok(),
     )
-    await page.getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
     await created
 
     await page.goto(mapURL)
@@ -298,7 +298,7 @@ test.describe('The ads map', () => {
       warning = dialog.message()
       return dialog.dismiss()
     })
-    await page.getByRole('link', { name: 'Bloques' }).first().click()
+    await page.getByRole('link', { name: 'Notas' }).first().click()
     await expect.poll(() => warning).toContain('cambios sin guardar')
     await expect(page).toHaveURL(mapURL)
 

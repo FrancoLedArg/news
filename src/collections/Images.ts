@@ -34,6 +34,7 @@ export const Images: CollectionConfig = {
       },
     ],
   },
+  admin: { group: 'Contenido' },
   fields: [
     {
       name: 'alt',

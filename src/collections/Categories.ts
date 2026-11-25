@@ -6,7 +6,10 @@ import { slugify } from '../lib/slugify'
 export const Categories: CollectionConfig = {
   slug: 'categories',
   labels: { singular: 'Categoría', plural: 'Categorías' },
-  admin: { useAsTitle: 'name' },
+  admin: {
+    group: 'Contenido',
+    useAsTitle: 'name',
+  },
   // Staff drag categories into the order the menu shows.
   orderable: true,
   fields: [

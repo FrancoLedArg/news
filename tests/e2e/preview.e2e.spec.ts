@@ -24,12 +24,11 @@ async function cleanup() {
   await payload.delete({ collection: 'images', where: { alt: { like: marker } } })
 }
 
+// Autosave saves the draft a moment after a change; call this right after changing a field.
 async function saveDraft(page: Page) {
-  const saved = page.waitForResponse(
-    (r) => r.url().includes('/api/posts') && r.request().method() !== 'GET' && r.ok(),
+  await page.waitForResponse(
+    (r) => r.url().includes('/api/posts') && r.url().includes('autosave=true') && r.ok(),
   )
-  await page.getByRole('button', { name: 'Save Draft' }).click()
-  await saved
 }
 
 // The admin's "Vista previa" button opens the preview route in a new tab of the same (logged-in) browser.
@@ -90,10 +89,11 @@ test.describe('Draft preview', () => {
     await login({ page, user: testStaff })
 
     await page.goto('/admin/collections/posts/create')
+    // Autosave creates the draft as soon as the form opens.
+    await expect(page).toHaveURL(/\/admin\/collections\/posts\/\d+/)
     await page.fill('#field-title', title)
     await page.fill('#field-summary', 'Bajada del borrador')
     await saveDraft(page)
-    await expect(page).toHaveURL(/\/admin\/collections\/posts\/\d+/)
 
     let preview = await openPreview(page)
     await expect(preview).toHaveURL(`/nota/${slug}`)

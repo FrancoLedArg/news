@@ -29,7 +29,8 @@ const price = (name: string, label: string): Field => ({
  */
 export const Readings: GlobalConfig = {
   slug: 'readings',
-  label: 'Última lectura',
+  label: 'Clima y dólar',
+  admin: { group: false },
   access: { read: ({ req }) => Boolean(req.user), update: () => false },
   fields: [
     {

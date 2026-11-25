@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { blockStatus, fitsIn, onSite } from '@/lib/blockStatus'
+import { blockStatus, daysUntil, endsLabel, fitsIn, onSite } from '@/lib/blockStatus'
 
 // The admin's day picker stores the picked day at 12:00 UTC.
 const day = (isoDay: string) => `${isoDay}T12:00:00.000Z`
@@ -44,5 +44,21 @@ describe('fitsIn: which blocks a location takes', () => {
     expect(fitsIn('ad', 'side')).toBe(true)
     expect(fitsIn('widget', 'side')).toBe(true)
     expect(fitsIn('widget', 'banner')).toBe(false)
+  })
+})
+
+describe('daysUntil: days left before an ad ends, for the start page', () => {
+  it('counts Argentina days, whatever the time', () => {
+    const end = new Date(day('2026-11-30'))
+    expect(daysUntil(end, argentina('2026-11-30', '23:59:00'))).toBe(0)
+    expect(daysUntil(end, argentina('2026-11-29', '00:01:00'))).toBe(1)
+    expect(daysUntil(end, argentina('2026-11-23', '21:30:00'))).toBe(7)
+    expect(daysUntil(end, argentina('2026-12-01', '00:00:00'))).toBe(-1)
+  })
+
+  it('says today and tomorrow in words', () => {
+    expect(endsLabel(0)).toBe('Vence hoy')
+    expect(endsLabel(1)).toBe('Vence mañana')
+    expect(endsLabel(5)).toBe('Vence en 5 días')
   })
 })

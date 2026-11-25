@@ -18,5 +18,5 @@ export async function login({
   await page.click('button[type="submit"]')
 
   await page.waitForURL(/\/admin$/)
-  await expect(page.locator('span[title="Dashboard"]').first()).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^Hola,/ })).toBeVisible()
 }

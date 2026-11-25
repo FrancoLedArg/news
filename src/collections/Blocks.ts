@@ -50,7 +50,11 @@ const dayPicker = { date: { pickerAppearance: 'dayOnly', displayFormat: 'dd/MM/y
 export const Blocks: CollectionConfig = {
   slug: 'blocks',
   labels: { singular: 'Bloque', plural: 'Bloques' },
-  admin: { useAsTitle: 'title', defaultColumns: ['title', 'type', 'location', 'status'] },
+  admin: {
+    group: false,
+    useAsTitle: 'title',
+    defaultColumns: ['title', 'type', 'location', 'status'],
+  },
   // The list shows the banner, then the side column, each in the site's order.
   defaultSort: ['location', '_order'],
   endpoints: [

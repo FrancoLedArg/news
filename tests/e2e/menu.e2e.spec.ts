@@ -142,8 +142,8 @@ test.describe('Category menu', () => {
       await page.getByRole('link', { name, exact: true }).click()
       await expect(page).toHaveURL(/\/admin\/collections\/categories\/\d+/)
       await page.locator('.doc-controls__popup button').click()
-      await page.getByRole('button', { name: 'Delete', exact: true }).click()
-      await page.getByRole('button', { name: 'Confirm' }).click()
+      await page.getByRole('button', { name: 'Eliminar', exact: true }).click()
+      await page.getByRole('button', { name: 'Confirmar' }).click()
     }
 
     await deleteCategory(deportes)

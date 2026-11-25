@@ -187,7 +187,9 @@ describe('Posts', () => {
     vi.stubEnv('NEXT_RUNTIME', 'nodejs') // as inside Next.js, where the refresh is tried; outside a request it fails
     const spy = vi.spyOn(payload.logger, 'error')
     const post = await create('cache')
-    expect(post.id).toBeTruthy()
+    // A draft save changes nothing readers see, so it doesn't refresh (autosave would refresh every 2 seconds).
+    expect(spy).not.toHaveBeenCalled()
+    expect((await publish(post.id))._status).toBe('published')
     expect(spy).toHaveBeenCalled()
     spy.mockRestore()
     vi.unstubAllEnvs()

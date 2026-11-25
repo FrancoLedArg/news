@@ -5,6 +5,7 @@ export const Staff: CollectionConfig = {
   slug: 'staff',
   labels: { singular: 'Staff', plural: 'Staff' },
   admin: {
+    group: false,
     useAsTitle: 'name',
   },
   auth: true,

@@ -1,0 +1,362 @@
+// Staff admin polish (#70). Payload's own look, made calmer and easier to read; colours come from Payload's theme
+// variables, so light and dark both work.
+
+// Forms: one comfortable column instead of inputs stretched across a wide screen.
+.collection-edit .document-fields__edit {
+  max-width: 880px;
+}
+
+.field-type {
+  margin-bottom: 28px;
+}
+
+.field-label {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--theme-elevation-800);
+}
+
+.field-description {
+  font-size: 13px;
+  color: var(--theme-elevation-500);
+}
+
+.field-type input[type='text'],
+.field-type input[type='email'],
+.field-type input[type='password'],
+.field-type input[type='number'],
+.field-type textarea,
+.field-type .rs__control,
+.field-type .date-time-picker input {
+  border-radius: 8px;
+  border: 1px solid var(--theme-elevation-200);
+  background: var(--theme-input-bg, var(--theme-elevation-0));
+  box-shadow: none;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+
+  &:hover {
+    border-color: var(--theme-elevation-350);
+  }
+
+  &:focus,
+  &:focus-within {
+    border-color: var(--theme-elevation-800);
+    box-shadow: 0 0 0 3px var(--theme-elevation-100);
+    outline: none;
+  }
+}
+
+.field-type input[type='text'],
+.field-type input[type='email'],
+.field-type input[type='password'],
+.field-type textarea {
+  padding: 11px 14px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+// The post title is the first thing staff write: make it read like one.
+#field-title {
+  font-size: 22px;
+  font-weight: 600;
+  padding: 12px 14px;
+}
+
+.btn {
+  border-radius: 8px;
+}
+
+// The post text: a visible box with the toolbar on top, so staff see where to write.
+.field-type.rich-text-lexical .editor-container {
+  border: 1px solid var(--theme-elevation-200);
+  border-radius: 8px;
+  min-height: 360px;
+  overflow: hidden;
+}
+
+// Upload fields show the photo, not "3KB — 1600x1000 — image/webp".
+.upload-field-card {
+  border-radius: 8px;
+}
+
+.upload-relationship-details__meta {
+  display: none;
+}
+
+.cover-preview {
+  display: block;
+  width: 100%;
+  max-height: 380px;
+  object-fit: cover;
+  margin-top: 10px;
+  border-radius: 8px;
+}
+
+// The line above the post form: when, by whom, and the post's address.
+.post-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  font-size: 13px;
+  color: var(--theme-elevation-600);
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--theme-elevation-100);
+
+  p {
+    margin: 0;
+  }
+}
+
+// "¿Dónde sale?": the label's info button and its drawing of the site.
+.fi {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+
+  .field-label {
+    margin-bottom: 0;
+  }
+}
+
+.fi-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--theme-elevation-150);
+  background: var(--theme-elevation-0);
+  color: var(--theme-elevation-650);
+  border-radius: 999px;
+  padding: 2px 10px 2px 3px;
+  font-size: 12px;
+  cursor: pointer;
+
+  span {
+    display: inline-grid;
+    place-items: center;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background: var(--theme-elevation-800);
+    color: var(--theme-elevation-0);
+    font:
+      italic 700 11px/1 Georgia,
+      serif;
+  }
+
+  &:hover,
+  &[aria-expanded='true'] {
+    border-color: var(--theme-elevation-800);
+    color: var(--theme-elevation-800);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--theme-elevation-800);
+    outline-offset: 2px;
+  }
+}
+
+.fi-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 50;
+  width: min(460px, 86vw);
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--theme-elevation-0);
+  border: 1px solid var(--theme-elevation-150);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.16);
+}
+
+.fi-text {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--theme-elevation-800);
+}
+
+.fi-panes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.fi-pane {
+  display: grid;
+  gap: 6px;
+}
+
+.fi-name {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--theme-elevation-500);
+}
+
+.fi-page {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  height: 190px;
+  overflow: hidden;
+  padding-bottom: 8px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 8px;
+  background: var(--theme-elevation-50);
+}
+
+.fi-bar {
+  display: flex;
+  padding: 6px 8px;
+  background: var(--theme-elevation-0);
+  border-bottom: 1px solid var(--theme-elevation-150);
+
+  b {
+    background: var(--theme-elevation-900);
+    color: var(--theme-elevation-0);
+    font:
+      900 8px/1 'Archivo Black',
+      'Arial Black',
+      sans-serif;
+    letter-spacing: 0.04em;
+    padding: 3px 5px 2px;
+  }
+}
+
+.fi-card,
+.fi-post {
+  display: grid;
+  gap: 5px;
+  margin: 0 8px;
+}
+
+.fi-card {
+  padding: 6px;
+  background: var(--theme-elevation-0);
+  border-radius: 4px;
+}
+
+.fi-card--ghost {
+  height: 40px;
+  opacity: 0.5;
+}
+
+.fi-part {
+  display: block;
+  border-radius: 2px;
+  background: var(--theme-elevation-200);
+}
+
+.fi-image {
+  height: 52px;
+  background: var(--theme-elevation-150);
+}
+
+.fi-kicker {
+  height: 4px;
+  width: 30%;
+}
+
+.fi-title {
+  height: 9px;
+  width: 90%;
+  background: var(--theme-elevation-600);
+}
+
+.fi-summary {
+  height: 12px;
+  width: 80%;
+}
+
+.fi-caption {
+  height: 4px;
+  width: 55%;
+}
+
+.fi-body {
+  height: 4px;
+}
+
+.fi-post .fi-title {
+  height: 12px;
+}
+
+.fi-post .fi-image {
+  height: 48px;
+}
+
+// The highlighted spot: a marker pen over the drawing.
+.fi-part.is-on {
+  background: #ffd84d;
+  outline: 2px solid #b88a00;
+  outline-offset: 1px;
+}
+
+// Staff start page.
+.staff-home {
+  padding-block: 24px 64px;
+
+  h1 {
+    margin: 0 0 20px;
+  }
+
+  &__write {
+    margin: 0 0 32px;
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+    align-items: start;
+  }
+
+  &__list {
+    border: 1px solid var(--theme-elevation-150);
+    border-radius: 12px;
+    padding: 20px 22px;
+    background: var(--theme-elevation-0);
+
+    h2 {
+      font-size: 17px;
+      margin: 0 0 14px;
+    }
+
+    ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 14px;
+    }
+
+    li {
+      display: grid;
+      gap: 2px;
+    }
+
+    li a {
+      font-weight: 500;
+    }
+
+    li span {
+      color: var(--theme-elevation-500);
+      font-size: 13px;
+    }
+  }
+
+  &__empty {
+    color: var(--theme-elevation-500);
+    margin: 0;
+  }
+
+  &__footer {
+    display: inline-block;
+    margin-top: 16px;
+  }
+}

@@ -1,3 +1,4 @@
+import { FixedToolbarFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
 import type { CollectionConfig } from 'payload'
 
 import { refreshSite } from '../lib/refreshSite'
@@ -7,26 +8,89 @@ export const Posts: CollectionConfig = {
   slug: 'posts',
   labels: { singular: 'Nota', plural: 'Notas' },
   admin: {
+    group: 'Contenido',
     useAsTitle: 'title',
-    // Payload's Preview button: opens the draft on its real page through the preview route.
+    hideAPIURL: true,
+    defaultColumns: ['coverImage', 'title', '_status', 'categories', 'publishedAt'],
+    components: {
+      edit: { PreviewButton: '/components/admin/PostPreviewButton#PostPreviewButton' },
+    },
+    // The Preview button opens the draft on its real page through the preview route.
     preview: ({ slug }) =>
       typeof slug === 'string'
         ? `/preview?${new URLSearchParams({ path: `/nota/${slug}`, previewSecret: process.env.PREVIEW_SECRET || '' })}`
         : null,
   },
-  versions: { drafts: true },
+  defaultSort: '-updatedAt',
+  // Autosave keeps a draft every 2 seconds, so closing the browser loses nothing (#70).
+  versions: { drafts: { autosave: { interval: 2000 } } },
   fields: [
-    { name: 'title', label: 'Título', type: 'text', required: true },
-    { name: 'summary', label: 'Bajada', type: 'textarea', required: true },
+    {
+      name: 'info',
+      type: 'ui',
+      admin: { components: { Field: '/components/admin/PostInfo#PostInfo' } },
+    },
+    {
+      name: 'title',
+      label: 'Título',
+      type: 'text',
+      required: true,
+      admin: {
+        components: {
+          Label: { path: '/components/admin/FieldInfo#InfoLabel', clientProps: { spot: 'title' } },
+        },
+      },
+    },
+    {
+      name: 'summary',
+      label: 'Bajada',
+      type: 'textarea',
+      required: true,
+      admin: {
+        description: 'Una o dos frases que cuentan de qué se trata.',
+        components: {
+          Label: {
+            path: '/components/admin/FieldInfo#InfoLabel',
+            clientProps: { spot: 'summary' },
+          },
+        },
+      },
+    },
     {
       name: 'coverImage',
       label: 'Imagen principal',
       type: 'upload',
       relationTo: 'images',
       required: true,
+      admin: {
+        components: {
+          Label: { path: '/components/admin/FieldInfo#InfoLabel', clientProps: { spot: 'cover' } },
+          afterInput: ['/components/admin/CoverPreview#CoverPreview'],
+        },
+      },
     },
-    { name: 'coverCaption', label: 'Epígrafe', type: 'text' },
-    { name: 'body', label: 'Texto', type: 'richText' },
+    {
+      name: 'coverCaption',
+      label: 'Epígrafe',
+      type: 'text',
+      admin: {
+        description: 'Una línea: qué se ve o quién sacó la foto.',
+        components: {
+          Label: {
+            path: '/components/admin/FieldInfo#InfoLabel',
+            clientProps: { spot: 'caption' },
+          },
+        },
+      },
+    },
+    {
+      name: 'body',
+      label: 'Texto',
+      type: 'richText',
+      editor: lexicalEditor({
+        features: ({ defaultFeatures }) => [...defaultFeatures, FixedToolbarFeature()],
+      }),
+    },
     {
       name: 'categories',
       label: 'Categorías',
@@ -35,19 +99,28 @@ export const Posts: CollectionConfig = {
       hasMany: true,
       required: true,
       minRows: 1,
+      admin: {
+        description: 'Al menos una. La primera es la principal.',
+        components: {
+          Label: {
+            path: '/components/admin/FieldInfo#InfoLabel',
+            clientProps: { spot: 'categories' },
+          },
+        },
+      },
     },
     {
       name: 'author',
       label: 'Autor',
       type: 'relationship',
       relationTo: 'staff',
-      admin: { readOnly: true, position: 'sidebar' },
+      admin: { hidden: true },
     },
     {
       name: 'publishedAt',
       label: 'Fecha de publicación',
       type: 'date',
-      admin: { readOnly: true, position: 'sidebar' },
+      admin: { hidden: true },
     },
     {
       name: 'slug',
@@ -55,7 +128,7 @@ export const Posts: CollectionConfig = {
       type: 'text',
       unique: true,
       index: true,
-      admin: { readOnly: true, position: 'sidebar' },
+      admin: { hidden: true },
     },
   ],
   hooks: {
@@ -96,7 +169,15 @@ export const Posts: CollectionConfig = {
         return data
       },
     ],
-    afterChange: [refreshSite],
+    // Payload's afterChange doesn't say whether a save was a draft; beforeOperation does, so it marks the request.
+    beforeOperation: [
+      ({ args, operation, req }) => {
+        if ((operation === 'create' || operation === 'update') && args.draft)
+          req.context.draftSave = true
+      },
+    ],
+    // A draft save changes nothing readers see; with autosave every 2 seconds, refreshing would be constant.
+    afterChange: [({ req }) => (req.context.draftSave ? undefined : refreshSite({ req }))],
     afterDelete: [refreshSite],
   },
 }

@@ -57,11 +57,11 @@ test.describe('Weather and dollar widgets', () => {
       await page.getByRole('option', { name: 'Widget', exact: true }).click()
       await page.locator('#field-widget').click()
       await page.getByRole('option', { name, exact: true }).click()
-      await expect(page.getByRole('button', { name: 'Choose from existing' })).toHaveCount(0)
+      await expect(page.getByRole('button', { name: 'Elegir de los existentes' })).toHaveCount(0)
       const created = page.waitForResponse(
         (r) => r.url().includes('/api/blocks') && r.request().method() === 'POST' && r.ok(),
       )
-      await page.getByRole('button', { name: 'Save' }).click()
+      await page.getByRole('button', { name: 'Guardar', exact: true }).click()
       await created
     }
 
@@ -154,7 +154,7 @@ test.describe('Weather and dollar widgets', () => {
   }) => {
     await login({ page, user: testStaff })
     await page.goto('/admin/globals/readings')
-    await expect(page.getByText('Última lectura').first()).toBeVisible()
+    await expect(page.getByText('Clima y dólar').first()).toBeVisible()
     const temperature = page.getByRole('spinbutton', { name: 'Temperatura (°C)' })
     await expect(temperature).toHaveValue('22.8')
     await expect(temperature).toBeDisabled()
@@ -162,7 +162,7 @@ test.describe('Weather and dollar widgets', () => {
     await expect(page.getByRole('spinbutton', { name: 'Venta' }).nth(1)).toHaveValue('1700')
     // Payload doesn't tie a date's label to the picker's input.
     await expect(page.locator('#field-weather__readAt input')).not.toHaveValue('')
-    await expect(page.getByRole('button', { name: 'Save' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Guardar', exact: true })).toHaveCount(0)
   })
 
   test('the refresh address refuses a call without the secret or with a wrong one', async ({
