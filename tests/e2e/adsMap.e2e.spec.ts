@@ -45,7 +45,8 @@ const zone = (page: Page, name: 'Banner' | 'Columna lateral') =>
 // A block on the map, by name; it is dragged by its image.
 const handle = (page: Page, name: string) =>
   page.getByRole('button', { name: `Mover ${name} ${marker}`, exact: true })
-const mapBlock = (page: Page, name: string) => handle(page, name).locator('xpath=ancestor::li[1]')
+const mapBlock = (page: Page, name: string) =>
+  page.getByRole('listitem').filter({ has: handle(page, name) })
 // Our blocks on the map, in order; the database is shared, so others may show too.
 const ourBlocks = async (where: Locator) =>
   (
@@ -144,22 +145,19 @@ test.describe('The ads map', () => {
     await createBlock('Vieja')
     await login({ page, user: testStaff })
     await page.goto(mapURL)
-    await zone(page, 'Banner').getByRole('link', { name: 'Agregar un bloque en Banner' }).click()
-    await expect(page.locator('#field-location')).toContainText('Banner')
-
-    await page.goto(mapURL)
     await zone(page, 'Columna lateral')
       .getByRole('link', { name: /Agregar un bloque/ })
       .click()
     await expect(page).toHaveURL(/blocks\/create\?location=side/)
-    await expect(page.locator('#field-location')).toContainText('Columna lateral')
+    await expect(page.getByRole('main').getByText('Columna lateral', { exact: true })).toBeVisible()
     await page.getByLabel('Anunciante').fill(`Nueva ${marker}`)
-    await page.locator('#field-image').getByRole('button', { name: 'Create New' }).click()
-    const drawer = page.locator('.drawer').filter({ hasText: 'Creating new Imagen' })
+    await page.getByRole('button', { name: 'Create New' }).click()
+    const drawer = page.getByRole('dialog').filter({ hasText: 'Creating new Imagen' })
     const { data, mimetype, name } = await testImageFile({ width: 600, height: 600 })
-    await drawer
-      .locator('input[type=file]')
-      .setInputFiles({ name, mimeType: mimetype, buffer: data })
+    const chooser = page.waitForEvent('filechooser')
+    await drawer.getByRole('button', { name: 'Select a file' }).click()
+    await (await chooser).setFiles({ name, mimeType: mimetype, buffer: data })
+    // Payload doesn't tie a required field's label to its input, nor a date's label to the picker's input.
     await drawer.locator('#field-alt').fill(`Logo de Nueva ${marker}`)
     await drawer.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(drawer).toBeHidden()
@@ -177,6 +175,43 @@ test.describe('The ads map', () => {
     expect(await ourBlocks(zone(page, 'Columna lateral'))).toEqual(['Vieja', 'Nueva'])
     const reader = await (await browser.newContext()).newPage()
     expect(await onSite(reader, 'Columna lateral')).toEqual(['Vieja', 'Nueva'])
+  })
+
+  test('"+" in the banner creates a promo in the banner, on the map and the site', async ({
+    page,
+    browser,
+  }) => {
+    const payload = await getPayload({ config })
+    await payload.create({
+      collection: 'images',
+      data: { alt: `Logo de Arriba ${marker}` },
+      file: await testImageFile({ width: 1200, height: 200 }),
+    })
+    await login({ page, user: testStaff })
+    await page.goto(mapURL)
+    await zone(page, 'Banner').getByRole('link', { name: 'Agregar un bloque en Banner' }).click()
+    await expect(page).toHaveURL(/blocks\/create\?location=banner/)
+    await expect(page.getByRole('main').getByText('Banner', { exact: true })).toBeVisible()
+    // Payload's select has no accessible name.
+    await page.locator('#field-type').click()
+    await page.getByRole('option', { name: 'Promoción propia', exact: true }).click()
+    await page.getByLabel('Nombre (solo lo ve el equipo)').fill(`Arriba ${marker}`)
+    await page.getByRole('button', { name: 'Choose from existing' }).first().click()
+    await page
+      .getByRole('dialog')
+      .getByRole('row', { name: new RegExp(`Logo de Arriba ${marker}`) })
+      .getByRole('button')
+      .click()
+    const created = page.waitForResponse(
+      (r) => r.url().includes('/api/blocks') && r.request().method() === 'POST' && r.ok(),
+    )
+    await page.getByRole('button', { name: 'Save' }).click()
+    await created
+
+    await page.goto(mapURL)
+    expect(await ourBlocks(zone(page, 'Banner'))).toEqual(['Arriba'])
+    const reader = await (await browser.newContext()).newPage()
+    expect(await onSite(reader, 'banner')).toEqual(['Arriba'])
   })
 
   test('dragging a side block above another and saving changes the order on the site', async ({
@@ -327,10 +362,10 @@ test.describe('The ads map', () => {
     const block = await createBlock('Formulario')
     await login({ page, user: testStaff })
     await page.goto(`/admin/collections/blocks/${block.id}`)
-    const location = page.locator('#field-location')
-    await expect(location).toContainText('Columna lateral')
+    await expect(page.getByRole('main').getByText('Columna lateral', { exact: true })).toBeVisible()
+    // Payload's read-only select has no role or state to check, only its class.
     await expect(
-      location.locator('.react-select--is-disabled, .rs__control--is-disabled').first(),
+      page.locator('#field-location .react-select--is-disabled, .rs__control--is-disabled').first(),
     ).toBeVisible()
     await expect(page.getByText(/Puesto \d+ en esta ubicación/)).toBeVisible()
     await page.getByRole('link', { name: 'Mover en el mapa' }).click()

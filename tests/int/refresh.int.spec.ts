@@ -79,6 +79,8 @@ describe('The refresh address', () => {
   beforeEach(async () => {
     vi.useFakeTimers({ toFake: ['Date'], now })
     vi.stubEnv('REFRESH_SECRET', secret)
+    // As inside Next.js, so the address tries to refresh the site.
+    vi.stubEnv('NEXT_RUNTIME', 'nodejs')
     await clear()
   })
   afterEach(() => {
@@ -111,6 +113,20 @@ describe('The refresh address', () => {
     const saved = await readings()
     expect(saved.weather).toEqual(goodWeather)
     expect(saved.dollar).toEqual(goodDollar)
+  })
+
+  it('saves the current weather without high and low when the forecast has no rows for today', async () => {
+    network()
+    await refresh(`Bearer ${secret}`)
+    const later = new Date('2026-12-10T21:42:00Z') // past the last day in the saved forecast
+    vi.setSystemTime(later)
+    expect((await refresh(`Bearer ${secret}`)).status).toBe(200)
+    expect((await readings()).weather).toEqual({
+      ...goodWeather,
+      high: null,
+      low: null,
+      readAt: later.toISOString(),
+    })
   })
 
   it('keeps the last good weather when SMN is down, and still saves the dollar and refreshes the site', async () => {

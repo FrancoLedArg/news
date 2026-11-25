@@ -4,7 +4,7 @@ import type { Payload } from 'payload'
 
 import type { Reading } from '@/payload-types'
 
-import { argentinaDay } from './blockStatus'
+import { argentinaDay, dayMonth, timeZone } from './blockStatus'
 
 // Sources and their rules: docs/research/weather-and-dollar-sources.md and #49.
 export const smnURL = 'https://ssl.smn.gob.ar/dpd/zipopendata.php'
@@ -13,7 +13,6 @@ export const dolarApiURL = 'https://dolarapi.com/v1/dolares'
 export const smnSite = 'https://www.smn.gob.ar/'
 export const dolarApiSite = 'https://dolarapi.com'
 
-const timeZone = 'America/Argentina/Buenos_Aires'
 const hour = 60 * 60_000
 const degrees = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 })
 // es-AR groups thousands with a dot: 1655 is "$1.655"; cents only when there are some.
@@ -26,17 +25,18 @@ const clock = new Intl.DateTimeFormat('es-AR', {
   hourCycle: 'h23',
 })
 const weekday = new Intl.DateTimeFormat('es-AR', { timeZone, weekday: 'short' })
-const dayMonth = new Intl.DateTimeFormat('es-AR', { timeZone, day: '2-digit', month: '2-digit' })
 
+const finite = (n: unknown) => typeof n === 'number' && Number.isFinite(n)
 const isRecent = (readAt: string | null | undefined, now: Date, limit: number) =>
   Boolean(readAt) && now.getTime() - new Date(readAt!).getTime() <= limit
 
 /** What the weather widget shows, or null ("no disponible") when the last good reading is missing or over 1 hour old. */
 export function weatherToShow(weather: Reading['weather'], now: Date) {
   if (!weather || !isRecent(weather.readAt, now, hour)) return null
-  const temp = (t: number | null | undefined) => `${degrees.format(t!)}°`
+  // High and low are null when SMN's forecast had no rows for today.
+  const temp = (t: number | null | undefined) => (finite(t) ? `${degrees.format(t!)}°` : null)
   return {
-    temperature: temp(weather.temperature),
+    temperature: temp(weather.temperature)!,
     sky: weather.sky!,
     high: temp(weather.high),
     low: temp(weather.low),
@@ -44,13 +44,14 @@ export function weatherToShow(weather: Reading['weather'], now: Date) {
 }
 
 /**
- * What the dollar widget shows, or null when the last good reading is missing or over 1 day old. The oficial price
- * only moves on business days, so an oficial price from an earlier day means a weekend or holiday: "Cierre: vie 20/11".
+ * What the dollar widget shows, or null when the last good reading is missing or over 1 day old. The time is the
+ * oficial price's: blue's is when DolarApi last read DolarHoy's page, not when the price moved (see the research doc).
+ * The oficial price only moves on business days, so one from an earlier day means a weekend or holiday:
+ * "Cierre: vie 20/11".
  */
 export function dollarToShow(dollar: Reading['dollar'], now: Date) {
   if (!dollar?.oficial || !dollar.blue || !isRecent(dollar.readAt, now, 24 * hour)) return null
   const oficialAt = new Date(dollar.oficial.priceAt!)
-  const latest = new Date(Math.max(oficialAt.getTime(), new Date(dollar.blue.priceAt!).getTime()))
   const price = (p: { buy?: number | null; sell?: number | null }) => ({
     buy: pesos(p.buy!),
     sell: pesos(p.sell!),
@@ -60,8 +61,8 @@ export function dollarToShow(dollar: Reading['dollar'], now: Date) {
     blue: price(dollar.blue),
     when:
       argentinaDay(oficialAt) === argentinaDay(now)
-        ? `Actualizado: ${clock.format(latest)}`
-        : `Cierre: ${weekday.format(oficialAt).replace('.', '')} ${dayMonth.format(oficialAt)}`,
+        ? `Actualizado: ${clock.format(oficialAt)}`
+        : `Cierre: ${weekday.format(oficialAt).replace('.', '')} ${dayMonth(oficialAt)}`,
   }
 }
 
@@ -81,8 +82,6 @@ function unzipOne(zip: Buffer) {
   const start = 30 + zip.readUInt16LE(26) + zip.readUInt16LE(28)
   return inflateRawSync(zip.subarray(start, start + zip.readUInt32LE(18)))
 }
-
-const finite = (n: unknown) => typeof n === 'number' && Number.isFinite(n)
 
 /**
  * Current temperature and sky from the hourly "estado del tiempo" (Latin-1, `;`-separated), and today's high and
@@ -114,10 +113,15 @@ async function readWeather(now: Date) {
     const row = line.match(/^\s*(\d{2})\/[A-Z]{3}\/\d{4} \d{2}Hs\.\s+(-?\d+(?:\.\d+)?)/)
     if (row?.[1] === today) temps.push(Number(row[2]))
   }
-  if (!sky || !finite(temperature) || temps.length === 0) {
-    throw new Error('SMN files had no reading for Santiago del Estero today')
+  if (!sky || !finite(temperature)) throw new Error('SMN had no reading for Santiago del Estero')
+  // Without today's forecast rows the widget still shows the current weather, with no high and low.
+  const some = temps.length > 0
+  return {
+    temperature,
+    sky,
+    high: some ? Math.max(...temps) : null,
+    low: some ? Math.min(...temps) : null,
   }
-  return { temperature, sky, high: Math.max(...temps), low: Math.min(...temps) }
 }
 
 async function readDollar() {

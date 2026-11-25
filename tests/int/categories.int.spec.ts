@@ -97,6 +97,7 @@ describe('Categories', () => {
   })
 
   it('logs a failed cache refresh instead of failing the save or the delete', async () => {
+    vi.stubEnv('NEXT_RUNTIME', 'nodejs') // as inside Next.js, where the refresh is tried; outside a request it fails
     const spy = vi.spyOn(payload.logger, 'error')
     const category = await payload.create({
       collection: 'categories',
@@ -106,6 +107,7 @@ describe('Categories', () => {
     await payload.delete({ collection: 'categories', id: category.id })
     expect(spy).toHaveBeenCalledTimes(2)
     spy.mockRestore()
+    vi.unstubAllEnvs()
   })
 
   it('refuses to delete a category a post uses, and deletes it once no post does', async () => {

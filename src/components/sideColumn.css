@@ -1,0 +1,4 @@
+/* The side column's width, which is also the size of one square slot. The public site and the ads map both use it. */
+:root {
+  --side-column: 300px;
+}

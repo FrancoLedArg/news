@@ -4,11 +4,14 @@ import type { Block } from '@/payload-types'
 
 export const onSite = 'En el sitio'
 
-const timeZone = 'America/Argentina/Buenos_Aires'
+export const timeZone = 'America/Argentina/Buenos_Aires'
 // en-CA writes YYYY-MM-DD, so days compare as strings.
 export const argentinaDay = new Intl.DateTimeFormat('en-CA', { timeZone }).format
-const dayMonth = new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'numeric', timeZone })
-  .format
+export const dayMonth = new Intl.DateTimeFormat('es-AR', {
+  day: 'numeric',
+  month: 'numeric',
+  timeZone,
+}).format
 
 /**
  * The one rule for whether a block is on the site at a moment (ADR 0013): active, and that moment's Argentina day
@@ -38,5 +41,5 @@ export async function blocksOnSite(payload: Payload, location: Block['location']
 }
 
 /** The banner holds only ads and promos; a widget goes only in the side column. */
-export const fitsIn = (type: string | null | undefined, location: string | null | undefined) =>
+export const fitsIn = (type: Block['type'], location: Block['location']) =>
   !(type === 'widget' && location === 'banner')

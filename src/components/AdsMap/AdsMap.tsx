@@ -27,6 +27,7 @@ import { asImage, UploadedImage } from '@/components/UploadedImage'
 import { argentinaDay, blockStatus, fitsIn, onSite } from '@/lib/blockStatus'
 import type { Block } from '@/payload-types'
 
+import '../sideColumn.css'
 import styles from './AdsMap.module.css'
 
 type Location = Block['location']

@@ -184,10 +184,12 @@ describe('Posts', () => {
   })
 
   it('logs a failed cache refresh instead of failing the save', async () => {
+    vi.stubEnv('NEXT_RUNTIME', 'nodejs') // as inside Next.js, where the refresh is tried; outside a request it fails
     const spy = vi.spyOn(payload.logger, 'error')
     const post = await create('cache')
     expect(post.id).toBeTruthy()
     expect(spy).toHaveBeenCalled()
     spy.mockRestore()
+    vi.unstubAllEnvs()
   })
 })

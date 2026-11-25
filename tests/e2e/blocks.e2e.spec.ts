@@ -47,8 +47,9 @@ async function createAd(advertiser: string, extra: Partial<Block> = {}) {
 }
 
 const sideColumn = (page: Page) => page.getByRole('complementary', { name: 'Columna lateral' })
-// A block's card: the list item around its label and its image.
-const card = (image: Locator) => image.locator('xpath=ancestor::li[1]')
+// A block's card: the list item around its label and its image, found by the image's name.
+const card = (page: Page, image: RegExp) =>
+  page.getByRole('listitem').filter({ has: page.getByRole('img', { name: image }) })
 // Our blocks' images in site order; the database is shared, so others may show too.
 const ourImages = async (where: Locator) =>
   (await where.getByRole('img').evaluateAll((imgs) => imgs.map((i) => i.getAttribute('alt'))))
@@ -111,7 +112,7 @@ test.describe('Ads and promos on the site', () => {
     for (const path of pages) {
       await page.goto(path)
       await expect(logo(page)).toBeVisible()
-      const label = card(logo(page)).getByText('Publicidad', { exact: true })
+      const label = card(page, /Logo de Farmacia Central/).getByText('Publicidad', { exact: true })
       await expect(label).toBeVisible()
       expect((await label.boundingBox())!.y).toBeLessThan((await logo(page).boundingBox())!.y)
     }
@@ -129,10 +130,10 @@ test.describe('Ads and promos on the site', () => {
     await createAd('Doble', { slots: 2 })
     await page.setViewportSize({ width: 1280, height: 1600 })
     await page.goto('/')
-    const single = card(sideColumn(page).getByRole('img', { name: /Logo de Farmacia Central/ }))
+    const single = card(page, /Logo de Farmacia Central/)
     const img = sideColumn(page).getByRole('img', { name: /Logo de Doble/ })
     const one = (await single.boundingBox())!
-    const two = (await card(img).boundingBox())!
+    const two = (await card(page, /Logo de Doble/).boundingBox())!
     expect(two.height / one.height).toBeCloseTo(2, 1)
 
     await expect(img).toHaveCSS('object-fit', 'contain')
@@ -144,10 +145,7 @@ test.describe('Ads and promos on the site', () => {
   test('on a phone the side column falls below the news', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/')
-    const news = (await page
-      .getByRole('heading', { name: 'Últimas notas' })
-      .locator('..')
-      .boundingBox())!
+    const news = (await page.getByRole('article').last().boundingBox())!
     const side = (await sideColumn(page).boundingBox())!
     expect(side.y).toBeGreaterThanOrEqual(news.y + news.height)
     const overflow = await page.evaluate(
@@ -227,7 +225,7 @@ test.describe('Ads and promos on the site', () => {
       await page.goto(path)
       await expect(promo).toBeVisible()
       await expect(promo).not.toHaveAttribute('target')
-      await expect(card(promo.getByRole('img'))).not.toContainText('Publicidad')
+      await expect(card(page, /Seguinos en Instagram/)).not.toContainText('Publicidad')
       const menu = (await page.getByRole('navigation', { name: 'Categorías' }).boundingBox())!
       expect((await promo.boundingBox())!.y).toBeGreaterThanOrEqual(menu.y + menu.height)
     }

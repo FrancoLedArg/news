@@ -1,10 +1,9 @@
 @import 'tailwindcss';
+@import '../../components/sideColumn.css';
 
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* The side column's width, which is also the size of one square slot. */
-  --side-column: 300px;
   --rb-accent: oklch(20.5% 0 0);
   --rb-accent-fg: oklch(100% 0 0);
   --rb-radius: 10px;

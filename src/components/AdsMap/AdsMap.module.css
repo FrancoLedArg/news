@@ -97,7 +97,7 @@
 
 /* The site's side column is one slot wide; a block of height 2 is two slots tall. */
 .side {
-  width: 300px;
+  width: var(--side-column);
   flex-shrink: 0;
 }
 

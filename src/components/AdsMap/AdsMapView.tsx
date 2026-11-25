@@ -3,7 +3,7 @@ import { Gutter } from '@payloadcms/ui'
 import { redirect } from 'next/navigation'
 import type { AdminViewServerProps } from 'payload'
 
-import { readAdsMap } from '@/lib/adsMap'
+import { adsMapPath, readAdsMap } from '@/lib/adsMap'
 import { menuCategories } from '@/lib/menuCategories'
 
 import { AdsMap } from './AdsMap'
@@ -13,7 +13,8 @@ export async function AdsMapView({ initPageResult, params, searchParams }: Admin
   const { req, locale, permissions, visibleEntities } = initPageResult
   const { payload, user } = req
   // Payload doesn't protect custom views.
-  if (!user) redirect(`${payload.config.routes.admin}/login?redirect=%2Fmapa-publicidad`)
+  if (!user)
+    redirect(`${payload.config.routes.admin}/login?redirect=${encodeURIComponent(adsMapPath)}`)
   const [map, categories] = await Promise.all([readAdsMap(payload), menuCategories(payload)])
   return (
     <DefaultTemplate

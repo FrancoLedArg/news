@@ -30,6 +30,15 @@ describe('The weather widget', () => {
     })
   })
 
+  it('shows the temperature and sky without high and low when the forecast had none for today', () => {
+    expect(weatherToShow({ ...weather(minutesAgo(5)), high: null, low: null }, now)).toEqual({
+      temperature: '23°',
+      sky: 'Nublado con tormenta sin precipitación',
+      high: null,
+      low: null,
+    })
+  })
+
   it('is not available with no reading, or one over 1 hour old', () => {
     expect(weatherToShow(undefined, now)).toBeNull()
     expect(weatherToShow(weather(null), now)).toBeNull()
@@ -39,11 +48,12 @@ describe('The weather widget', () => {
 })
 
 describe('The dollar widget', () => {
-  it('shows oficial and blue, buy and sell, in Argentine format, and the time of the latest price', () => {
+  // Blue's time is when DolarApi read DolarHoy's page, not when the price moved (docs/research/weather-and-dollar-sources.md).
+  it('shows oficial and blue, buy and sell, in Argentine format, and the oficial price’s time', () => {
     expect(dollarToShow(dollar(minutesAgo(30)), now)).toEqual({
       oficial: { buy: '$1.565', sell: '$1.615' },
       blue: { buy: '$1.680', sell: '$1.677,60' },
-      when: 'Actualizado: 18:02',
+      when: 'Actualizado: 15:00',
     })
   })
 

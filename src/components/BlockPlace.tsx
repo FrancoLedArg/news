@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import type { UIFieldServerProps } from 'payload'
 
+import { adsMapPath } from '@/lib/adsMap'
+
 /** The block form's read-only place on the site, with a link to the ads map, the only place that moves it. */
 export async function BlockPlace({ data, payload }: UIFieldServerProps) {
   const { location, _order } = (data ?? {}) as { location?: string; _order?: string }
@@ -15,8 +17,7 @@ export async function BlockPlace({ data, payload }: UIFieldServerProps) {
   return (
     <div className="field-type">
       <p>
-        {place}{' '}
-        <Link href={`${payload.config.routes.admin}/mapa-publicidad`}>Mover en el mapa</Link>
+        {place} <Link href={`${payload.config.routes.admin}${adsMapPath}`}>Mover en el mapa</Link>
       </p>
     </div>
   )

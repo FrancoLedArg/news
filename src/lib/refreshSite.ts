@@ -3,9 +3,11 @@ import type { PayloadRequest } from 'payload'
 
 /**
  * Payload hook: every cached public page shows posts or categories, so any save or delete refreshes them all
- * (ADR 0003). revalidatePath throws outside a Next.js request (scripts, tests): logged, never fails the save.
+ * (ADR 0003). A failed refresh is logged and never fails the save.
  */
 export function refreshSite({ req }: { req: PayloadRequest }) {
+  // Outside Next.js (tests, scripts) there are no cached pages here, and revalidatePath could only throw.
+  if (!process.env.NEXT_RUNTIME) return
   try {
     revalidatePath('/', 'layout')
   } catch (error) {

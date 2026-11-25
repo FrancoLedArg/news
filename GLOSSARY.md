@@ -76,6 +76,10 @@ _Avoid_: House banner, house ad, internal ad
 A block that shows live information instead of an image, such as the weather or the dollar price. Widgets go only in the side column.
 _Avoid_: Box, gadget, info box, module
 
+**Reading** (_última lectura_):
+The last good weather or dollar numbers the site fetched from its sources, with the time they were read. Widgets show the reading, never a live call. Staff can see the readings in the admin but not edit them.
+_Avoid_: Cache, snapshot, feed, live data
+
 **Active** (_activa_):
 Staff's on/off switch for a block, separate from its run dates.
 _Avoid_: Live, enabled, published

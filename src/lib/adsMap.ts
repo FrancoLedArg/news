@@ -10,7 +10,11 @@ import { generateNKeysBetween } from 'payload/shared'
 
 import type { Block } from '@/payload-types'
 
+/** The ads map's address inside the admin. */
+export const adsMapPath = '/mapa-publicidad'
+
 export const changedByOthers = 'Otra persona cambió el mapa. Recargá para ver los cambios.'
+const invalidChanges = 'Cambios del mapa no válidos.'
 
 // Any create, edit or delete changes this, so a save can tell the map it was opened on is out of date.
 const versionOf = (blocks: Pick<Block, 'id' | 'updatedAt'>[]) =>
@@ -44,7 +48,7 @@ const isIdList = (value: unknown): value is number[] =>
 export async function saveAdsMap(req: PayloadRequest, input: unknown) {
   const { version, banner, side, deleted } = (input ?? {}) as Record<string, unknown>
   if (typeof version !== 'string' || !isIdList(banner) || !isIdList(side) || !isIdList(deleted)) {
-    throw new APIError('Cambios del mapa no válidos.', 400)
+    throw new APIError(invalidChanges, 400)
   }
   const { payload } = req
   const ownsTransaction = await initTransaction(req)
@@ -54,10 +58,10 @@ export async function saveAdsMap(req: PayloadRequest, input: unknown) {
     if (versionOf(current) !== version) throw new APIError(changedByOthers, 409)
     const named = [...banner, ...side, ...deleted]
     if (named.length !== current.length || new Set(named).size !== named.length) {
-      throw new APIError('Cambios del mapa no válidos.', 400)
+      throw new APIError(invalidChanges, 400)
     }
     const byId = new Map(current.map((b) => [b.id, b]))
-    if (!named.every((id) => byId.has(id))) throw new APIError('Cambios del mapa no válidos.', 400)
+    if (!named.every((id) => byId.has(id))) throw new APIError(invalidChanges, 400)
 
     for (const id of deleted) await payload.delete({ collection: 'blocks', id, req })
     const placed = [

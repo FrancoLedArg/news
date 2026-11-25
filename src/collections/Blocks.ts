@@ -4,6 +4,7 @@ import { generateKeyBetween, select } from 'payload/shared'
 import { saveAdsMap } from '../lib/adsMap'
 import { argentinaDay, fitsIn } from '../lib/blockStatus'
 import { refreshSite } from '../lib/refreshSite'
+import type { Block } from '../payload-types'
 
 const isAd = (data: Partial<{ type: unknown }> | undefined) => data?.type === 'ad'
 const isPromo = (data: Partial<{ type: unknown }> | undefined) => data?.type === 'promo'
@@ -57,8 +58,10 @@ export const Blocks: CollectionConfig = {
       path: '/map',
       method: 'post',
       handler: async (req) => {
-        if (!req.user)
-          return Response.json({ errors: [{ message: 'Unauthorized' }] }, { status: 401 })
+        if (!req.user) {
+          const message = 'Tu sesión terminó. Volvé a entrar para guardar los cambios.'
+          return Response.json({ errors: [{ message }] }, { status: 401 })
+        }
         await saveAdsMap(req, await req.json?.())
         return Response.json({ ok: true })
       },
@@ -163,7 +166,7 @@ export const Blocks: CollectionConfig = {
         { label: 'Columna lateral', value: 'side' },
       ],
       validate: ((value, args) =>
-        fitsIn((args.siblingData as { type?: string }).type, value as string)
+        fitsIn((args.siblingData as Block).type, value as Block['location'])
           ? select(value, args)
           : 'Un widget va solo en la columna lateral.') satisfies SelectFieldValidation,
     },

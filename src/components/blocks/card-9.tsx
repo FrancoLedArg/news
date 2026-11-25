@@ -22,11 +22,11 @@ const panelBody =
 type Props = {
   id: string
   /** Already formatted; null when the last reading is too old or missing. */
-  weather: { temperature: string; sky: string; high: string; low: string } | null
+  weather: { temperature: string; sky: string; high: string | null; low: string | null } | null
 }
 
 export default function Card9({ id, weather }: Props) {
-  const stats = weather && [
+  const stats = weather?.high && [
     { label: 'Máx.', value: weather.high },
     { label: 'Mín.', value: weather.low },
   ]
