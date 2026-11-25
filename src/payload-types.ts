@@ -135,9 +135,16 @@ export interface Post {
   id: number;
   title: string;
   /**
+   * De 1 a 4 palabras del título, escritas igual que en el título.
+   */
+  highlight: string;
+  /**
    * Una o dos frases que cuentan de qué se trata.
    */
   summary: string;
+  /**
+   * Al menos 2000 px de ancho. En «Editar imagen», el punto focal marca lo que siempre queda a la vista al recortarla.
+   */
   coverImage: number | Image;
   /**
    * Una línea: qué se ve o quién sacó la foto.
@@ -162,6 +169,11 @@ export interface Post {
    * Al menos una. La primera es la principal.
    */
   categories: (number | Category)[];
+  /**
+   * Opcional. Por ejemplo: «Entrevista y fotos: Ana Díaz».
+   */
+  credits?: string | null;
+  readingTime?: number | null;
   author?: (number | null) | Staff;
   publishedAt?: string | null;
   slug?: string | null;
@@ -205,6 +217,46 @@ export interface Image {
       filename?: string | null;
     };
     side?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    wide?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    portrait?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    landscape?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    square?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    full?: {
       url?: string | null;
       width?: number | null;
       height?: number | null;
@@ -377,11 +429,14 @@ export interface PayloadMigration {
  */
 export interface PostsSelect<T extends boolean = true> {
   title?: T;
+  highlight?: T;
   summary?: T;
   coverImage?: T;
   coverCaption?: T;
   body?: T;
   categories?: T;
+  credits?: T;
+  readingTime?: T;
   author?: T;
   publishedAt?: T;
   slug?: T;
@@ -430,6 +485,56 @@ export interface ImagesSelect<T extends boolean = true> {
               filename?: T;
             };
         side?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        wide?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        portrait?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        landscape?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        square?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        full?:
           | T
           | {
               url?: T;
@@ -624,6 +729,30 @@ export interface CollectionsWidget {
     [k: string]: unknown;
   };
   width: 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "QuestionBlock".
+ */
+export interface QuestionBlock {
+  /**
+   * La respuesta son los párrafos que siguen.
+   */
+  question: string;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'question';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "QuoteBlock".
+ */
+export interface QuoteBlock {
+  quote: string;
+  author: string;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'quote';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

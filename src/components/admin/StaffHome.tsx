@@ -65,7 +65,7 @@ export async function StaffHome({ initPageResult }: AdminViewServerProps) {
       </Link>
       <div className="staff-home__grid">
         <HomeList
-          title="Seguí escribiendo"
+          title="Borradores"
           empty="No hay borradores."
           rows={drafts.docs.map((d) => ({
             href: post(d.id),

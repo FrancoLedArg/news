@@ -71,8 +71,9 @@ test.describe('Ads and promos on the site', () => {
       collection: 'posts',
       data: {
         title: `Nota ${marker}`,
+        highlight: 'Nota',
         summary: 'Bajada',
-        coverImage: (await image('Portada')).id,
+        coverImage: (await image('Portada', { width: 2000, height: 1125 })).id,
         categories: [category.id],
         _status: 'published',
       },

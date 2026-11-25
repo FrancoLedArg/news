@@ -55,7 +55,7 @@ test.describe('Staff start page and menu', () => {
     await expect(page.getByRole('link', { name: 'Escribir una nota nueva' })).toBeVisible()
     await expect(
       page
-        .getByRole('region', { name: 'Seguí escribiendo' })
+        .getByRole('region', { name: 'Borradores' })
         .getByRole('link', { name: `Borrador ${marker}` }),
     ).toBeVisible()
     const ending = page.getByRole('region', { name: 'Publicidad que vence esta semana' })

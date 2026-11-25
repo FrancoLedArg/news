@@ -12,7 +12,7 @@ export async function GET(req: Request): Promise<Response> {
 
   const notAllowed = () => {
     draftModeCookie.disable()
-    return new Response('No tenés permiso para ver esta vista previa.', { status: 403 })
+    return new Response('No tiene permiso para ver esta vista previa.', { status: 403 })
   }
 
   if (!secret || searchParams.get('previewSecret') !== secret) return notAllowed()

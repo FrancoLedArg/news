@@ -22,6 +22,7 @@ async function publishPost(title: string, categoryId: number) {
     collection: 'posts',
     data: {
       title: `${title} ${marker}`,
+      highlight: title,
       summary: 'Bajada',
       coverImage: imageId,
       categories: [categoryId],
@@ -43,7 +44,7 @@ test.describe('Category menu', () => {
       await payload.create({
         collection: 'images',
         data: { alt: marker },
-        file: await testImageFile({ width: 800, height: 450 }),
+        file: await testImageFile({ width: 2000, height: 1125 }),
       })
     ).id
     const d = await payload.create({ collection: 'categories', data: { name: deportes } })
@@ -147,7 +148,7 @@ test.describe('Category menu', () => {
     }
 
     await deleteCategory(deportes)
-    await expect(page.getByText('Primero pasá esas notas a otra categoría')).toBeVisible()
+    await expect(page.getByText('Primero pase esas notas a otra categoría')).toBeVisible()
 
     await deleteCategory(sinNotas)
     await expect(page).toHaveURL(/\/admin\/collections\/categories(\?|$)/)

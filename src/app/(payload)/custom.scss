@@ -94,6 +94,31 @@
   border-radius: 8px;
 }
 
+// "Falta: …" at the top of the post form: what is still missing to publish.
+.missing-list {
+  padding: 12px 16px;
+  border-left: 4px solid var(--theme-warning-500);
+  background: var(--theme-warning-50);
+  font-size: 14px;
+
+  ul {
+    margin: 4px 0 0;
+    padding-left: 20px;
+  }
+}
+
+// "34 / 80 caracteres" under the title and the summary.
+.char-count {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--theme-elevation-600);
+
+  &.is-over {
+    color: var(--theme-error-500);
+    font-weight: 600;
+  }
+}
+
 // The line above the post form: when, by whom, and the post's address.
 .post-info {
   display: flex;

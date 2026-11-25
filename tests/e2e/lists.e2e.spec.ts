@@ -21,6 +21,7 @@ async function publishPost(n: number, categories: number[]) {
     collection: 'posts',
     data: {
       title: title(n),
+      highlight: 'Nota',
       summary: `Bajada ${n} ${marker}`,
       coverImage: imageId,
       categories,
@@ -39,7 +40,7 @@ test.describe('Lists of posts', () => {
     const image = await payload.create({
       collection: 'images',
       data: { alt },
-      file: await testImageFile({ width: 1600, height: 900 }),
+      file: await testImageFile({ width: 2000, height: 1125 }),
     })
     imageId = image.id
     const d = await payload.create({ collection: 'categories', data: { name: deportes } })

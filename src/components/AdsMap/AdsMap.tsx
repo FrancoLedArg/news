@@ -36,7 +36,7 @@ type Props = Lists & { version: string; menu: string[] }
 
 const names: Record<Location, string> = { banner: 'Banner', side: 'Columna lateral' }
 const deleteModal = 'ads-map-delete'
-const leaveQuestion = 'Tenés cambios sin guardar en el mapa. ¿Salir sin guardarlos?'
+const leaveQuestion = 'Tiene cambios sin guardar en el mapa. ¿Salir sin guardarlos?'
 
 export function AdsMap({ version, menu, banner, side }: Props) {
   const [saved, setSaved] = useState<Lists>({ banner, side })
@@ -112,7 +112,9 @@ export function AdsMap({ version, menu, banner, side }: Props) {
     setSaving(false)
     if (!res?.ok) {
       const body = await res?.json().catch(() => undefined)
-      setError(body?.errors?.[0]?.message ?? 'No se pudieron guardar los cambios. Probá de nuevo.')
+      setError(
+        body?.errors?.[0]?.message ?? 'No se pudieron guardar los cambios. Intente de nuevo.',
+      )
       return
     }
     // Saved: no more unsaved changes, while the refresh brings the new version.

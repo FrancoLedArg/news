@@ -1,6 +1,25 @@
-import { FixedToolbarFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
-import type { CollectionConfig } from 'payload'
+import {
+  BlocksFeature,
+  FixedToolbarFeature,
+  lexicalEditor,
+  UploadFeature,
+} from '@payloadcms/richtext-lexical'
+import type {
+  CollectionConfig,
+  RichTextFieldValidation,
+  TextFieldSingleValidation,
+  UploadFieldSingleValidation,
+} from 'payload'
+import { extractID, richText, text, upload } from 'payload/shared'
 
+import {
+  bodyProblem,
+  highlightProblem,
+  photoProblem,
+  summaryMax,
+  titleMax,
+} from '../lib/postComplete'
+import { readingTime } from '../lib/readingTime'
 import { refreshSite } from '../lib/refreshSite'
 import { slugify } from '../lib/slugify'
 
@@ -26,6 +45,11 @@ export const Posts: CollectionConfig = {
   versions: { drafts: { autosave: { interval: 2000 } } },
   fields: [
     {
+      name: 'missing',
+      type: 'ui',
+      admin: { components: { Field: '/components/admin/MissingList#MissingList' } },
+    },
+    {
       name: 'info',
       type: 'ui',
       admin: { components: { Field: '/components/admin/PostInfo#PostInfo' } },
@@ -35,10 +59,26 @@ export const Posts: CollectionConfig = {
       label: 'Título',
       type: 'text',
       required: true,
+      maxLength: titleMax,
       admin: {
         components: {
           Label: { path: '/components/admin/FieldInfo#InfoLabel', clientProps: { spot: 'title' } },
+          afterInput: ['/components/admin/CharCount#CharCount'],
         },
+      },
+    },
+    {
+      name: 'highlight',
+      label: 'Palabra resaltada',
+      type: 'text',
+      required: true,
+      validate: ((value, options) => {
+        const base = text(value, options)
+        if (base !== true || !value) return base
+        return highlightProblem(value, (options.siblingData as { title?: string }).title) ?? true
+      }) satisfies TextFieldSingleValidation,
+      admin: {
+        description: 'De 1 a 4 palabras del título, escritas igual que en el título.',
       },
     },
     {
@@ -46,6 +86,7 @@ export const Posts: CollectionConfig = {
       label: 'Bajada',
       type: 'textarea',
       required: true,
+      maxLength: summaryMax,
       admin: {
         description: 'Una o dos frases que cuentan de qué se trata.',
         components: {
@@ -53,6 +94,7 @@ export const Posts: CollectionConfig = {
             path: '/components/admin/FieldInfo#InfoLabel',
             clientProps: { spot: 'summary' },
           },
+          afterInput: ['/components/admin/CharCount#CharCount'],
         },
       },
     },
@@ -62,7 +104,23 @@ export const Posts: CollectionConfig = {
       type: 'upload',
       relationTo: 'images',
       required: true,
+      // Payload has no minimum size for uploads; the photo must be big enough for the widest shape (#68).
+      validate: (async (value, options) => {
+        const base = await upload(value, options)
+        if (base !== true || !value) return base
+        const image = await options.req.payload.findByID({
+          collection: 'images',
+          id: extractID(value as number | { id: number }),
+          depth: 0,
+          disableErrors: true,
+          req: options.req,
+        })
+        const problem = photoProblem(image?.width)
+        return problem ? `La imagen principal ${problem[0].toLowerCase()}${problem.slice(1)}` : true
+      }) satisfies UploadFieldSingleValidation,
       admin: {
+        description:
+          'Al menos 2000 px de ancho. En «Editar imagen», el punto focal marca lo que siempre queda a la vista al recortarla.',
         components: {
           Label: { path: '/components/admin/FieldInfo#InfoLabel', clientProps: { spot: 'cover' } },
           afterInput: ['/components/admin/CoverPreview#CoverPreview'],
@@ -87,8 +145,50 @@ export const Posts: CollectionConfig = {
       name: 'body',
       label: 'Texto',
       type: 'richText',
+      // Payload's own message for an incomplete block is in English; ours comes first, in Spanish.
+      validate: (async (value, options) =>
+        bodyProblem(value as Parameters<typeof bodyProblem>[0]) ??
+        richText(value, options)) satisfies RichTextFieldValidation,
       editor: lexicalEditor({
-        features: ({ defaultFeatures }) => [...defaultFeatures, FixedToolbarFeature()],
+        features: ({ defaultFeatures }) => [
+          ...defaultFeatures,
+          FixedToolbarFeature(),
+          UploadFeature({
+            collections: {
+              images: {
+                fields: [{ name: 'caption', label: 'Epígrafe (opcional)', type: 'text' }],
+              },
+            },
+          }),
+          // Their required fields are checked on publish only, like the rest of the form (#69).
+          BlocksFeature({
+            blocks: [
+              {
+                slug: 'question',
+                interfaceName: 'QuestionBlock',
+                labels: { singular: 'Pregunta', plural: 'Preguntas' },
+                fields: [
+                  {
+                    name: 'question',
+                    label: 'Pregunta',
+                    type: 'text',
+                    required: true,
+                    admin: { description: 'La respuesta son los párrafos que siguen.' },
+                  },
+                ],
+              },
+              {
+                slug: 'quote',
+                interfaceName: 'QuoteBlock',
+                labels: { singular: 'Cita', plural: 'Citas' },
+                fields: [
+                  { name: 'quote', label: 'Frase', type: 'textarea', required: true },
+                  { name: 'author', label: 'Quién lo dijo', type: 'text', required: true },
+                ],
+              },
+            ],
+          }),
+        ],
       }),
     },
     {
@@ -108,6 +208,18 @@ export const Posts: CollectionConfig = {
           },
         },
       },
+    },
+    {
+      name: 'credits',
+      label: 'Créditos',
+      type: 'text',
+      admin: { description: 'Opcional. Por ejemplo: «Entrevista y fotos: Ana Díaz».' },
+    },
+    {
+      name: 'readingTime',
+      label: 'Minutos de lectura',
+      type: 'number',
+      admin: { hidden: true },
     },
     {
       name: 'author',
@@ -138,6 +250,8 @@ export const Posts: CollectionConfig = {
 
         // On "Duplicate", Payload passes the source post as originalDoc; a copy is a new post.
         const previous = operation === 'create' ? undefined : originalDoc
+
+        data.readingTime = readingTime('body' in data ? data.body : previous?.body)
 
         // publishedAt is also the "has been published" marker: set once, never changed.
         const publishedAt = previous?.publishedAt
