@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 import { cache } from 'react'
 
+import { Banner } from '@/components/Banner'
 import { asImage, UploadedImage } from '@/components/UploadedImage'
 import { WithSideColumn } from '@/components/WithSideColumn'
 import { isPreviewing } from '@/lib/preview'
@@ -73,46 +74,51 @@ export default async function PostPage({ params }: Props) {
   const cover = asImage(post.coverImage)
 
   return (
-    <WithSideColumn>
-      <article className="mx-auto max-w-2xl">
-        <h1 className="text-3xl font-bold">{post.title}</h1>
-        <p className="mt-3 text-lg text-neutral-700">{post.summary}</p>
-        {cover && (
-          <figure className="mt-6">
-            <UploadedImage image={cover} size="large" className="h-auto w-full" />
-            {post.coverCaption && (
-              <figcaption className="mt-2 text-sm text-neutral-600">{post.coverCaption}</figcaption>
-            )}
-          </figure>
-        )}
-        <p className="mt-4 text-sm text-neutral-500">
-          {author && <span>Por {author}</span>}
-          {author && post.publishedAt && ' · '}
-          {post.publishedAt && (
-            <time dateTime={post.publishedAt}>{formatDate(new Date(post.publishedAt))}</time>
+    <>
+      <Banner />
+      <WithSideColumn>
+        <article className="mx-auto max-w-2xl">
+          <h1 className="text-3xl font-bold">{post.title}</h1>
+          <p className="mt-3 text-lg text-neutral-700">{post.summary}</p>
+          {cover && (
+            <figure className="mt-6">
+              <UploadedImage image={cover} size="large" className="h-auto w-full" />
+              {post.coverCaption && (
+                <figcaption className="mt-2 text-sm text-neutral-600">
+                  {post.coverCaption}
+                </figcaption>
+              )}
+            </figure>
           )}
-        </p>
-        {post.body && (
-          <RichText
-            data={post.body}
-            converters={({ defaultConverters }) => ({
-              ...defaultConverters,
-              upload: ({ node }) => {
-                const image = asImage(node.value as Image)
-                return image ? (
-                  <UploadedImage
-                    image={image}
-                    size="large"
-                    loading="lazy"
-                    className="h-auto w-full"
-                  />
-                ) : null
-              },
-            })}
-            className="mt-6 space-y-4 [&_a]:underline [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:text-xl [&_h3]:font-bold [&_h4]:font-bold"
-          />
-        )}
-      </article>
-    </WithSideColumn>
+          <p className="mt-4 text-sm text-neutral-500">
+            {author && <span>Por {author}</span>}
+            {author && post.publishedAt && ' · '}
+            {post.publishedAt && (
+              <time dateTime={post.publishedAt}>{formatDate(new Date(post.publishedAt))}</time>
+            )}
+          </p>
+          {post.body && (
+            <RichText
+              data={post.body}
+              converters={({ defaultConverters }) => ({
+                ...defaultConverters,
+                upload: ({ node }) => {
+                  const image = asImage(node.value as Image)
+                  return image ? (
+                    <UploadedImage
+                      image={image}
+                      size="large"
+                      loading="lazy"
+                      className="h-auto w-full"
+                    />
+                  ) : null
+                },
+              })}
+              className="mt-6 space-y-4 [&_a]:underline [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:text-xl [&_h3]:font-bold [&_h4]:font-bold"
+            />
+          )}
+        </article>
+      </WithSideColumn>
+    </>
   )
 }

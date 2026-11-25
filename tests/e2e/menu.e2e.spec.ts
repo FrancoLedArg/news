@@ -84,7 +84,7 @@ test.describe('Category menu', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(politica)
     await page.getByRole('banner').getByRole('link', { name: 'BOTICA, portada' }).click()
     await expect(page).toHaveURL('/')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Últimas notas')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
   })
 
   test('a category shows up in the menu once it has a published post', async ({ page }) => {

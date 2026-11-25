@@ -3,7 +3,6 @@ import { notFound, permanentRedirect } from 'next/navigation'
 import { getPayload } from 'payload'
 
 import { PostList } from '@/components/PostList'
-import { WithSideColumn } from '@/components/WithSideColumn'
 
 // Also serves /categoria/<slug>: next.config.ts rewrites it to page 1.
 // No pages at build time: each renders on its first visit, then stays cached until a save refreshes it (ADR 0003).
@@ -34,13 +33,11 @@ export default async function CategoryPage({ params }: Props) {
   }
 
   return (
-    <WithSideColumn>
-      <PostList
-        heading={category.name}
-        basePath={`/categoria/${slug}`}
-        page={page}
-        categoryId={category.id}
-      />
-    </WithSideColumn>
+    <PostList
+      heading={category.name}
+      basePath={`/categoria/${slug}`}
+      page={page}
+      categoryId={category.id}
+    />
   )
 }

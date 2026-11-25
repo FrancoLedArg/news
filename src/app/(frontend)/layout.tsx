@@ -3,7 +3,6 @@ import { getPayload } from 'payload'
 import React from 'react'
 import './styles.css'
 
-import { Banner } from '@/components/Banner'
 import { siteName } from '@/components/Logo'
 import { PreviewBar } from '@/components/PreviewBar'
 import { SiteFooter } from '@/components/SiteFooter'
@@ -34,7 +33,6 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
         </a>
         <PreviewBar />
         <SiteHeader menu={menu} />
-        <Banner />
         <main id="contenido">{children}</main>
         <SiteFooter categories={menu.all} />
       </body>

@@ -22,7 +22,7 @@ export async function WithSideColumn({ children }: { children: ReactNode }) {
     ? await payload.findGlobal({ slug: 'readings' })
     : undefined
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8 lg:flex-row lg:items-start">
+    <div className="mx-auto flex max-w-page flex-col gap-16 px-4 pt-14 pb-20 sm:px-6 lg:flex-row lg:items-start lg:gap-12 lg:px-8 lg:pt-20 lg:pb-28">
       <div className="min-w-0 flex-1">{children}</div>
       {blocks.length > 0 && (
         <aside

@@ -2,12 +2,12 @@ import type { ComponentProps } from 'react'
 
 import type { Image } from '@/payload-types'
 
-type Props = Omit<ComponentProps<'img'>, 'src' | 'alt' | 'width' | 'height'> & {
+type Props = Omit<ComponentProps<'img'>, 'src' | 'width' | 'height'> & {
   image: Image
   size: Size
 }
 
-type Size = 'card' | 'large' | 'side'
+type Size = keyof NonNullable<Image['sizes']>
 
 /** The file of one size made at upload, or the original when the upload was smaller than that size. */
 export function madeFile(image: Image, size: Size) {

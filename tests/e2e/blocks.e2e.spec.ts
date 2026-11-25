@@ -67,17 +67,22 @@ test.describe('Ads and promos on the site', () => {
       collection: 'categories',
       data: { name: `Salud ${marker}` },
     })
-    const post = await payload.create({
-      collection: 'posts',
-      data: {
-        title: `Nota ${marker}`,
-        highlight: 'Nota',
-        summary: 'Bajada',
-        coverImage: (await image('Portada', { width: 2000, height: 1125 })).id,
-        categories: [category.id],
-        _status: 'published',
-      },
-    })
+    const coverImage = (await image('Portada', { width: 2000, height: 1125 })).id
+    // Two posts, so Home has a "Lo último" wall beside the side column.
+    const publish = (title: string) =>
+      payload.create({
+        collection: 'posts',
+        data: {
+          title: `${title} ${marker}`,
+          highlight: title,
+          summary: 'Bajada',
+          coverImage,
+          categories: [category.id],
+          _status: 'published',
+        },
+      })
+    await publish('Otra')
+    const post = await publish('Nota')
     pages = ['/', `/categoria/${category.slug}`, `/nota/${post.slug}`]
   })
 
@@ -90,7 +95,7 @@ test.describe('Ads and promos on the site', () => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/')
     await expect(sideColumn(page)).toHaveCount(0)
-    const news = (await page.getByRole('heading', { name: 'Últimas notas' }).boundingBox())!
+    const news = (await page.getByRole('heading', { name: 'Lo último' }).boundingBox())!
     expect(news.width).toBeGreaterThan(1000)
   })
 
@@ -201,7 +206,7 @@ test.describe('Ads and promos on the site', () => {
     expect(await shown()).toContain('Logo de Interruptor')
   })
 
-  test('a banner promo shows under the menu on every page, with no label, and a phone gets its phone image', async ({
+  test('a banner promo shows under the menu on Home, category and post pages, with no label, and a phone gets its phone image', async ({
     page,
     baseURL,
   }) => {
@@ -222,7 +227,7 @@ test.describe('Ads and promos on the site', () => {
 
     await page.setViewportSize({ width: 1280, height: 800 })
     const promo = page.getByRole('link', { name: /Seguinos en Instagram/ })
-    for (const path of [...pages, '/nota/no-existe']) {
+    for (const path of pages) {
       await page.goto(path)
       await expect(promo).toBeVisible()
       await expect(promo).not.toHaveAttribute('target')
