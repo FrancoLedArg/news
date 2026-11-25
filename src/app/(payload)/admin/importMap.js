@@ -28,7 +28,8 @@ import { RelationshipFeatureClient as RelationshipFeatureClient_e70f5e05f09f93e0
 import { BlockquoteFeatureClient as BlockquoteFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { HorizontalRuleFeatureClient as HorizontalRuleFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { InlineToolbarFeatureClient as InlineToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
-import { PostPreviewButton as PostPreviewButton_6fdb2533b7eb0e4c995016579d23acf1 } from '../../../components/admin/PostPreviewButton'
+import { PreviewTab as PreviewTab_66f7d14858ee6e14fdd967e4154a5119 } from '../../../components/admin/SitePreview'
+import { NoPreviewButton as NoPreviewButton_66f7d14858ee6e14fdd967e4154a5119 } from '../../../components/admin/SitePreview'
 import { BlockPlace as BlockPlace_2f666722453a3eaf0f0cee0ceade49a2 } from '../../../components/BlockPlace'
 import { BlockStatusCell as BlockStatusCell_a6272441529d183940bb74a72cace117 } from '../../../components/BlockStatusCell'
 import { BoticaIcon as BoticaIcon_ff13ae03fbff5d27fdaa66a55b285f82 } from '../../../components/admin/BoticaLogo'
@@ -71,7 +72,8 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#BlockquoteFeatureClient": BlockquoteFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#HorizontalRuleFeatureClient": HorizontalRuleFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#InlineToolbarFeatureClient": InlineToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
-  "/components/admin/PostPreviewButton#PostPreviewButton": PostPreviewButton_6fdb2533b7eb0e4c995016579d23acf1,
+  "/components/admin/SitePreview#PreviewTab": PreviewTab_66f7d14858ee6e14fdd967e4154a5119,
+  "/components/admin/SitePreview#NoPreviewButton": NoPreviewButton_66f7d14858ee6e14fdd967e4154a5119,
   "/components/BlockPlace#BlockPlace": BlockPlace_2f666722453a3eaf0f0cee0ceade49a2,
   "/components/BlockStatusCell#BlockStatusCell": BlockStatusCell_a6272441529d183940bb74a72cace117,
   "/components/admin/BoticaLogo#BoticaIcon": BoticaIcon_ff13ae03fbff5d27fdaa66a55b285f82,

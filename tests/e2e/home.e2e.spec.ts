@@ -87,9 +87,14 @@ test.describe('Staff start page and menu', () => {
       .filter({ hasText: 'Epígrafe' })
       .getByRole('button', { name: '¿Dónde sale?' })
       .click()
-    await expect(page.getByRole('dialog', { name: 'Dónde sale en el sitio' })).toContainText(
-      'debajo de la foto',
-    )
+    const dialog = page.getByRole('dialog', { name: 'Dónde sale en el sitio' })
+    await expect(dialog).toContainText('debajo de la foto')
+    // Drawn with the site's own post page top.
+    await expect(
+      dialog
+        .frameLocator('iframe[title="La nota en el sitio"]')
+        .getByRole('region', { name: 'Arriba de la nota' }),
+    ).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog', { name: 'Dónde sale en el sitio' })).toHaveCount(0)
   })

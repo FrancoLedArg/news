@@ -32,9 +32,10 @@ export const Posts: CollectionConfig = {
     hideAPIURL: true,
     defaultColumns: ['coverImage', 'title', '_status', 'categories', 'publishedAt'],
     components: {
-      edit: { PreviewButton: '/components/admin/PostPreviewButton#PostPreviewButton' },
+      // The draft's real page opens from the "Vista previa" tab, not from a button at the top (#79).
+      edit: { PreviewButton: '/components/admin/SitePreview#NoPreviewButton' },
     },
-    // The Preview button opens the draft on its real page through the preview route.
+    // "Ver la página completa" opens the draft on its real page through the preview route.
     preview: ({ slug }) =>
       typeof slug === 'string'
         ? `/preview?${new URLSearchParams({ path: `/nota/${slug}`, previewSecret: process.env.PREVIEW_SECRET || '' })}`
@@ -49,171 +50,202 @@ export const Posts: CollectionConfig = {
       type: 'ui',
       admin: { components: { Field: '/components/admin/MissingList#MissingList' } },
     },
+    // Two tabs (#68): the fields, and the post drawn in every place it appears. Unnamed tabs keep the data as it was.
     {
-      name: 'info',
-      type: 'ui',
-      admin: { components: { Field: '/components/admin/PostInfo#PostInfo' } },
-    },
-    {
-      name: 'title',
-      label: 'Título',
-      type: 'text',
-      required: true,
-      maxLength: titleMax,
-      admin: {
-        components: {
-          Label: { path: '/components/admin/FieldInfo#InfoLabel', clientProps: { spot: 'title' } },
-          afterInput: ['/components/admin/CharCount#CharCount'],
-        },
-      },
-    },
-    {
-      name: 'highlight',
-      label: 'Palabra resaltada',
-      type: 'text',
-      required: true,
-      validate: ((value, options) => {
-        const base = text(value, options)
-        if (base !== true || !value) return base
-        return highlightProblem(value, (options.siblingData as { title?: string }).title) ?? true
-      }) satisfies TextFieldSingleValidation,
-      admin: {
-        description: 'De 1 a 4 palabras del título, escritas igual que en el título.',
-      },
-    },
-    {
-      name: 'summary',
-      label: 'Bajada',
-      type: 'textarea',
-      required: true,
-      maxLength: summaryMax,
-      admin: {
-        description: 'Una o dos frases que cuentan de qué se trata.',
-        components: {
-          Label: {
-            path: '/components/admin/FieldInfo#InfoLabel',
-            clientProps: { spot: 'summary' },
-          },
-          afterInput: ['/components/admin/CharCount#CharCount'],
-        },
-      },
-    },
-    {
-      name: 'coverImage',
-      label: 'Imagen principal',
-      type: 'upload',
-      relationTo: 'images',
-      required: true,
-      // Payload has no minimum size for uploads; the photo must be big enough for the widest shape (#68).
-      validate: (async (value, options) => {
-        const base = await upload(value, options)
-        if (base !== true || !value) return base
-        const image = await options.req.payload.findByID({
-          collection: 'images',
-          id: extractID(value as number | { id: number }),
-          depth: 0,
-          disableErrors: true,
-          req: options.req,
-        })
-        const problem = photoProblem(image?.width)
-        return problem ? `La imagen principal ${problem[0].toLowerCase()}${problem.slice(1)}` : true
-      }) satisfies UploadFieldSingleValidation,
-      admin: {
-        description:
-          'Al menos 2000 px de ancho. En «Editar imagen», el punto focal marca lo que siempre queda a la vista al recortarla.',
-        components: {
-          Label: { path: '/components/admin/FieldInfo#InfoLabel', clientProps: { spot: 'cover' } },
-          afterInput: ['/components/admin/CoverPreview#CoverPreview'],
-        },
-      },
-    },
-    {
-      name: 'coverCaption',
-      label: 'Epígrafe',
-      type: 'text',
-      admin: {
-        description: 'Una línea: qué se ve o quién sacó la foto.',
-        components: {
-          Label: {
-            path: '/components/admin/FieldInfo#InfoLabel',
-            clientProps: { spot: 'caption' },
-          },
-        },
-      },
-    },
-    {
-      name: 'body',
-      label: 'Texto',
-      type: 'richText',
-      // Payload's own message for an incomplete block is in English; ours comes first, in Spanish.
-      validate: (async (value, options) =>
-        bodyProblem(value as Parameters<typeof bodyProblem>[0]) ??
-        richText(value, options)) satisfies RichTextFieldValidation,
-      editor: lexicalEditor({
-        features: ({ defaultFeatures }) => [
-          ...defaultFeatures,
-          FixedToolbarFeature(),
-          UploadFeature({
-            collections: {
-              images: {
-                fields: [{ name: 'caption', label: 'Epígrafe (opcional)', type: 'text' }],
+      type: 'tabs',
+      tabs: [
+        {
+          label: 'Edición',
+          fields: [
+            {
+              name: 'info',
+              type: 'ui',
+              admin: { components: { Field: '/components/admin/PostInfo#PostInfo' } },
+            },
+            {
+              name: 'title',
+              label: 'Título',
+              type: 'text',
+              required: true,
+              maxLength: titleMax,
+              admin: {
+                components: {
+                  Label: {
+                    path: '/components/admin/FieldInfo#InfoLabel',
+                    clientProps: { spot: 'title' },
+                  },
+                  afterInput: ['/components/admin/CharCount#CharCount'],
+                },
               },
             },
-          }),
-          // Their required fields are checked on publish only, like the rest of the form (#69).
-          BlocksFeature({
-            blocks: [
-              {
-                slug: 'question',
-                interfaceName: 'QuestionBlock',
-                labels: { singular: 'Pregunta', plural: 'Preguntas' },
-                fields: [
-                  {
-                    name: 'question',
-                    label: 'Pregunta',
-                    type: 'text',
-                    required: true,
-                    admin: { description: 'La respuesta son los párrafos que siguen.' },
+            {
+              name: 'highlight',
+              label: 'Palabra resaltada',
+              type: 'text',
+              required: true,
+              validate: ((value, options) => {
+                const base = text(value, options)
+                if (base !== true || !value) return base
+                return (
+                  highlightProblem(value, (options.siblingData as { title?: string }).title) ?? true
+                )
+              }) satisfies TextFieldSingleValidation,
+              admin: {
+                description: 'De 1 a 4 palabras del título, escritas igual que en el título.',
+              },
+            },
+            {
+              name: 'summary',
+              label: 'Bajada',
+              type: 'textarea',
+              required: true,
+              maxLength: summaryMax,
+              admin: {
+                description: 'Una o dos frases que cuentan de qué se trata.',
+                components: {
+                  Label: {
+                    path: '/components/admin/FieldInfo#InfoLabel',
+                    clientProps: { spot: 'summary' },
                   },
-                ],
+                  afterInput: ['/components/admin/CharCount#CharCount'],
+                },
               },
-              {
-                slug: 'quote',
-                interfaceName: 'QuoteBlock',
-                labels: { singular: 'Cita', plural: 'Citas' },
-                fields: [
-                  { name: 'quote', label: 'Frase', type: 'textarea', required: true },
-                  { name: 'author', label: 'Quién lo dijo', type: 'text', required: true },
-                ],
+            },
+            {
+              name: 'coverImage',
+              label: 'Imagen principal',
+              type: 'upload',
+              relationTo: 'images',
+              required: true,
+              // Payload has no minimum size for uploads; the photo must be big enough for the widest shape (#68).
+              validate: (async (value, options) => {
+                const base = await upload(value, options)
+                if (base !== true || !value) return base
+                const image = await options.req.payload.findByID({
+                  collection: 'images',
+                  id: extractID(value as number | { id: number }),
+                  depth: 0,
+                  disableErrors: true,
+                  req: options.req,
+                })
+                const problem = photoProblem(image?.width)
+                return problem
+                  ? `La imagen principal ${problem[0].toLowerCase()}${problem.slice(1)}`
+                  : true
+              }) satisfies UploadFieldSingleValidation,
+              admin: {
+                description:
+                  'Al menos 2000 px de ancho. En «Editar imagen», el punto focal marca lo que siempre queda a la vista al recortarla.',
+                components: {
+                  Label: {
+                    path: '/components/admin/FieldInfo#InfoLabel',
+                    clientProps: { spot: 'cover' },
+                  },
+                  afterInput: ['/components/admin/CoverPreview#CoverPreview'],
+                },
               },
-            ],
-          }),
-        ],
-      }),
-    },
-    {
-      name: 'categories',
-      label: 'Categorías',
-      type: 'relationship',
-      relationTo: 'categories',
-      hasMany: true,
-      required: true,
-      minRows: 1,
-      admin: {
-        description: 'Al menos una. La primera es la principal.',
-        components: {
-          Label: {
-            path: '/components/admin/FieldInfo#InfoLabel',
-            clientProps: { spot: 'categories' },
-          },
+            },
+            {
+              name: 'coverCaption',
+              label: 'Epígrafe',
+              type: 'text',
+              admin: {
+                description: 'Una línea: qué se ve o quién sacó la foto.',
+                components: {
+                  Label: {
+                    path: '/components/admin/FieldInfo#InfoLabel',
+                    clientProps: { spot: 'caption' },
+                  },
+                },
+              },
+            },
+            {
+              name: 'body',
+              label: 'Texto',
+              type: 'richText',
+              // Payload's own message for an incomplete block is in English; ours comes first, in Spanish.
+              validate: (async (value, options) =>
+                bodyProblem(value as Parameters<typeof bodyProblem>[0]) ??
+                richText(value, options)) satisfies RichTextFieldValidation,
+              editor: lexicalEditor({
+                features: ({ defaultFeatures }) => [
+                  ...defaultFeatures,
+                  FixedToolbarFeature(),
+                  UploadFeature({
+                    collections: {
+                      images: {
+                        fields: [{ name: 'caption', label: 'Epígrafe (opcional)', type: 'text' }],
+                      },
+                    },
+                  }),
+                  // Their required fields are checked on publish only, like the rest of the form (#69).
+                  BlocksFeature({
+                    blocks: [
+                      {
+                        slug: 'question',
+                        interfaceName: 'QuestionBlock',
+                        labels: { singular: 'Pregunta', plural: 'Preguntas' },
+                        fields: [
+                          {
+                            name: 'question',
+                            label: 'Pregunta',
+                            type: 'text',
+                            required: true,
+                            admin: { description: 'La respuesta son los párrafos que siguen.' },
+                          },
+                        ],
+                      },
+                      {
+                        slug: 'quote',
+                        interfaceName: 'QuoteBlock',
+                        labels: { singular: 'Cita', plural: 'Citas' },
+                        fields: [
+                          { name: 'quote', label: 'Frase', type: 'textarea', required: true },
+                          { name: 'author', label: 'Quién lo dijo', type: 'text', required: true },
+                        ],
+                      },
+                    ],
+                  }),
+                ],
+              }),
+            },
+            {
+              name: 'categories',
+              label: 'Categorías',
+              type: 'relationship',
+              relationTo: 'categories',
+              hasMany: true,
+              required: true,
+              minRows: 1,
+              admin: {
+                description: 'Al menos una. La primera es la principal.',
+                components: {
+                  Label: {
+                    path: '/components/admin/FieldInfo#InfoLabel',
+                    clientProps: { spot: 'categories' },
+                  },
+                },
+              },
+            },
+            {
+              name: 'credits',
+              label: 'Créditos',
+              type: 'text',
+              admin: { description: 'Opcional. Por ejemplo: «Entrevista y fotos: Ana Díaz».' },
+            },
+          ],
         },
-      },
-    },
-    {
-      name: 'credits',
-      label: 'Créditos',
-      type: 'text',
-      admin: { description: 'Opcional. Por ejemplo: «Entrevista y fotos: Ana Díaz».' },
+        {
+          label: 'Vista previa',
+          fields: [
+            {
+              name: 'preview',
+              type: 'ui',
+              admin: { components: { Field: '/components/admin/SitePreview#PreviewTab' } },
+            },
+          ],
+        },
+      ],
     },
     {
       name: 'readingTime',

@@ -31,11 +31,13 @@ async function saveDraft(page: Page) {
   )
 }
 
-// The admin's "Vista previa" button opens the preview route in a new tab of the same (logged-in) browser.
+// "Ver la página completa" in the post form's "Vista previa" tab opens the preview route in a new tab of the same
+// (logged-in) browser.
 async function openPreview(page: Page) {
+  await page.getByRole('button', { name: 'Vista previa', exact: true }).click()
   const [tab] = await Promise.all([
     page.context().waitForEvent('page'),
-    page.getByRole('link', { name: 'Vista previa' }).click(),
+    page.getByRole('link', { name: 'Ver la página completa' }).click(),
   ])
   await tab.waitForLoadState()
   return tab
@@ -144,6 +146,7 @@ test.describe('Draft preview', () => {
     await expect(reader.getByText('Bajada publicada')).toBeVisible()
 
     await test.step('a new save shows on reload', async () => {
+      await page.getByRole('button', { name: 'Edición', exact: true }).click()
       await page.fill('#field-summary', 'Bajada cambiada')
       await saveDraft(page)
       await preview.reload()

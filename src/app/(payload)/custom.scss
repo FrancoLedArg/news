@@ -119,6 +119,24 @@
   }
 }
 
+// The "Vista previa" tab: the link to the real page, then the site in a frame tall enough to scroll through.
+.post-preview {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+
+  .btn {
+    margin: 0;
+  }
+}
+
+.post-preview__frame {
+  width: 100%;
+  height: 80vh;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 8px;
+}
+
 // The line above the post form: when, by whom, and the post's address.
 .post-info {
   display: flex;
@@ -134,7 +152,7 @@
   }
 }
 
-// "¿Dónde sale?": the label's info button and its drawing of the site.
+// "¿Dónde sale?": the label's info button and the post drawn where the field shows.
 .fi {
   position: relative;
   display: flex;
@@ -205,121 +223,21 @@
   color: var(--theme-elevation-800);
 }
 
-.fi-panes {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.fi-pane {
-  display: grid;
-  gap: 6px;
-}
-
-.fi-name {
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--theme-elevation-500);
-}
-
-.fi-page {
-  display: grid;
-  gap: 8px;
-  align-content: start;
-  height: 190px;
+// The site at a laptop's width, shrunk to fit the box; it scrolls inside.
+.fi-frame {
+  display: block;
+  height: 400px;
   overflow: hidden;
-  padding-bottom: 8px;
   border: 1px solid var(--theme-elevation-150);
   border-radius: 8px;
-  background: var(--theme-elevation-50);
-}
 
-.fi-bar {
-  display: flex;
-  padding: 6px 8px;
-  background: var(--theme-elevation-0);
-  border-bottom: 1px solid var(--theme-elevation-150);
-
-  b {
-    background: var(--theme-elevation-900);
-    color: var(--theme-elevation-0);
-    font:
-      900 8px/1 'Archivo Black',
-      'Arial Black',
-      sans-serif;
-    letter-spacing: 0.04em;
-    padding: 3px 5px 2px;
+  iframe {
+    width: 1100px;
+    height: 1028px;
+    border: 0;
+    transform: scale(0.389);
+    transform-origin: 0 0;
   }
-}
-
-.fi-card,
-.fi-post {
-  display: grid;
-  gap: 5px;
-  margin: 0 8px;
-}
-
-.fi-card {
-  padding: 6px;
-  background: var(--theme-elevation-0);
-  border-radius: 4px;
-}
-
-.fi-card--ghost {
-  height: 40px;
-  opacity: 0.5;
-}
-
-.fi-part {
-  display: block;
-  border-radius: 2px;
-  background: var(--theme-elevation-200);
-}
-
-.fi-image {
-  height: 52px;
-  background: var(--theme-elevation-150);
-}
-
-.fi-kicker {
-  height: 4px;
-  width: 30%;
-}
-
-.fi-title {
-  height: 9px;
-  width: 90%;
-  background: var(--theme-elevation-600);
-}
-
-.fi-summary {
-  height: 12px;
-  width: 80%;
-}
-
-.fi-caption {
-  height: 4px;
-  width: 55%;
-}
-
-.fi-body {
-  height: 4px;
-}
-
-.fi-post .fi-title {
-  height: 12px;
-}
-
-.fi-post .fi-image {
-  height: 48px;
-}
-
-// The highlighted spot: a marker pen over the drawing.
-.fi-part.is-on {
-  background: #ffd84d;
-  outline: 2px solid #b88a00;
-  outline-offset: 1px;
 }
 
 // Staff start page.
