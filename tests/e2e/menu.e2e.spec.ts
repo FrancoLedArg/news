@@ -72,14 +72,16 @@ test.describe('Category menu', () => {
       '/nota/no-existe',
     ]) {
       await page.goto(path)
-      await expect(menu(page).getByRole('link', { name: 'Noticias' })).toBeVisible()
+      await expect(
+        page.getByRole('banner').getByRole('link', { name: 'BOTICA, portada' }),
+      ).toBeVisible()
       expect(await ourLinks(page)).toEqual([deportes, politica])
     }
     await expect(page.getByRole('heading', { name: 'Nota no encontrada' })).toBeVisible()
 
     await menu(page).getByRole('link', { name: politica }).click()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(politica)
-    await menu(page).getByRole('link', { name: 'Noticias' }).click()
+    await page.getByRole('banner').getByRole('link', { name: 'BOTICA, portada' }).click()
     await expect(page).toHaveURL('/')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Últimas notas')
   })
@@ -98,12 +100,18 @@ test.describe('Category menu', () => {
     await expect(menu(page).getByRole('link', { name: nueva })).toBeVisible()
   })
 
-  test('on a phone every category in the menu is reachable without sideways scrolling', async ({
+  test('on a phone every category is reachable through Secciones without sideways scrolling', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/')
-    for (const link of await menu(page).getByRole('link').all()) await expect(link).toBeVisible()
+    await page.getByRole('button', { name: 'Secciones' }).click()
+    const index = page
+      .getByRole('navigation', { name: 'Secciones', exact: true })
+      .getByRole('list', { name: 'De la A a la Z' })
+    for (const name of [deportes, politica]) {
+      await expect(index.getByRole('link', { name, exact: true })).toBeVisible()
+    }
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     )

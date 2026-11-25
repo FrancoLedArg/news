@@ -29,3 +29,136 @@
   --color-rb-accent: var(--rb-accent);
   --color-rb-accent-fg: var(--rb-accent-fg);
 }
+
+/* BOTICA's look (round 3, #66): its colors, fonts, headline sizes and marks, all here so the site can be restyled
+   in one place. Ink on paper, a hot red that never colors text on paper, and a highlighter yellow. */
+:root {
+  --ink: #0d0d0d;
+  --paper: #f4f4f0;
+  --hot: #ff3b1f;
+  --marker: #fff04d;
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+  --color-hot: var(--hot);
+  --color-marker: var(--marker);
+
+  /* Archivo for reading (the default); Archivo Black for headlines (font-display). Fonts load in src/app/fonts.ts. */
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-archivo-black), 'Arial Black', sans-serif;
+
+  /* The widest a page's content gets (max-w-page): header, footer and page bodies line up on it. */
+  --container-page: 1400px;
+
+  /* The headline scale: text-headline-xs (20px) to text-headline-xl (84px). */
+  --text-headline-xs: 20px;
+  --text-headline-xs--line-height: 1.15;
+  --text-headline-xs--letter-spacing: -0.01em;
+  --text-headline-sm: 26px;
+  --text-headline-sm--line-height: 1.05;
+  --text-headline-sm--letter-spacing: -0.02em;
+  --text-headline-md: 34px;
+  --text-headline-md--line-height: 1.02;
+  --text-headline-md--letter-spacing: -0.025em;
+  --text-headline-lg: 48px;
+  --text-headline-lg--line-height: 1;
+  --text-headline-lg--letter-spacing: -0.035em;
+  --text-headline-xl: 84px;
+  --text-headline-xl--line-height: 0.95;
+  --text-headline-xl--letter-spacing: -0.04em;
+}
+
+@layer base {
+  html {
+    /* Archivo Black has one weight; never fake a bolder one. */
+    font-synthesis-weight: none;
+  }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-weight: 400;
+  }
+  /* The focus mark on every link and button: a red ring, on paper and on ink. */
+  :focus-visible {
+    outline: 2px solid var(--hot);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--marker);
+    color: var(--ink);
+  }
+}
+
+@layer components {
+  /* Signs: navigation, labels, buttons, the "Publicidad" tab. Archivo Expanded ExtraBold caps. */
+  .rotulo {
+    font-family: var(--font-archivo);
+    font-stretch: 125%;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    line-height: 1;
+  }
+
+  /* A highlighter stroke behind a key word: <mark className="marker">. */
+  .marker {
+    background: linear-gradient(transparent 55%, var(--marker) 55% 92%, transparent 92%);
+    color: inherit;
+    padding-inline: 0.05em;
+  }
+
+  /* The hover on headlines and links: the highlighter sweeps in from the left. Put .sweep (full height), .sweep-band
+     (the lower stroke, like .marker) or .sweep-line (a 4px rule) on the text; it runs on its own hover or focus, its
+     .group's, or while its menu is open. --sweep-color changes the color. */
+  .sweep,
+  .sweep-band,
+  .sweep-line {
+    background-repeat: no-repeat;
+    background-position: 100% 0;
+    background-size: 0% 100%;
+    transition:
+      background-size 420ms cubic-bezier(0.22, 1, 0.36, 1),
+      color 200ms linear;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  .sweep {
+    background-image: linear-gradient(
+      var(--sweep-color, var(--marker)),
+      var(--sweep-color, var(--marker))
+    );
+  }
+  .sweep-band {
+    background-image: linear-gradient(transparent 58%, var(--marker) 58% 94%, transparent 94%);
+  }
+  .sweep-line {
+    background-image: linear-gradient(
+      transparent calc(100% - 4px),
+      var(--sweep-color, var(--marker)) calc(100% - 4px)
+    );
+  }
+  :is(.sweep, .sweep-band, .sweep-line):is(:hover, :focus-visible),
+  .group:is(:hover, :focus-visible, :has(:focus-visible)) :is(.sweep, .sweep-band, .sweep-line),
+  [aria-current='page'] :is(.sweep, .sweep-band, .sweep-line),
+  [aria-expanded='true'] :is(.sweep, .sweep-band, .sweep-line) {
+    background-position: 0 0;
+    background-size: 100% 100%;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sweep,
+    .sweep-band,
+    .sweep-line {
+      transition: none;
+    }
+  }
+}

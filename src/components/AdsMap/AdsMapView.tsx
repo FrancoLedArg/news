@@ -30,7 +30,7 @@ export async function AdsMapView({ initPageResult, params, searchParams }: Admin
       <Gutter>
         <h1>Mapa de publicidad</h1>
         {/* After a save the version changes, so the map starts again from what was saved. */}
-        <AdsMap key={map.version} {...map} menu={categories.map((c) => c.name)} />
+        <AdsMap key={map.version} {...map} menu={categories.main.map((c) => c.name)} />
       </Gutter>
     </DefaultTemplate>
   )
