@@ -1,7 +1,6 @@
 'use client'
 import { useEffect, useState, type ReactNode } from 'react'
 
-import { MoreCard } from '@/components/post/MoreCard'
 import { PostTop } from '@/components/post/PostTop'
 import { ArchiveItem } from '@/components/shapes/ArchiveItem'
 import { Cover } from '@/components/shapes/Cover'
@@ -13,17 +12,17 @@ import { Poster } from '@/components/shapes/Poster'
 import { ShortLine } from '@/components/shapes/ShortLine'
 import { SmallCard } from '@/components/shapes/SmallCard'
 import { asImage, UploadedImage } from '@/components/UploadedImage'
+import type { Missing, PostField } from '@/lib/postComplete'
 
 export type PreviewPost = ShapePost & { coverCaption?: string | null }
 
 /** What the post form sends the preview page, as JSON: the post as typed, what it lacks, and which places to draw. */
-export type PreviewMessage = { post: PreviewPost; missing: string[]; places?: PlaceName[] }
+export type PreviewMessage = { post: PreviewPost; missing: Missing[]; places?: PlaceName[] }
 
 type TopPost = Parameters<typeof PostTop>[0]['post']
-type MorePost = Parameters<typeof MoreCard>[0]['post']
 
-// The labels are those of missingForPublish (src/lib/postComplete.ts): a place is marked when one it needs is missing.
-const [T, H, B, I, C] = ['Título', 'Palabra resaltada', 'Bajada', 'Imagen principal', 'Categorías']
+// A place is marked when a field it needs is missing (missingForPublish, src/lib/postComplete.ts).
+const [T, H, B, I, C] = ['title', 'highlight', 'summary', 'coverImage', 'categories'] as PostField[]
 
 // A card on Home's wall sits in a black frame.
 const wall = 'border-2 border-ink'
@@ -83,7 +82,7 @@ const places = {
     label: 'Más para leer',
     needs: [T, I, C],
     width: `${wall} max-w-[440px]`,
-    draw: (p) => <MoreCard post={p as MorePost} />,
+    draw: (p) => <SmallCard post={p} />,
   },
   top: {
     label: 'Arriba de la nota',
@@ -98,7 +97,7 @@ const places = {
   },
 } satisfies Record<
   string,
-  { label: string; needs: string[]; width?: string; draw: (post: PreviewPost) => ReactNode }
+  { label: string; needs: PostField[]; width?: string; draw: (post: PreviewPost) => ReactNode }
 >
 
 export type PlaceName = keyof typeof places
@@ -147,12 +146,11 @@ export function SitePlaces() {
   if (!message) return null
   const { post, missing } = message
   return (
-    // A picture of the site: its links lead nowhere.
-    <div className="flex flex-col gap-14 py-8 [&_a]:pointer-events-none">
+    <div className="flex flex-col gap-14 py-8">
       {(message.places ?? (Object.keys(places) as PlaceName[])).map((name) => {
         const { label, needs, draw, ...rest } = places[name]
         const width = 'width' in rest ? rest.width : undefined
-        const marked = missing.filter((item) => needs.includes(item.split(':')[0]))
+        const marked = missing.filter((item) => needs.includes(item.field))
         const mark =
           marked.length > 0 ? ' outline-4 -outline-offset-4 outline-hot outline-dashed' : ''
         return (
@@ -161,17 +159,20 @@ export function SitePlaces() {
               <p className="rotulo text-[12px]">{label}</p>
               {marked.length > 0 && (
                 <p className="bg-hot px-2 py-1 text-[14px] font-semibold text-ink">
-                  Falta: {marked.join(' · ')}
+                  Falta: {marked.map((item) => item.text).join(' · ')}
                 </p>
               )}
             </div>
-            {width ? (
-              <div className="mx-auto max-w-page px-4 sm:px-6 lg:px-8">
-                <div className={`${width}${mark}`}>{draw(post)}</div>
-              </div>
-            ) : (
-              <div className={`relative${mark}`}>{draw(post)}</div>
-            )}
+            {/* A picture of the site: hover, clicks and Tab never reach it. */}
+            <div inert className="pointer-events-none">
+              {width ? (
+                <div className="mx-auto max-w-page px-4 sm:px-6 lg:px-8">
+                  <div className={`${width}${mark}`}>{draw(post)}</div>
+                </div>
+              ) : (
+                <div className={`relative${mark}`}>{draw(post)}</div>
+              )}
+            </div>
           </section>
         )
       })}

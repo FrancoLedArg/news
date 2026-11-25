@@ -44,7 +44,7 @@ const titles = (page: Page) =>
     .filter({ has: page.getByRole('link') })
     .allTextContents()
 const moreLink = (page: Page) => page.getByRole('link', { name: 'Más notas' })
-const img = (where: Locator) => where.locator('img').first()
+const img = (where: Locator) => where.getByRole('img').first()
 // The file the page asks for; lazy photos below the fold have not loaded it yet.
 const src = async (image: Locator) => (await image.getAttribute('src')) ?? ''
 
@@ -154,7 +154,9 @@ test.describe('Home, category pages and older posts', () => {
     }
     // Fixed shapes use the crops cut around the focus point at upload.
     expect(await src(img(article(wall(page), `Foco29 ${marker}`)))).toContain('-1600x1000.')
-    expect(await src(img(article(archive(page), `Foco9 ${marker}`)))).toContain('-400x400.')
+    // The archive photo is decorative (alt=""), so it has no img role to find it by.
+    const archivePhoto = article(archive(page), `Foco9 ${marker}`).locator('img')
+    expect(await src(archivePhoto)).toContain('-400x400.')
   })
 
   test('publishing a new post makes it the cover of Home and moves the others down one place', async ({

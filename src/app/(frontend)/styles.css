@@ -98,78 +98,72 @@
   }
 }
 
-@layer components {
-  /* Signs: navigation, labels, buttons, the "Publicidad" tab. Archivo Expanded ExtraBold caps. */
-  .rotulo {
-    font-family: var(--font-archivo);
-    font-stretch: 125%;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-    line-height: 1;
-  }
+/* BOTICA's marks as Tailwind utilities, used as classes in the JSX like any other. */
 
-  /* A highlighter stroke behind a key word: <mark className="marker">. */
-  .marker {
-    background: linear-gradient(transparent 55%, var(--marker) 55% 92%, transparent 92%);
-    color: inherit;
-    padding-inline: 0.05em;
-  }
+/* Signs: navigation, labels, buttons, the "Publicidad" tab. Archivo Expanded ExtraBold caps. */
+@utility rotulo {
+  font-family: var(--font-archivo);
+  font-stretch: 125%;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
 
-  /* The hover on headlines and links: the highlighter sweeps in from the left. Put .sweep (full height), .sweep-band
-     (the lower stroke, like .marker) or .sweep-line (a 4px rule) on the text; it runs on its own hover or focus, its
-     .group's, or while its menu is open. --sweep-color changes the color. */
-  .sweep,
-  .sweep-band,
-  .sweep-line {
-    background-repeat: no-repeat;
-    background-position: 100% 0;
-    background-size: 0% 100%;
-    transition:
-      background-size 420ms cubic-bezier(0.22, 1, 0.36, 1),
-      color 200ms linear;
-    box-decoration-break: clone;
-    -webkit-box-decoration-break: clone;
-  }
-  .sweep {
-    background-image: linear-gradient(
-      var(--sweep-color, var(--marker)),
-      var(--sweep-color, var(--marker))
-    );
-  }
-  .sweep-band {
-    background-image: linear-gradient(transparent 58%, var(--marker) 58% 94%, transparent 94%);
-  }
-  .sweep-line {
-    background-image: linear-gradient(
-      transparent calc(100% - 4px),
-      var(--sweep-color, var(--marker)) calc(100% - 4px)
-    );
-  }
-  :is(.sweep, .sweep-band, .sweep-line):is(:hover, :focus-visible),
-  .group:is(:hover, :focus-visible, :has(:focus-visible)) :is(.sweep, .sweep-band, .sweep-line),
-  [aria-current='page'] :is(.sweep, .sweep-band, .sweep-line),
-  [aria-expanded='true'] :is(.sweep, .sweep-band, .sweep-line) {
+/* A highlighter stroke behind a key word: <mark className="marker">. */
+@utility marker {
+  background: linear-gradient(transparent 55%, var(--marker) 55% 92%, transparent 92%);
+  color: inherit;
+  padding-inline: 0.05em;
+}
+
+/* The hover on headlines and links: the highlighter sweeps in from the left. Put sweep (full height) or sweep-band
+   (the lower stroke, like marker) on the text; it runs on its own hover or focus, its group's, or while its menu is
+   open. --sweep-color changes sweep's color. */
+@utility sweep {
+  background-image: linear-gradient(
+    var(--sweep-color, var(--marker)),
+    var(--sweep-color, var(--marker))
+  );
+  background-repeat: no-repeat;
+  background-position: 100% 0;
+  background-size: 0% 100%;
+  transition:
+    background-size 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 200ms linear;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  &:is(:hover, :focus-visible),
+  .group:is(:hover, :focus-visible, :has(:focus-visible)) &,
+  [aria-current='page'] &,
+  [aria-expanded='true'] & {
     background-position: 0 0;
     background-size: 100% 100%;
   }
-
-  /* Paper strips pasted over a photo (the cover's headline) turn into highlighter. */
-  .sweep-strip {
-    background-image:
-      linear-gradient(var(--marker), var(--marker)), linear-gradient(var(--paper), var(--paper));
-    background-repeat: no-repeat;
-    background-position:
-      100% 0,
-      0 0;
-    background-size:
-      0% 100%,
-      100% 100%;
-    transition: background-size 420ms cubic-bezier(0.22, 1, 0.36, 1);
-    box-decoration-break: clone;
-    -webkit-box-decoration-break: clone;
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
-  .group:is(:hover, :focus-visible, :has(:focus-visible)) .sweep-strip {
+}
+@utility sweep-band {
+  @apply sweep;
+  background-image: linear-gradient(transparent 58%, var(--marker) 58% 94%, transparent 94%);
+}
+
+/* Paper strips pasted over a photo (the cover's headline) turn into highlighter on their card's hover. */
+@utility sweep-strip {
+  background-image:
+    linear-gradient(var(--marker), var(--marker)), linear-gradient(var(--paper), var(--paper));
+  background-repeat: no-repeat;
+  background-position:
+    100% 0,
+    0 0;
+  background-size:
+    0% 100%,
+    100% 100%;
+  transition: background-size 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  .group:is(:hover, :focus-visible, :has(:focus-visible)) & {
     background-position:
       0 0,
       0 0;
@@ -177,21 +171,24 @@
       100% 100%,
       100% 100%;
   }
-
-  /* A photo as a photocopy: grey, hard contrast, a dot screen on top. Wrap the <img> in an element with this class.
-     On its card's hover the photocopy punches darker and leans in. */
-  .photocopy {
-    position: relative;
-    overflow: hidden;
-    background: var(--ink);
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
-  .photocopy img {
+}
+
+/* A photo as a photocopy: grey, hard contrast, a dot screen on top. Put it on the element that wraps the <img>.
+   On its card's hover the photocopy punches darker and leans in. */
+@utility photocopy {
+  position: relative;
+  overflow: hidden;
+  background: var(--ink);
+  & img {
     filter: grayscale(1) contrast(1.35) brightness(1.05);
     transition:
       transform 800ms cubic-bezier(0.22, 1, 0.36, 1),
       filter 500ms cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .photocopy::after {
+  &::after {
     content: '';
     position: absolute;
     inset: 0;
@@ -200,33 +197,28 @@
     background-size: 4px 4px;
     mix-blend-mode: multiply;
   }
-  .group:is(:hover, :focus-visible, :has(:focus-visible)) .photocopy img {
+  .group:is(:hover, :focus-visible, :has(:focus-visible)) & img {
     transform: scale(1.035);
     filter: grayscale(1) contrast(1.7) brightness(0.98);
   }
-
-  /* A stencil sticker, slightly turned: a post's category on its photo, "Textual" on a quote. */
-  .sticker {
-    display: inline-block;
-    background: var(--hot);
-    color: #fff;
-    font-family: var(--font-display);
-    text-transform: uppercase;
-    line-height: 1;
-    padding: 0.25em 0.5em 0.3em;
-    transform: rotate(-4deg);
-  }
-
   @media (prefers-reduced-motion: reduce) {
-    .sweep,
-    .sweep-band,
-    .sweep-line,
-    .sweep-strip,
-    .photocopy img {
+    & img {
       transition: none;
     }
-    .group:is(:hover, :focus-visible, :has(:focus-visible)) .photocopy img {
+    .group:is(:hover, :focus-visible, :has(:focus-visible)) & img {
       transform: none;
     }
   }
+}
+
+/* A stencil sticker, slightly turned: a post's category on its photo, "Textual" on a quote. */
+@utility sticker {
+  display: inline-block;
+  background: var(--hot);
+  color: #fff;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  line-height: 1;
+  padding: 0.25em 0.5em 0.3em;
+  transform: rotate(-4deg);
 }

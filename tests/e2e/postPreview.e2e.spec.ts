@@ -37,6 +37,8 @@ async function cleanup() {
 
 const preview = (page: Page) => page.frameLocator('iframe[title="La nota en el sitio"]')
 const place = (page: Page, name: string) => preview(page).getByRole('region', { name, exact: true })
+const photo = (page: Page, name: string) =>
+  place(page, name).getByRole('img', { name: `Portada ${marker}` })
 
 async function openPreviewTab(page: Page) {
   await page.getByRole('button', { name: 'Vista previa', exact: true }).click()
@@ -100,6 +102,25 @@ test.describe('The post form\'s "Vista previa"', () => {
     await expect(place(page, 'Lo último: tarjeta grande')).not.toContainText('Falta')
   })
 
+  test('the places are only a picture: hover and focus never reach them', async ({ page }) => {
+    // No sweep animation, so a hover would show at once.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await login({ page, user: testStaff })
+    await page.goto(`/admin/collections/posts/${postId}`)
+    await openPreviewTab(page)
+    const card = place(page, 'Lo último: tarjeta grande')
+    const link = card.getByRole('link', { name: title })
+    const sweep = card.getByText(title, { exact: true })
+    await link.scrollIntoViewIfNeeded()
+
+    const box = (await link.boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    // The highlighter stays put: the headline's sweep never starts.
+    await expect(sweep).toHaveCSS('background-size', '0% 100%')
+    await link.focus()
+    await expect(link).not.toBeFocused()
+  })
+
   test('the places use the site look, and moving the focus point moves every photo', async ({
     page,
   }) => {
@@ -117,12 +138,13 @@ test.describe('The post form\'s "Vista previa"', () => {
     const heading = place(page, 'Tapa').getByRole('heading', { name: title })
     await expect(heading).toHaveCSS('font-family', /Archivo Black/)
     for (const name of ['Tapa', 'Lo último: foto pegada', 'Arriba de la nota'])
-      await expect(place(page, name).locator('img')).toHaveCSS('object-position', '20% 80%')
+      await expect(photo(page, name)).toHaveCSS('object-position', '20% 80%')
     // Fixed crops are cut again around the new point, into new files.
-    await expect(place(page, 'Lo último: tarjeta grande').locator('img')).toHaveAttribute(
+    await expect(photo(page, 'Lo último: tarjeta grande')).toHaveAttribute(
       'src',
       image.sizes!.wide!.url!,
     )
+    // The archive photo is decorative (alt=""), so it has no img role to find it by.
     await expect(place(page, 'Del archivo').locator('img')).toHaveAttribute(
       'src',
       image.sizes!.square!.url!,

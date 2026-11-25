@@ -4,7 +4,7 @@
 import { Check, Link2, Share2 } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
-// Signs in Archivo Expanded (.rotulo). Hover fills, press sinks a pixel. Focus shows the site's own mark.
+// Signs in Archivo Expanded (rotulo). Hover fills, press sinks a pixel. Focus shows the site's own mark.
 const button =
   'rotulo inline-flex h-12 cursor-pointer items-center justify-center gap-2.5 px-5 text-[12px] transition-[background-color,color,transform] duration-150 active:translate-y-px'
 const quiet = `${button} border-2 border-ink hover:bg-ink hover:text-paper`

@@ -1,18 +1,14 @@
 import {
   authorName,
-  byline,
+  authorLine,
   CardTitle,
   categoryName,
+  formatDate,
   h,
   Label,
   Photo,
   type ShapePost,
 } from './parts'
-
-const formatDate = new Intl.DateTimeFormat('es-AR', {
-  dateStyle: 'long',
-  timeZone: 'America/Argentina/Buenos_Aires',
-}).format
 
 /** An older post in "Del archivo" and on "Más notas": a square photo, label, headline, author and date. */
 export function ArchiveItem({ post, className = '' }: { post: ShapePost; className?: string }) {
@@ -25,7 +21,7 @@ export function ArchiveItem({ post, className = '' }: { post: ShapePost; classNa
         <CardTitle post={post} className={`mt-2 ${h.small}`}>
           <span className="sweep-band">{post.title}</span>
         </CardTitle>
-        <p className={`mt-2 ${byline}`}>
+        <p className={`mt-2 ${authorLine}`}>
           {author && `${author} · `}
           {post.publishedAt && (
             <time dateTime={post.publishedAt}>{formatDate(new Date(post.publishedAt))}</time>

@@ -28,7 +28,7 @@ function usePreviewPost(): PreviewPost {
   const cover = useCoverImage()
   const category = useDoc<Category>('categories', idOf((categories as unknown[] | null)?.[0]))
   // The save hook sets the author when the post is created; until then it is whoever writes it.
-  const writer = useDoc<Staff>('staff', idOf(author))
+  const postAuthor = useDoc<Staff>('staff', idOf(author))
   const minutes = useMemo(() => readingTime(body), [body])
   // A draft has no date yet; it gets the day it is published.
   const [today] = useState(() => new Date().toISOString())
@@ -40,7 +40,7 @@ function usePreviewPost(): PreviewPost {
     slug: slug as string,
     coverImage: cover ?? undefined,
     categories: category ? [category] : [],
-    author: writer ?? user,
+    author: postAuthor ?? user,
     readingTime: minutes,
     publishedAt: (publishedAt as string) || today,
   }

@@ -1,7 +1,8 @@
-import { MoreCard } from '@/components/post/MoreCard'
+import type { ShapePost } from '@/components/shapes/parts'
+import { SmallCard } from '@/components/shapes/SmallCard'
 
-/** "Más para leer" under a post: up to 3 cards in a ruled row. */
-export function MoreToRead({ posts }: { posts: Parameters<typeof MoreCard>[0]['post'][] }) {
+/** "Más para leer" under a post: up to 3 small cards in a ruled row. */
+export function MoreToRead({ posts }: { posts: ShapePost[] }) {
   if (posts.length === 0) return null
   return (
     <section
@@ -17,7 +18,7 @@ export function MoreToRead({ posts }: { posts: Parameters<typeof MoreCard>[0]['p
       <ul className="mt-[2px] grid gap-[2px] border-2 border-t-0 border-ink bg-ink md:grid-cols-3">
         {posts.map((post) => (
           <li key={post.slug}>
-            <MoreCard post={post} />
+            <SmallCard post={post} className="h-full" />
           </li>
         ))}
       </ul>

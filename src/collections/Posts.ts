@@ -15,6 +15,9 @@ import { extractID, richText, text, upload } from 'payload/shared'
 import {
   bodyProblem,
   highlightProblem,
+  lowerFirst,
+  maxHighlightWords,
+  minPhotoWidth,
   photoProblem,
   summaryMax,
   titleMax,
@@ -91,7 +94,7 @@ export const Posts: CollectionConfig = {
                 )
               }) satisfies TextFieldSingleValidation,
               admin: {
-                description: 'De 1 a 4 palabras del título, escritas igual que en el título.',
+                description: `De 1 a ${maxHighlightWords} palabras del título, escritas igual que en el título.`,
               },
             },
             {
@@ -129,13 +132,10 @@ export const Posts: CollectionConfig = {
                   req: options.req,
                 })
                 const problem = photoProblem(image?.width)
-                return problem
-                  ? `La imagen principal ${problem[0].toLowerCase()}${problem.slice(1)}`
-                  : true
+                return problem ? `La imagen principal ${lowerFirst(problem)}` : true
               }) satisfies UploadFieldSingleValidation,
               admin: {
-                description:
-                  'Al menos 2000 px de ancho. En «Editar imagen», el punto focal marca lo que siempre queda a la vista al recortarla.',
+                description: `Al menos ${minPhotoWidth} px de ancho. En «Editar imagen», el punto focal marca lo que siempre queda a la vista al recortarla.`,
                 components: {
                   Label: {
                     path: '/components/admin/FieldInfo#InfoLabel',

@@ -4,7 +4,7 @@
 export const titleMax = 80
 export const summaryMax = 200
 export const minPhotoWidth = 2000
-const maxHighlightWords = 4
+export const maxHighlightWords = 4
 
 type Node = { type?: string; fields?: Record<string, unknown>; children?: Node[] }
 
@@ -34,6 +34,9 @@ export function photoProblem(width: number | null | undefined) {
     return `Debe tener al menos ${minPhotoWidth} px de ancho; esta tiene ${width} px.`
 }
 
+/** A sentence made into the end of another: "Debe tener…" → "debe tener…". */
+export const lowerFirst = (sentence: string) => `${sentence[0].toLowerCase()}${sentence.slice(1)}`
+
 const tooLong = (text: string, max: number) =>
   text.length > max ? `Tiene ${text.length} caracteres; el máximo es ${max}.` : undefined
 
@@ -53,25 +56,35 @@ export function bodyProblem(body: PostToCheck['body']) {
     return 'Cada Cita necesita la frase y quién la dijo.'
 }
 
+/** The post fields a missing item can be about. */
+export type PostField = 'title' | 'highlight' | 'summary' | 'coverImage' | 'categories' | 'body'
+
+/** One thing a post still needs: the field, and what the form shows ("Label" or "Label: what is wrong"). */
+export type Missing = { field: PostField; text: string }
+
 /**
- * Everything a post still needs before it can be published, in Spanish and in form order:
- * the field's label alone when it is empty, or "Label: what is wrong". Empty when the post is complete.
- * `coverWidth` is the cover photo's width in pixels, when known.
+ * Everything a post still needs before it can be published, in Spanish and in form order. Empty when the post is
+ * complete. `coverWidth` is the cover photo's width in pixels, when known.
  */
-export function missingForPublish(post: PostToCheck, coverWidth?: number | null): string[] {
-  const item = (label: string, filled: unknown, problem?: string) =>
-    !filled ? [label] : problem ? [`${label}: ${problem[0].toLowerCase()}${problem.slice(1)}`] : []
+export function missingForPublish(post: PostToCheck, coverWidth?: number | null): Missing[] {
+  const item = (field: PostField, label: string, filled: unknown, problem?: string) =>
+    !filled
+      ? [{ field, text: label }]
+      : problem
+        ? [{ field, text: `${label}: ${lowerFirst(problem)}` }]
+        : []
   const { title, highlight, summary } = post
   return [
-    ...item('Título', title, title ? tooLong(title, titleMax) : undefined),
+    ...item('title', 'Título', title, title ? tooLong(title, titleMax) : undefined),
     ...item(
+      'highlight',
       'Palabra resaltada',
       highlight,
       highlight ? highlightProblem(highlight, title) : undefined,
     ),
-    ...item('Bajada', summary, summary ? tooLong(summary, summaryMax) : undefined),
-    ...item('Imagen principal', post.coverImage, photoProblem(coverWidth)),
-    ...item('Categorías', post.categories?.length),
-    ...item('Texto', true, bodyProblem(post.body)),
+    ...item('summary', 'Bajada', summary, summary ? tooLong(summary, summaryMax) : undefined),
+    ...item('coverImage', 'Imagen principal', post.coverImage, photoProblem(coverWidth)),
+    ...item('categories', 'Categorías', post.categories?.length),
+    ...item('body', 'Texto', true, bodyProblem(post.body)),
   ]
 }

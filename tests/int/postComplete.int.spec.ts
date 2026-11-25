@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { missingForPublish } from '@/lib/postComplete'
+import { missingForPublish as missingItems, type PostToCheck } from '@/lib/postComplete'
 
 const complete = {
   title: 'Ganó Central Córdoba en el Madre de Ciudades',
@@ -18,7 +18,23 @@ const quoteBlock = (fields: Record<string, unknown>) => ({
   },
 })
 
+// What the form shows for each missing item.
+const missingForPublish = (post: PostToCheck, coverWidth?: number) =>
+  missingItems(post, coverWidth).map((item) => item.text)
+
 describe('missingForPublish', () => {
+  it("names each item's field, so the preview can mark the places that need it", () => {
+    expect(missingItems({ title: 'Solo un título' }).map((item) => item.field)).toEqual([
+      'highlight',
+      'summary',
+      'coverImage',
+      'categories',
+    ])
+    expect(missingItems({ ...complete, body: quoteBlock({}) }, wide)).toEqual([
+      { field: 'body', text: 'Texto: cada Cita necesita la frase y quién la dijo.' },
+    ])
+  })
+
   it('is empty for a complete post', () => {
     expect(missingForPublish(complete, wide)).toEqual([])
   })

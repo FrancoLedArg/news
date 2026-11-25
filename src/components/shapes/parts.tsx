@@ -1,4 +1,4 @@
-// Small pieces the post shapes share (round 3, #66). Hovers and type roles live in styles.css (.rotulo, .sweep*).
+// Small pieces the post shapes share (round 3, #66). Hovers and type roles are utilities in styles.css (rotulo, sweep*).
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 
@@ -35,6 +35,12 @@ export const categoryName = (post: ShapePost) => {
 export const authorName = (post: ShapePost) =>
   typeof post.author === 'object' ? post.author?.name : undefined
 
+/** A post's date as "25 de noviembre de 2026", in Argentina's time. */
+export const formatDate = new Intl.DateTimeFormat('es-AR', {
+  dateStyle: 'long',
+  timeZone: 'America/Argentina/Buenos_Aires',
+}).format
+
 /** "Author · 5 min", leaving out what the post doesn't have. */
 export const authorAndMinutes = (post: ShapePost) =>
   [authorName(post), post.readingTime && `${post.readingTime} min`].filter(Boolean).join(' · ')
@@ -49,11 +55,11 @@ export const h = {
 export const summary = 'text-[17px] leading-[1.5] text-pretty'
 
 /** Meta line under a card: author and minutes. Sentence case, readable for readers of 30–60. */
-export const byline = 'text-[13px] leading-snug text-ink/75'
+export const authorLine = 'text-[13px] leading-snug text-ink/75'
 
 /**
  * A link that covers its whole card (the card needs `relative` and `group`). Keyboard focus draws a ring around the
- * whole card, in `ring` colour; the headline's own sweep (.sweep-band etc.) shows hover and focus.
+ * whole card, in `ring` colour; the headline's own sweep (sweep-band etc.) shows hover and focus.
  */
 export const cardLink = (ring = 'after:outline-hot') =>
   `after:absolute after:inset-0 after:z-10 focus-visible:outline-none focus-visible:after:outline-[3px] focus-visible:after:-outline-offset-[3px] ${ring}`
@@ -104,7 +110,7 @@ export function Label({
 }
 
 /** Meta at the foot of a card: author and minutes. */
-export const Meta = ({ post, className = byline }: { post: ShapePost; className?: string }) => (
+export const Meta = ({ post, className = authorLine }: { post: ShapePost; className?: string }) => (
   <p className={`mt-auto pt-5 ${className}`}>{authorAndMinutes(post)}</p>
 )
 

@@ -1,4 +1,5 @@
 import { Marked } from '@/components/Marked'
+import { authorName, categoryName, formatDate } from '@/components/shapes/parts'
 import { asImage, focalPoint, UploadedImage } from '@/components/UploadedImage'
 import type { Post } from '@/payload-types'
 
@@ -17,23 +18,17 @@ type Props = {
   >
 }
 
-const formatDate = new Intl.DateTimeFormat('es-AR', {
-  dateStyle: 'long',
-  timeZone: 'America/Argentina/Buenos_Aires',
-}).format
-
 const dot = <span aria-hidden="true" className="h-1.5 w-1.5 bg-hot" />
 
 /**
  * The top of the post page (round 3, React Bits Pro blog-13): the photo at its focal point (4/5 on phones, 2/1 on
- * tablets, 21/9 on desktop), the main category, the title with its highlighted words, the summary and the byline.
+ * tablets, 21/9 on desktop), the main category, the title with its highlighted words, the summary and the author line.
  * Takes only the post, so the admin preview can draw it too.
  */
 export function PostTop({ post }: Props) {
   const cover = asImage(post.coverImage)
-  const main = post.categories?.[0]
-  const category = typeof main === 'object' ? main?.name : undefined
-  const author = typeof post.author === 'object' ? post.author?.name : undefined
+  const category = categoryName(post)
+  const author = authorName(post)
   const minutes = post.readingTime
 
   return (

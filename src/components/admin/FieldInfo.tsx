@@ -23,7 +23,7 @@ const spots = {
     places: ['lead', 'top', 'whatsapp'],
   },
   caption: {
-    text: 'Sale debajo de la foto, solo dentro de la nota.',
+    text: 'No se ve en el sitio: los lectores de pantalla lo leen junto a la foto de arriba de la nota.',
     places: ['top'],
   },
   categories: {

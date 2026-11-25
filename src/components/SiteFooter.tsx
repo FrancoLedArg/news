@@ -5,11 +5,11 @@ import type { Menu } from '@/lib/menuCategories'
 
 /**
  * The footer (React Bits Pro footer-1, adapted; round 3, #66): black, a link to every category, and the name huge
- * at the bottom. Links to pages that don't exist yet (Sobre nosotros, Publicitá, Contacto, Instagram) wait for #71.
+ * behind the columns. Links to pages that don't exist yet (Sobre nosotros, Publicitá, Contacto, Instagram) wait for #71.
  */
 export function SiteFooter({ categories }: { categories: Menu['all'] }) {
   return (
-    <footer className="relative overflow-hidden bg-ink px-4 pt-12 text-paper sm:px-6 sm:pt-16 lg:px-8 lg:pt-20">
+    <footer className="relative overflow-hidden bg-ink px-4 pt-12 pb-6 text-paper sm:px-6 sm:pt-16 lg:px-8 lg:pt-20">
       <div className="relative z-10 mx-auto max-w-page">
         <div className="grid border-t-2 border-paper lg:grid-cols-[1.4fr_3fr]">
           <div className="flex flex-col gap-6 py-8 lg:pr-10">
@@ -47,7 +47,7 @@ export function SiteFooter({ categories }: { categories: Menu['all'] }) {
       </div>
       <p
         aria-hidden="true"
-        className="pointer-events-none mt-4 text-center font-display text-[21vw] leading-[0.8] tracking-[-0.06em] text-paper/8 select-none sm:-mb-[4vw]"
+        className="pointer-events-none absolute inset-x-0 -bottom-[4vw] text-center font-display text-[21vw] leading-[0.8] tracking-[-0.06em] text-paper/8 select-none"
       >
         {siteName}
       </p>

@@ -88,7 +88,7 @@ test.describe('Staff start page and menu', () => {
       .getByRole('button', { name: '¿Dónde sale?' })
       .click()
     const dialog = page.getByRole('dialog', { name: 'Dónde sale en el sitio' })
-    await expect(dialog).toContainText('debajo de la foto')
+    await expect(dialog).toContainText('los lectores de pantalla lo leen')
     // Drawn with the site's own post page top.
     await expect(
       dialog

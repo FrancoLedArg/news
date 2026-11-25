@@ -16,7 +16,7 @@ const letter = (name: string) =>
  * "Secciones" and the sheet it unrolls under the header: the 6 main categories, each with its newest post, then
  * every category A to Z. Esc closes it and puts focus back on the button.
  */
-export function SectionsMenu({ main, all }: Menu) {
+export function CategoryMenu({ main, all }: Menu) {
   const [open, setOpen] = useState(false)
   const id = useId()
   const button = useRef<HTMLButtonElement>(null)

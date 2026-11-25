@@ -26,8 +26,8 @@ export function MissingList() {
     <div className="field-type missing-list" role="status">
       <b>Falta:</b>
       <ul>
-        {missing.map((item) => (
-          <li key={item}>{item}</li>
+        {missing.map(({ field, text }) => (
+          <li key={field}>{text}</li>
         ))}
       </ul>
     </div>

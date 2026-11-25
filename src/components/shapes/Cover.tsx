@@ -5,7 +5,7 @@ import { useId } from 'react'
 import { Marked } from '@/components/Marked'
 import { asImage, focalPoint, UploadedImage } from '@/components/UploadedImage'
 
-import { authorName, byline, categoryName, postHref, type ShapePost } from './parts'
+import { authorName, authorLine, categoryName, postHref, type ShapePost } from './parts'
 
 /**
  * The cover (la tapa): the newest post across the full width. The whole photo sits on its focus point, with the
@@ -49,7 +49,7 @@ export function Cover({ post, level = 1 }: { post: ShapePost; level?: 1 | 2 }) {
 
       <div className="border-b-2 border-ink bg-paper px-4 py-6 sm:px-6 lg:absolute lg:right-[max(2rem,calc((100vw-1400px)/2+2rem))] lg:bottom-14 lg:z-10 lg:w-[340px] lg:border-2 lg:p-6 lg:shadow-[8px_8px_0_var(--hot)]">
         <p className="text-[19px] leading-[1.5] text-pretty">{post.summary}</p>
-        <p className={`mt-4 ${byline}`}>
+        <p className={`mt-4 ${authorLine}`}>
           {author && (
             <>
               Por <strong className="font-semibold text-ink">{author}</strong> ·{' '}

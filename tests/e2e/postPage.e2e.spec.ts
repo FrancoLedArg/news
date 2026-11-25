@@ -121,7 +121,11 @@ test.describe('The post page', () => {
 
     const title = page.getByRole('heading', { level: 1 })
     await expect(title).toHaveText(interview.title)
-    await expect(title.locator('mark')).toHaveText('El teatro')
+    // The Palabra resaltada stands alone under the highlighter.
+    await expect(title.getByText('El teatro', { exact: true })).toHaveCSS(
+      'background-image',
+      /linear-gradient/,
+    )
     await expect(page.getByText('Bajada de Ramiro Paz')).toBeVisible()
     await expect(page.getByText('1 minuto de lectura')).toBeVisible()
     await expect(page.getByRole('img', { name: `Portada ${marker}` }).first()).toHaveAttribute(
@@ -135,7 +139,10 @@ test.describe('The post page', () => {
         'Respuesta: Con un sueño y una silla.',
       )
       // The answer dash is drawn, not read.
-      await expect(bodyText(page, 'Con un sueño').locator('[aria-hidden="true"]')).toHaveText('—')
+      await expect(bodyText(page, 'Con un sueño').getByText('—')).toBeVisible()
+      await expect(bodyText(page, 'Con un sueño')).toMatchAriaSnapshot(
+        '- paragraph: "Respuesta: Con un sueño y una silla."',
+      )
       // Only the paragraph right after a Pregunta is an answer.
       await expect(bodyText(page, 'Volvemos el sábado.')).not.toContainText('Respuesta')
     })

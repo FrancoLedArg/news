@@ -178,10 +178,12 @@ test.describe('The site frame', () => {
     for (let i = 0; i < 60; i++) {
       const focused = await page.evaluate(() => {
         const el = document.activeElement!
-        const css = getComputedStyle(el)
+        const ringed = (css: CSSStyleDeclaration) =>
+          css.outlineStyle !== 'none' && parseFloat(css.outlineWidth) >= 2
         return {
           what: `${el.tagName} ${el.textContent?.trim().slice(0, 40)}`,
-          marked: css.outlineStyle !== 'none' && parseFloat(css.outlineWidth) >= 2,
+          // A card's link draws the mark around the whole card, on its ::after.
+          marked: ringed(getComputedStyle(el)) || ringed(getComputedStyle(el, '::after')),
         }
       })
       // Past the page's last stop: the browser itself, or the dev server's overlay.
@@ -223,13 +225,15 @@ test.describe('The site frame', () => {
     page,
   }) => {
     const heights = []
-    for (const width of [390, 800, 1023, 1280]) {
+    for (const width of [390, 800, 1023, 1024, 1280]) {
       await page.setViewportSize({ width, height: 900 })
       await page.goto(`/nota/${postSlug}`)
       const box = (await header(page).boundingBox())!
       heights.push(box.height)
       await expect(header(page).getByRole('link', { name: 'BOTICA, portada' })).toBeVisible()
       await expect(sectionsButton(page)).toBeVisible()
+      // The category links show from 1024px, like round 3's header A; below that, only "Secciones".
+      await expect(headerNav(page)).toBeVisible({ visible: width >= 1024 })
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       )
