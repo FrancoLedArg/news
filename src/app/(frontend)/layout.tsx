@@ -3,18 +3,18 @@ import { getPayload } from 'payload'
 import React from 'react'
 import './styles.css'
 
-import { Banner } from '@/components/Banner'
 import { siteName } from '@/components/Logo'
 import { PreviewBar } from '@/components/PreviewBar'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
 import { menuCategories } from '@/lib/menuCategories'
+import { siteUrl } from '@/lib/siteUrl'
 
 import { fontVariables } from '../fonts'
 
 export const metadata = {
-  // Link previews need absolute image URLs. shortcut: falls back to localhost, set SITE_URL before launch.
-  metadataBase: new URL(process.env.SITE_URL || 'http://localhost:3000'),
+  // Link previews need absolute image URLs.
+  metadataBase: siteUrl,
   description: 'Noticias de Santiago del Estero.',
   title: siteName,
 }
@@ -34,7 +34,6 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
         </a>
         <PreviewBar />
         <SiteHeader menu={menu} />
-        <Banner />
         <main id="contenido">{children}</main>
         <SiteFooter categories={menu.all} />
       </body>

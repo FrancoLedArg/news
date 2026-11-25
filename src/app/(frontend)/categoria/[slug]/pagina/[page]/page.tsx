@@ -2,6 +2,7 @@ import config from '@payload-config'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { getPayload } from 'payload'
 
+import { Banner } from '@/components/Banner'
 import { PostList } from '@/components/PostList'
 import { WithSideColumn } from '@/components/WithSideColumn'
 
@@ -34,13 +35,16 @@ export default async function CategoryPage({ params }: Props) {
   }
 
   return (
-    <WithSideColumn>
-      <PostList
-        heading={category.name}
-        basePath={`/categoria/${slug}`}
-        page={page}
-        categoryId={category.id}
-      />
-    </WithSideColumn>
+    <>
+      <Banner />
+      <WithSideColumn>
+        <PostList
+          heading={category.name}
+          basePath={`/categoria/${slug}`}
+          page={page}
+          categoryId={category.id}
+        />
+      </WithSideColumn>
+    </>
   )
 }

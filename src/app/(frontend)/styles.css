@@ -161,4 +161,51 @@
       transition: none;
     }
   }
+
+  /* A photo as a photocopy: grey, hard contrast, a dot screen on top. Wrap the <img> in an element with this class.
+     In a card (.group), hover or focus punches it darker and leans it in. */
+  .photocopy {
+    position: relative;
+    overflow: hidden;
+    background: var(--ink);
+  }
+  .photocopy img {
+    filter: grayscale(1) contrast(1.35) brightness(1.05);
+    transition:
+      transform 800ms cubic-bezier(0.22, 1, 0.36, 1),
+      filter 500ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .photocopy::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: radial-gradient(rgb(0 0 0 / 0.35) 0.8px, transparent 1.2px);
+    background-size: 4px 4px;
+    mix-blend-mode: multiply;
+  }
+  .group:is(:hover, :has(:focus-visible)) .photocopy img {
+    transform: scale(1.035);
+    filter: grayscale(1) contrast(1.7) brightness(0.98);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .photocopy img {
+      transition: none;
+    }
+    .group:is(:hover, :has(:focus-visible)) .photocopy img {
+      transform: none;
+    }
+  }
+
+  /* A stencil sticker, slightly turned: the category on a post's photo, "Textual" on a quote. */
+  .sticker {
+    display: inline-block;
+    background: var(--hot);
+    color: #fff;
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    line-height: 1;
+    padding: 0.25em 0.5em 0.3em;
+    transform: rotate(-4deg);
+  }
 }

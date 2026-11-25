@@ -1,3 +1,4 @@
+import { Banner } from '@/components/Banner'
 import { PostList } from '@/components/PostList'
 import { WithSideColumn } from '@/components/WithSideColumn'
 
@@ -10,8 +11,11 @@ export async function generateStaticParams() {
 export default async function HomePage({ params }: { params: Promise<{ page: string }> }) {
   const { page } = await params
   return (
-    <WithSideColumn>
-      <PostList heading="Últimas notas" basePath="" page={page} />
-    </WithSideColumn>
+    <>
+      <Banner />
+      <WithSideColumn>
+        <PostList heading="Últimas notas" basePath="" page={page} />
+      </WithSideColumn>
+    </>
   )
 }

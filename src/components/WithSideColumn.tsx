@@ -8,6 +8,47 @@ import WeatherWidget from '@/components/blocks/card-9'
 import { asImage, UploadedImage } from '@/components/UploadedImage'
 import { blocksOnSite } from '@/lib/blockStatus'
 import { dollarToShow, weatherToShow } from '@/lib/readings'
+import type { Block } from '@/payload-types'
+
+/**
+ * The side column's blocks showing now, and `draw`, which draws one as its list item. A page that draws a block
+ * twice (once for desktop, once for phones) passes another `idPrefix` to keep ids unique.
+ */
+export async function sideColumn() {
+  const payload = await getPayload({ config })
+  const now = new Date()
+  const blocks = await blocksOnSite(payload, 'side', now)
+  const readings = blocks.some((b) => b.type === 'widget')
+    ? await payload.findGlobal({ slug: 'readings' })
+    : undefined
+  const draw = (block: Block, idPrefix = 'bloque'): ReactNode => {
+    const id = `${idPrefix}-${block.id}`
+    if (block.type === 'widget') {
+      if (block.widget === 'weather') {
+        const weather = weatherToShow(readings?.weather, now)
+        return <WeatherWidget key={block.id} id={id} weather={weather} />
+      }
+      if (block.widget === 'dollar') {
+        const dollar = dollarToShow(readings?.dollar, now)
+        return <DollarWidget key={block.id} id={id} dollar={dollar} />
+      }
+      return null
+    }
+    const image = asImage(block.image)
+    if (!image) return null
+    return (
+      <BlockCard key={block.id} block={block} style={{ aspectRatio: `1 / ${block.slots ?? 1}` }}>
+        <UploadedImage
+          image={image}
+          size="side"
+          loading="lazy"
+          className="h-full w-full object-contain"
+        />
+      </BlockCard>
+    )
+  }
+  return { blocks, draw }
+}
 
 /**
  * A page's news with the side column beside it, or below it on phones. The column is one slot wide
@@ -15,12 +56,7 @@ import { dollarToShow, weatherToShow } from '@/lib/readings'
  * the full width.
  */
 export async function WithSideColumn({ children }: { children: ReactNode }) {
-  const payload = await getPayload({ config })
-  const now = new Date()
-  const blocks = await blocksOnSite(payload, 'side', now)
-  const readings = blocks.some((b) => b.type === 'widget')
-    ? await payload.findGlobal({ slug: 'readings' })
-    : undefined
+  const { blocks, draw } = await sideColumn()
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8 lg:flex-row lg:items-start">
       <div className="min-w-0 flex-1">{children}</div>
@@ -29,38 +65,7 @@ export async function WithSideColumn({ children }: { children: ReactNode }) {
           aria-label="Columna lateral"
           className="mx-auto w-(--side-column) max-w-full shrink-0"
         >
-          <ul className="flex flex-col gap-4">
-            {blocks.map((block) => {
-              const id = `bloque-${block.id}`
-              if (block.type === 'widget') {
-                if (block.widget === 'weather') {
-                  const weather = weatherToShow(readings?.weather, now)
-                  return <WeatherWidget key={block.id} id={id} weather={weather} />
-                }
-                if (block.widget === 'dollar') {
-                  const dollar = dollarToShow(readings?.dollar, now)
-                  return <DollarWidget key={block.id} id={id} dollar={dollar} />
-                }
-                return null
-              }
-              const image = asImage(block.image)
-              if (!image) return null
-              return (
-                <BlockCard
-                  key={block.id}
-                  block={block}
-                  style={{ aspectRatio: `1 / ${block.slots ?? 1}` }}
-                >
-                  <UploadedImage
-                    image={image}
-                    size="side"
-                    loading="lazy"
-                    className="h-full w-full object-contain"
-                  />
-                </BlockCard>
-              )
-            })}
-          </ul>
+          <ul className="flex flex-col gap-4">{blocks.map((block) => draw(block))}</ul>
         </aside>
       )}
     </div>

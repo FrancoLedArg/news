@@ -210,14 +210,14 @@ test.describe('Posts', () => {
       )
     })
 
-    await test.step('the cover image and its caption show under the summary, as a smaller version', async () => {
+    await test.step('the cover photo and its caption show on top, as the large size made at upload', async () => {
       const cover = reader.getByRole('img', { name: coverAlt })
       await expect(cover).toBeVisible()
       await expect(reader.locator('figcaption')).toHaveText(`Epígrafe e2e ${stamp}`)
-      await expectBefore(reader.getByText('Una bajda con error'), cover)
-      // The 4000×3000 upload is served as the 1200-wide WebP made at upload, not the original.
-      await expect(cover).toHaveAttribute('src', /-1200x900\.webp$/)
-      expect(await cover.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1200)
+      await expectBefore(cover, reader.getByRole('heading', { level: 1 }))
+      // The 4000×3000 upload is served as the 2000-wide WebP made at upload, not the original.
+      await expect(cover).toHaveAttribute('src', /-2000x1500\.webp$/)
+      expect(await cover.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(2000)
     })
 
     await test.step('an image inside the body text shows in its place, as a smaller version', async () => {

@@ -5,7 +5,7 @@ import { BlockCard } from '@/components/BlockCard'
 import { asImage, madeFile, UploadedImage } from '@/components/UploadedImage'
 import { blocksOnSite } from '@/lib/blockStatus'
 
-/** The banner under the menu, on every page. Not drawn when no block is showing; two stack in staff's order. */
+/** The banner: under the menu on every page but posts, which place it in the text. Not drawn when no block is showing; two stack in staff's order. */
 export async function Banner() {
   const blocks = await blocksOnSite(await getPayload({ config }), 'banner', new Date())
   if (blocks.length === 0) return null

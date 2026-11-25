@@ -1,5 +1,11 @@
+import { Banner } from '@/components/Banner'
 import { NotFoundMessage } from '@/components/NotFoundMessage'
 
 export default function CategoryNotFound() {
-  return <NotFoundMessage title="Categoría no encontrada" />
+  return (
+    <>
+      <Banner />
+      <NotFoundMessage title="Categoría no encontrada" />
+    </>
+  )
 }

@@ -7,7 +7,7 @@ type Props = Omit<ComponentProps<'img'>, 'src' | 'alt' | 'width' | 'height'> & {
   size: Size
 }
 
-type Size = 'card' | 'large' | 'side'
+type Size = 'card' | 'large' | 'side' | 'landscape' | 'full'
 
 /** The file of one size made at upload, or the original when the upload was smaller than that size. */
 export function madeFile(image: Image, size: Size) {
@@ -36,3 +36,8 @@ export function UploadedImage({ image, size, ...props }: Props) {
 /** A deleted image leaves an id or null behind. */
 export const asImage = (value: number | Image | null | undefined) =>
   typeof value === 'object' && value ? value : undefined
+
+/** Keeps the photo's focal point (set by staff in "Editar imagen") in view when CSS crops it with object-fit. */
+export const focalPoint = (image: Image) => ({
+  objectPosition: `${image.focalX ?? 50}% ${image.focalY ?? 50}%`,
+})
