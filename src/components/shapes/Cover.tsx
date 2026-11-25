@@ -3,9 +3,9 @@ import Link from 'next/link'
 import { useId } from 'react'
 
 import { Marked } from '@/components/Marked'
-import { asImage, UploadedImage } from '@/components/UploadedImage'
+import { asImage, focalPoint, UploadedImage } from '@/components/UploadedImage'
 
-import { authorName, byline, categoryName, focus, postHref, type ShapePost } from './parts'
+import { authorName, byline, categoryName, postHref, type ShapePost } from './parts'
 
 /**
  * The cover (la tapa): the newest post across the full width. The whole photo sits on its focus point, with the
@@ -26,7 +26,7 @@ export function Cover({ post, level = 1 }: { post: ShapePost; level?: 1 | 2 }) {
             image={image}
             size="full"
             fetchPriority="high"
-            style={{ objectPosition: focus(image) }}
+            style={focalPoint(image)}
             className="absolute inset-0 h-full w-full object-cover"
           />
         )}

@@ -36,3 +36,8 @@ export function UploadedImage({ image, size, ...props }: Props) {
 /** A deleted image leaves an id or null behind. */
 export const asImage = (value: number | Image | null | undefined) =>
   typeof value === 'object' && value ? value : undefined
+
+/** Keeps the photo's focal point (set by staff in "Editar imagen") in view when CSS crops it with object-fit. */
+export const focalPoint = (image: Image) => ({
+  objectPosition: `${image.focalX ?? 50}% ${image.focalY ?? 50}%`,
+})

@@ -205,7 +205,7 @@
     filter: grayscale(1) contrast(1.7) brightness(0.98);
   }
 
-  /* A stencil sticker, slightly turned: the cover's category. */
+  /* A stencil sticker, slightly turned: a post's category on its photo, "Textual" on a quote. */
   .sticker {
     display: inline-block;
     background: var(--hot);

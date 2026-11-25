@@ -1,9 +1,9 @@
 import { getPayload, Payload } from 'payload'
 import config from '@/payload.config'
-import type { Post } from '@/payload-types'
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { block, paragraph, richText } from '../helpers/richText'
 import { testImageFile } from '../helpers/testImage'
 
 let payload: Payload
@@ -22,34 +22,6 @@ const byMarker = { title: { like: marker } }
 
 const summary = 'Resumen de prueba'
 
-const text = (t: string) => ({
-  type: 'text',
-  text: t,
-  format: 0,
-  detail: 0,
-  mode: 'normal',
-  style: '',
-  version: 1,
-})
-const paragraph = (t: string) => ({
-  type: 'paragraph',
-  version: 1,
-  format: '',
-  indent: 0,
-  direction: null,
-  textFormat: 0,
-  children: [text(t)],
-})
-const block = (fields: Record<string, unknown>) => ({
-  type: 'block',
-  version: 2,
-  format: '',
-  fields: { id: crypto.randomUUID().slice(0, 24), blockName: '', ...fields },
-})
-const richText = (...children: Record<string, unknown>[]) =>
-  ({
-    root: { type: 'root', version: 1, format: '', indent: 0, direction: null, children },
-  }) as unknown as Post['body']
 const words = (n: number) => Array.from({ length: n }, (_, i) => `palabra${i}`).join(' ')
 
 // The first problem Payload names when it refuses a save, e.g. "Palabra resaltada: Debe aparecer…".

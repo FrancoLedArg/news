@@ -8,12 +8,13 @@ import { PreviewBar } from '@/components/PreviewBar'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
 import { menuCategories } from '@/lib/menuCategories'
+import { siteUrl } from '@/lib/siteUrl'
 
 import { fontVariables } from '../fonts'
 
 export const metadata = {
-  // Link previews need absolute image URLs. shortcut: falls back to localhost, set SITE_URL before launch.
-  metadataBase: new URL(process.env.SITE_URL || 'http://localhost:3000'),
+  // Link previews need absolute image URLs.
+  metadataBase: siteUrl,
   description: 'Noticias de Santiago del Estero.',
   title: siteName,
 }

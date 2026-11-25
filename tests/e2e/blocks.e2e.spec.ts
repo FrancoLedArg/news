@@ -269,7 +269,7 @@ test.describe('Ads and promos on the site', () => {
     expect(await shown()).toContain('Logo de Interruptor')
   })
 
-  test('a banner promo shows under the menu on Home, category and post pages, with no label, and a phone gets its phone image', async ({
+  test('a banner promo shows under the menu on Home, category, post and not-found pages, with no label, and a phone gets its phone image', async ({
     page,
     baseURL,
   }) => {
@@ -290,7 +290,7 @@ test.describe('Ads and promos on the site', () => {
 
     await page.setViewportSize({ width: 1280, height: 800 })
     const promo = page.getByRole('link', { name: /Seguinos en Instagram/ })
-    for (const path of pages) {
+    for (const path of [...pages, '/nota/no-existe']) {
       await page.goto(path)
       await expect(promo).toBeVisible()
       await expect(promo).not.toHaveAttribute('target')

@@ -2,8 +2,8 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 
-import { asImage, UploadedImage } from '@/components/UploadedImage'
-import type { Image, Post } from '@/payload-types'
+import { asImage, focalPoint, UploadedImage } from '@/components/UploadedImage'
+import type { Post } from '@/payload-types'
 
 /**
  * What a shape draws from a post. Fields may be missing, so the post form's preview can draw a draft; the public
@@ -108,9 +108,6 @@ export const Meta = ({ post, className = byline }: { post: ShapePost; className?
   <p className={`mt-auto pt-5 ${className}`}>{authorAndMinutes(post)}</p>
 )
 
-/** Where a photo's focus point is, as CSS object-position. */
-export const focus = (image: Image) => `${image.focalX ?? 50}% ${image.focalY ?? 50}%`
-
 /**
  * A post's cover photo as a black and white photocopy. Pass the box's size (aspect or height) in className. A fixed
  * crop (wide, portrait, landscape, square) was cut around the focus point at upload and must match the box's aspect;
@@ -137,7 +134,7 @@ export function Photo({
           size={size}
           {...(decorative && { alt: '' })}
           loading="lazy"
-          style={size === 'full' ? { objectPosition: focus(image) } : undefined}
+          style={size === 'full' ? focalPoint(image) : undefined}
           className="absolute inset-0 h-full w-full object-cover"
         />
       )}

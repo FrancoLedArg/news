@@ -14,6 +14,7 @@ export default defineConfig([
     },
   },
   globalIgnores([
+    '.claude/**', // agent worktrees hold other checkouts of this repo
     '.next/**',
     'out/**',
     'build/**',
