@@ -22,7 +22,7 @@ Success, in the client's order:
 2. Posts spread: readers share them.
 3. It becomes the local reference for Santiago's politics and culture.
 
-Ads pay the bills and need their place, but the client runs them because he has to. They come after the reading.
+Ads pay the bills and need their place, but the client runs them because they have to. They come after the reading.
 
 ## Positioning
 
@@ -45,7 +45,8 @@ A local magazine with depth and a voice, made by one writer, at magazine pace. F
 - Built in Next.js with Payload v3. The public site's pieces come from React Bits Pro (ADR 0014). Colours, fonts and the logo live in theme tokens in one place, so the owner can restyle later.
 - The admin is Payload's own look and stays that way.
 - No reader accounts, no cookies, no cookie banner (ADR 0010).
-- **Undecided:** the site's name and logo (#65). Use the placeholder "nombre". A "Portada" (cover story) switch on posts is added only if the chosen design needs one (#62). Dark mode is out of scope unless a design round brings it up.
+- **Name and logo (#65):** the site is **BOTICA**, the client's pick, after the client's YouTube channel "La Botica". The logo is "BOTICA" in uppercase Archivo Black, paper-coloured on a solid ink box (the round 3 logo box); on dark backgrounds the colours swap. The favicon is a "B" in the same box. Reference: option A on https://claude.ai/artifact/GHQZiA5JtW9bDuDE6eQB6y. Kept "for now"; it may change.
+- **Undecided:** the domain. `botica.com.ar` belongs to a pharmacy, and the client wants only the plain name, so the domain is solved later. A "Portada" (cover story) switch on posts is added only if the chosen design needs one (#62). Dark mode is out of scope unless a design round brings it up.
 
 ## Brand Commitments
 
@@ -54,7 +55,7 @@ A local magazine with depth and a voice, made by one writer, at magazine pace. F
 - The design must not feel conservative, even though readers are adults.
 - The posts' photos bring the colour; the design should not add much more.
 - The visual direction is chosen through prototype rounds: world D, "Rock and politics" (#63), option A (#64), polished in round 3 (#66, closed). Round 3 on the `design-prototypes` branch is the reference for the build; its fonts, colours, type roles and header pick are in #66's closing comment.
-- The client's name references come from 70s–80s everyday Argentina, like his YouTube channel "La Botica". No Santiago folklore clichés.
+- The client's name references come from 70s–80s everyday Argentina, like the client's YouTube channel "La Botica". No Santiago folklore clichés.
 
 ## Evidence on Hand
 
