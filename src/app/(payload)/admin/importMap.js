@@ -23,7 +23,7 @@ import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { BlockPlace as BlockPlace_2f666722453a3eaf0f0cee0ceade49a2 } from '../../../components/BlockPlace'
 import { BlockStatusCell as BlockStatusCell_a6272441529d183940bb74a72cace117 } from '../../../components/BlockStatusCell'
-import { AdsMapNavLink as AdsMapNavLink_eb53989fe0859612824ad4438a3caa15 } from '../../../components/AdsMap/AdsMapNavLink'
+import { AdminNav as AdminNav_231477f0faa4368be46fd47ffb9da4d9 } from '../../../components/admin/AdminNav'
 import { AdsMapView as AdsMapView_42df3670b4efd4639c19acfbc51f7109 } from '../../../components/AdsMap/AdsMapView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
@@ -54,7 +54,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/components/BlockPlace#BlockPlace": BlockPlace_2f666722453a3eaf0f0cee0ceade49a2,
   "/components/BlockStatusCell#BlockStatusCell": BlockStatusCell_a6272441529d183940bb74a72cace117,
-  "/components/AdsMap/AdsMapNavLink#AdsMapNavLink": AdsMapNavLink_eb53989fe0859612824ad4438a3caa15,
+  "/components/admin/AdminNav#AdminNav": AdminNav_231477f0faa4368be46fd47ffb9da4d9,
   "/components/AdsMap/AdsMapView#AdsMapView": AdsMapView_42df3670b4efd4639c19acfbc51f7109,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }
