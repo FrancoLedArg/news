@@ -184,7 +184,7 @@
 .kpis {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 22px 56px;
 }
 
