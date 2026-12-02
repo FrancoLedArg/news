@@ -53,3 +53,4 @@ docker compose -f docker-compose.prod.yml down -v           # stop and delete th
 - The site is at http://localhost:8080 (Caddy). Only Caddy is open on the laptop. The app and PostgreSQL are reachable only inside Docker's network.
 - To rebuild after a code change, run the first command again. The app applies new migrations when it starts.
 - The cron container calls the refresh address at :00 and :30. Each call shows "Refreshed the readings and the site" in the app's log.
+- At 4:00 (Argentina time) it calls the image clean-up, which deletes every image uploaded more than 24 hours ago that no post, saved version or ad points to. To run it once: `docker compose -f docker-compose.prod.yml exec cron clean-images`.

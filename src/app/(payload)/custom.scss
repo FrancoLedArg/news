@@ -377,6 +377,13 @@
   display: none;
 }
 
+// Photos only come from the computer (#109): no "Elegir existente" (and its "o") on any upload field. Payload has no
+// setting for it, so a browser test fails if it comes back.
+.upload__listToggler,
+.upload__dropzoneContent__orText {
+  display: none;
+}
+
 // Categories (#110): the "0 / 160" count beside a field's help text, and one cut line per description in the list.
 .char-count {
   display: flex;
