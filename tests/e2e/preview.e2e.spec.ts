@@ -170,13 +170,17 @@ test.describe('Draft preview', () => {
       await expect(preview.getByText('Bajada cambiada')).toBeVisible()
     })
 
-    await test.step('Home and the category page list only published posts', async () => {
+    await test.step('Home and the category page list only published posts, and count no visit', async () => {
+      const counted: string[] = []
+      preview.on('request', (r) => r.url().endsWith('/count') && counted.push(preview.url()))
       for (const path of ['/', `/categoria/${categorySlug}`]) {
         await preview.goto(path)
         await expect(preview.getByRole('status')).toContainText(bar)
         await expect(preview.getByRole('heading', { name: publishedTitle })).toBeVisible()
         await expect(preview.getByRole('heading', { name: hiddenTitle })).toBeHidden()
+        await preview.waitForLoadState('networkidle')
       }
+      expect(counted).toEqual([])
     })
 
     await test.step('"Salir" goes to Home with the published post; its page shows the published version', async () => {
