@@ -1,4 +1,5 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
+import { resendAdapter } from '@payloadcms/email-resend'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import path from 'path'
 import { buildConfig } from 'payload'
@@ -11,8 +12,10 @@ import { Images } from './collections/Images'
 import { Posts } from './collections/Posts'
 import { Staff } from './collections/Staff'
 import { Readings } from './globals/Readings'
-import { adsMapPath } from './lib/adsMap'
+import { adsMapPath, endedAdsPath } from './lib/adsMap'
+import { staffLogin } from './lib/staffLogin'
 import { readerTables } from './lib/readerCounts'
+import { statsPath } from './lib/stats'
 import { migrations } from './migrations'
 
 const filename = fileURLToPath(import.meta.url)
@@ -24,7 +27,14 @@ export default buildConfig({
     components: {
       Nav: '/components/admin/AdminNav#AdminNav',
       views: {
-        adsMap: { Component: '/components/AdsMap/AdsMapView#AdsMapView', path: adsMapPath },
+        dashboard: { Component: '/components/admin/StartScreen#StartScreen' },
+        adsMap: {
+          Component: '/components/AdsMap/AdsMapView#AdsMapView',
+          path: adsMapPath,
+          exact: true,
+        },
+        endedAds: { Component: '/components/AdsMap/AdsMapView#EndedAdsView', path: endedAdsPath },
+        stats: { Component: '/components/admin/Stats/StatsView#StatsView', path: statsPath },
       },
     },
     importMap: {
@@ -66,8 +76,22 @@ export default buildConfig({
     // Development pushes schema changes itself; production applies the committed migrations (ADR 0004).
     prodMigrations: migrations,
   }),
+  // Without an email service (local development) Payload logs instead, and the login prints its link and code.
+  email: process.env.RESEND_API_KEY
+    ? resendAdapter({
+        apiKey: process.env.RESEND_API_KEY,
+        defaultFromAddress: process.env.EMAIL_FROM_ADDRESS || '',
+        defaultFromName: 'BOTICA',
+      })
+    : undefined,
+  // An empty database has no staff, and the email login has no sign-up: this lets the first person in.
+  onInit: async (payload) => {
+    const email = process.env.FIRST_STAFF_EMAIL
+    if (email && (await payload.count({ collection: 'staff' })).totalDocs === 0)
+      await payload.create({ collection: 'staff', data: { name: email.split('@')[0]!, email } })
+  },
   sharp,
-  plugins: [],
+  plugins: [staffLogin],
 }).then((config) => {
   // The editor's words (#107). Lexical merges its own words over i18n.translations, so these go in once it is built.
   for (const language of ['en', 'es'] as const) {

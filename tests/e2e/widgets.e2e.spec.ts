@@ -46,32 +46,36 @@ test.describe('Weather and dollar widgets', () => {
     page,
   }) => {
     await login({ page, user: testStaff })
+    const side = page.getByRole('region', { name: 'Columna lateral', exact: true })
+    const banner = page.getByRole('region', { name: 'Banner', exact: true })
     for (const name of ['Clima', 'Dólar']) {
       await page.goto(mapURL)
+      await side.getByRole('button', { name: '+ Agregar' }).click()
       await page
-        .getByRole('region', { name: 'Columna lateral', exact: true })
-        .getByRole('link', { name: /Agregar un bloque/ })
+        .getByRole('dialog')
+        .getByRole('button', { name: /^Widget/ })
         .click()
+      const panel = page
+        .getByRole('dialog')
+        .filter({ has: page.locator('.collection-edit--blocks') })
       // Payload's select has no accessible name.
-      await page.locator('#field-type').click()
-      await page.getByRole('option', { name: 'Widget', exact: true }).click()
-      await page.locator('#field-widget').click()
+      await panel.locator('#field-widget').click()
       await page.getByRole('option', { name, exact: true }).click()
-      await expect(page.getByRole('button', { name: 'Choose from existing' })).toHaveCount(0)
+      await expect(panel.getByRole('button', { name: 'Choose from existing' })).toHaveCount(0)
       const created = page.waitForResponse(
         (r) => r.url().includes('/api/blocks') && r.request().method() === 'POST' && r.ok(),
       )
-      await page.getByRole('button', { name: 'Save' }).click()
+      await panel.getByRole('button', { name: 'Save', exact: true }).click()
       await created
     }
 
     await page.goto(mapURL)
-    const side = page.getByRole('region', { name: 'Columna lateral', exact: true })
-    const banner = page.getByRole('region', { name: 'Banner', exact: true })
     for (const name of ['Clima', 'Dólar']) {
       const block = side.getByRole('button', { name: `Mover ${name}`, exact: true })
-      await expect(block).toContainText(name)
-
+      const card = page
+        .getByRole('listitem')
+        .filter({ has: page.getByRole('button', { name: `Mover ${name}`, exact: true }) })
+      await expect(card).toContainText('Widget')
       const a = (await block.boundingBox())!
       const b = (await banner.getByRole('list').boundingBox())!
       await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
@@ -81,7 +85,6 @@ test.describe('Weather and dollar widgets', () => {
       await expect(banner.getByRole('button', { name: `Mover ${name}` })).toHaveCount(0)
       await expect(block).toBeVisible()
     }
-    await expect(page.getByRole('button', { name: 'Guardar cambios' })).toBeDisabled()
   })
 
   test('before any refresh, both widgets say they are not available and keep their square slot', async ({

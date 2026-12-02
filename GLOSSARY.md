@@ -89,8 +89,12 @@ The days a block appears, from a start day to an end day. For an ad, the days it
 _Avoid_: Period, schedule, campaign dates, duration
 
 **Ads map** (_mapa de publicidad_):
-The admin page that draws the site's locations with their blocks. The only place where staff create blocks in a location, move them and delete them.
+The admin page ("Publicidad") that draws the site's locations with their blocks, each as a text card with its state. The only place where staff create blocks in a location and change their order. A block never changes location. Eliminar sends a block to the Papelera.
 _Avoid_: Layout editor, slot drawing, placement screen, builder
+
+**Ad state** (_estado_):
+What the ads map says about a block today (#111): En el sitio, Vence pronto (from 7 days before its last day; "Termina hoy" on it), Empieza pronto, Inactiva (switched off, whatever its dates), or Terminada (switched on and past its last day, kept as a record under "Terminadas"). The menu, the start screen and the map use this one rule; widgets never count.
+_Avoid_: Status, expired, vencida
 
 ## Statistics
 

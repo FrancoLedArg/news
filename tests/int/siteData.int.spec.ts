@@ -8,7 +8,6 @@ let asStaff: { overrideAccess: false; user: never }
 const staff = {
   name: 'Datos int',
   email: 'int-site-data@example.com',
-  password: 'int-test-password',
 }
 const byEmail = { email: { equals: staff.email } }
 

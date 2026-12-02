@@ -1,9 +1,9 @@
 import { createLocalReq, getPayload, Payload } from 'payload'
 import config from '@/payload.config'
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
-import { readAdsMap, saveAdsMap } from '@/lib/adsMap'
+import { moveBlock, readAdsMap } from '@/lib/adsMap'
 import { blocksOnSite } from '@/lib/blockStatus'
 import type { Block } from '@/payload-types'
 
@@ -14,7 +14,7 @@ let payload: Payload
 let imageId: number
 const marker = 'Mapa int'
 
-const createAd = (advertiser: string, location: Block['location'] = 'side') =>
+const createAd = (advertiser: string, extra: Partial<Block> = {}) =>
   payload.create({
     collection: 'blocks',
     data: {
@@ -23,24 +23,23 @@ const createAd = (advertiser: string, location: Block['location'] = 'side') =>
       image: imageId,
       startDate: day(0),
       endDate: day(7),
-      location,
+      location: 'side',
+      ...extra,
     },
   })
 
-const cleanup = async () => {
-  await payload.delete({ collection: 'blocks', where: { title: { like: marker } } })
-  await payload.delete({ collection: 'images', where: { alt: { equals: marker } } })
-}
+const cleanup = () =>
+  payload.delete({ collection: 'blocks', where: { title: { like: marker } }, trash: true })
 
 const ours = (blocks: Block[]) =>
   blocks.filter((b) => b.title?.startsWith(marker)).map((b) => b.title!.replace(`${marker} `, ''))
-const ids = (blocks: Block[]) => blocks.map((b) => b.id)
-const save = async (input: unknown) => saveAdsMap(await createLocalReq({}, payload), input)
+const move = async (input: unknown) => moveBlock(await createLocalReq({}, payload), input)
 
 describe('The ads map', () => {
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
     await cleanup()
+    await payload.delete({ collection: 'images', where: { alt: { equals: marker } } })
     imageId = (
       await payload.create({
         collection: 'images',
@@ -49,59 +48,50 @@ describe('The ads map', () => {
       })
     ).id
   })
+  beforeEach(cleanup)
 
-  afterAll(cleanup)
+  afterAll(async () => {
+    await cleanup()
+    await payload.delete({ collection: 'images', where: { alt: { equals: marker } } })
+  })
 
-  it('shows each location in the order the site shows it', async () => {
+  it("shows each location in the site's order, and ended blocks apart, newest end first", async () => {
     await createAd('Uno')
-    await createAd('Dos')
-    await createAd('Arriba', 'banner')
-    const map = await readAdsMap(payload)
-    expect(ours(map.side)).toEqual(ours(await blocksOnSite(payload, 'side', new Date())))
+    await createAd('Apagada', { active: false })
+    await createAd('Arriba', { location: 'banner' })
+    await createAd('Vieja', { startDate: day(-30), endDate: day(-10) })
+    await createAd('Reciente', { location: 'banner', startDate: day(-30), endDate: day(-1) })
+    const map = await readAdsMap(payload, new Date())
+    expect(ours(map.side)).toEqual(['Uno', 'Apagada'])
     expect(ours(map.banner)).toEqual(['Arriba'])
+    expect(ours(map.ended)).toEqual(['Reciente', 'Vieja'])
+    expect(ours(await blocksOnSite(payload, 'side', new Date()))).toEqual(['Uno'])
   })
 
-  it('saves moves and deletes all at once, and a deleted block leaves its image in the library', async () => {
-    const map = await readAdsMap(payload)
-    const [uno, dos] = map.side.filter((b) => ours([b]).length)
-    const others = (blocks: Block[]) => ids(blocks).filter((id) => ![uno.id, dos.id].includes(id))
+  it('a drop saves the block between its new neighbours, on the map and the site', async () => {
+    const uno = await createAd('Uno')
+    const dos = await createAd('Dos')
+    const tres = await createAd('Tres')
 
-    await save({
-      version: map.version,
-      // Dos goes up to the banner, before Arriba; Uno is deleted.
-      banner: [dos.id, ...ids(map.banner)],
-      side: others(map.side),
-      deleted: [uno.id],
-    })
-
-    const after = await readAdsMap(payload)
-    expect(ours(after.banner)).toEqual(['Dos', 'Arriba'])
-    expect(ours(after.side)).toEqual([])
-    expect(await payload.findByID({ collection: 'images', id: imageId })).toBeTruthy()
+    await move({ id: tres.id, after: null, before: uno.id })
+    expect(ours((await readAdsMap(payload, new Date())).side)).toEqual(['Tres', 'Uno', 'Dos'])
+    await move({ id: tres.id, after: dos.id, before: null })
+    await move({ id: uno.id, after: dos.id, before: tres.id })
+    expect(ours(await blocksOnSite(payload, 'side', new Date()))).toEqual(['Dos', 'Uno', 'Tres'])
   })
 
-  it('refuses a save when someone changed the map after it was opened, and changes nothing', async () => {
-    await createAd('Tres')
-    const map = await readAdsMap(payload)
-    await createAd('Otra persona')
+  it('refuses a drop next to blocks of the other place, or that are no longer next to each other', async () => {
+    const uno = await createAd('Uno')
+    const dos = await createAd('Dos')
+    const arriba = await createAd('Arriba', { location: 'banner' })
+    const changed = 'Otra persona cambió el mapa. Recargá para ver los cambios.'
 
-    await expect(
-      save({ version: map.version, banner: ids(map.banner), side: [], deleted: ids(map.side) }),
-    ).rejects.toThrow('Otra persona cambió el mapa. Recargá para ver los cambios.')
-    expect(ours((await readAdsMap(payload)).side)).toEqual(['Tres', 'Otra persona'])
-  })
-
-  it('refuses a save that does not place or delete every block exactly once', async () => {
-    const map = await readAdsMap(payload)
-    const all = [...ids(map.banner), ...ids(map.side)]
-    await expect(
-      save({ version: map.version, banner: all, side: [all[0]], deleted: [] }),
-    ).rejects.toThrow()
-    await expect(
-      save({ version: map.version, banner: all.slice(1), side: [], deleted: [] }),
-    ).rejects.toThrow()
-    await expect(save({ version: map.version, banner: 'todo' })).rejects.toThrow()
-    expect(await readAdsMap(payload)).toEqual(map)
+    await expect(move({ id: uno.id, after: arriba.id, before: null })).rejects.toThrow(changed)
+    await expect(move({ id: arriba.id, after: null, before: uno.id })).rejects.toThrow(changed)
+    await expect(move({ id: uno.id, after: dos.id, before: dos.id })).rejects.toThrow(changed)
+    await expect(move({ id: 'uno', after: null, before: null })).rejects.toThrow()
+    expect(ours((await readAdsMap(payload, new Date())).side)).toEqual(['Uno', 'Dos'])
+    expect(ours((await readAdsMap(payload, new Date())).banner)).toEqual(['Arriba'])
   })
 
   it('keeps a block where the map put it when staff save its form', async () => {
@@ -119,24 +109,22 @@ describe('The ads map', () => {
     expect(saved._order).toBe(block._order)
   })
 
-  it('refuses a save that puts a widget in the banner, and changes nothing', async () => {
-    const widget = await payload.create({
+  it('a block sent to the Papelera leaves the site and the map, and comes back when restored', async () => {
+    const block = await createAd('Papelera')
+    await payload.update({
       collection: 'blocks',
-      data: { type: 'widget', widget: 'dollar', location: 'side' },
+      id: block.id,
+      data: { deletedAt: new Date().toISOString() },
     })
-    try {
-      const map = await readAdsMap(payload)
-      await expect(
-        save({
-          version: map.version,
-          banner: [...ids(map.banner), widget.id],
-          side: ids(map.side).filter((id) => id !== widget.id),
-          deleted: [],
-        }),
-      ).rejects.toThrow('Ubicación')
-      expect(await readAdsMap(payload)).toEqual(map)
-    } finally {
-      await payload.delete({ collection: 'blocks', id: widget.id })
-    }
+    expect(ours(await blocksOnSite(payload, 'side', new Date()))).toEqual([])
+    expect(ours((await readAdsMap(payload, new Date())).side)).toEqual([])
+
+    await payload.update({
+      collection: 'blocks',
+      id: block.id,
+      data: { deletedAt: null },
+      trash: true,
+    })
+    expect(ours(await blocksOnSite(payload, 'side', new Date()))).toEqual(['Papelera'])
   })
 })

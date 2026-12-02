@@ -27,5 +27,7 @@ export default defineConfig({
     reuseExistingServer: !process.env.PORT,
     url: baseURL,
     timeout: 180_000,
+    // The login only accepts calls from the site's own address (Better Auth's origin check).
+    env: { SITE_URL: baseURL },
   },
 })

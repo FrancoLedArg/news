@@ -1,5 +1,12 @@
 import { AccessCell as AccessCell_2c5268f7187976a849e7970b659d30cc } from '../../../components/admin/AccessCell'
 import { StaffDelete as StaffDelete_3d885c46ebc76fe788f5b87d29b496e9 } from '../../../components/admin/StaffDelete'
+import { GenerateUuidButton as GenerateUuidButton_ce3a59fe00f4e2209a6e5804babc005e } from 'payload-auth/shared/payload/fields'
+import { FieldCopyButton as FieldCopyButton_ce3a59fe00f4e2209a6e5804babc005e } from 'payload-auth/shared/payload/fields'
+import { CharCount as CharCount_d49c3a81744959ad98a8995493f6b975 } from '../../../components/admin/CharCount'
+import { CategoryPostsCell as CategoryPostsCell_efa89ac68d5a1150dd438454b33572e6 } from '../../../components/admin/CategoryPosts'
+import { CategoryPostsField as CategoryPostsField_efa89ac68d5a1150dd438454b33572e6 } from '../../../components/admin/CategoryPosts'
+import { CategoryListHint as CategoryListHint_1c29970503c35c1e6ab5544f6a2f25a1 } from '../../../components/admin/CategoryListHint'
+import { DeleteCategory as DeleteCategory_bb85d86da5024773381f7768eb7ee5a7 } from '../../../components/admin/DeleteCategory'
 import { PostTitleCell as PostTitleCell_2691d2646389cc56f2d0a43495a3737f } from '../../../components/admin/PostTitleCell'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -21,16 +28,32 @@ import { PublishedCell as PublishedCell_d807625bff7d996117eb556e56e3ca3a } from 
 import { PostStatusCell as PostStatusCell_d807625bff7d996117eb556e56e3ca3a } from '../../../components/admin/PostListCells'
 import { ViewOnSiteCell as ViewOnSiteCell_d33219dd9cbf9876b497ba60f8425e4d } from '../../../components/admin/ViewOnSiteCell'
 import { PostFilters as PostFilters_98efe4ae37eca76d81fe66b4d63faedf } from '../../../components/admin/PostFilters'
+import { BlockState as BlockState_043b607649a407f93fe496036acef670 } from '../../../components/admin/BlockForm'
 import { BlockPlace as BlockPlace_2f666722453a3eaf0f0cee0ceade49a2 } from '../../../components/BlockPlace'
+import { BlockDuration as BlockDuration_043b607649a407f93fe496036acef670 } from '../../../components/admin/BlockForm'
+import { BlockRemove as BlockRemove_043b607649a407f93fe496036acef670 } from '../../../components/admin/BlockForm'
 import { BlockStatusCell as BlockStatusCell_a6272441529d183940bb74a72cace117 } from '../../../components/BlockStatusCell'
 import { AdminNav as AdminNav_231477f0faa4368be46fd47ffb9da4d9 } from '../../../components/admin/AdminNav'
+import { LogoutButton as LogoutButton_5a568d0e24198ca3140489e0d330f424 } from 'payload-auth/better-auth/plugin/client'
+import { RSCRedirect as RSCRedirect_5afe2312a68aef77a0242fe42f239ed0 } from 'payload-auth/better-auth/plugin/rsc'
+import { StartScreen as StartScreen_c4a7200dfa19a938f1f73373f351a050 } from '../../../components/admin/StartScreen'
 import { AdsMapView as AdsMapView_42df3670b4efd4639c19acfbc51f7109 } from '../../../components/AdsMap/AdsMapView'
+import { EndedAdsView as EndedAdsView_42df3670b4efd4639c19acfbc51f7109 } from '../../../components/AdsMap/AdsMapView'
+import { StatsView as StatsView_5f277e11bfe07548d0f37e1a2e190336 } from '../../../components/admin/Stats/StatsView'
+import { Login as Login_f139e895ce774742df0292b7a061bdce } from '../../../components/admin/Login'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
 export const importMap = {
   "/components/admin/AccessCell#AccessCell": AccessCell_2c5268f7187976a849e7970b659d30cc,
   "/components/admin/StaffDelete#StaffDelete": StaffDelete_3d885c46ebc76fe788f5b87d29b496e9,
+  "payload-auth/shared/payload/fields#GenerateUuidButton": GenerateUuidButton_ce3a59fe00f4e2209a6e5804babc005e,
+  "payload-auth/shared/payload/fields#FieldCopyButton": FieldCopyButton_ce3a59fe00f4e2209a6e5804babc005e,
+  "/components/admin/CharCount#CharCount": CharCount_d49c3a81744959ad98a8995493f6b975,
+  "/components/admin/CategoryPosts#CategoryPostsCell": CategoryPostsCell_efa89ac68d5a1150dd438454b33572e6,
+  "/components/admin/CategoryPosts#CategoryPostsField": CategoryPostsField_efa89ac68d5a1150dd438454b33572e6,
+  "/components/admin/CategoryListHint#CategoryListHint": CategoryListHint_1c29970503c35c1e6ab5544f6a2f25a1,
+  "/components/admin/DeleteCategory#DeleteCategory": DeleteCategory_bb85d86da5024773381f7768eb7ee5a7,
   "/components/admin/PostTitleCell#PostTitleCell": PostTitleCell_2691d2646389cc56f2d0a43495a3737f,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,
@@ -52,9 +75,18 @@ export const importMap = {
   "/components/admin/PostListCells#PostStatusCell": PostStatusCell_d807625bff7d996117eb556e56e3ca3a,
   "/components/admin/ViewOnSiteCell#ViewOnSiteCell": ViewOnSiteCell_d33219dd9cbf9876b497ba60f8425e4d,
   "/components/admin/PostFilters#PostFilters": PostFilters_98efe4ae37eca76d81fe66b4d63faedf,
+  "/components/admin/BlockForm#BlockState": BlockState_043b607649a407f93fe496036acef670,
   "/components/BlockPlace#BlockPlace": BlockPlace_2f666722453a3eaf0f0cee0ceade49a2,
+  "/components/admin/BlockForm#BlockDuration": BlockDuration_043b607649a407f93fe496036acef670,
+  "/components/admin/BlockForm#BlockRemove": BlockRemove_043b607649a407f93fe496036acef670,
   "/components/BlockStatusCell#BlockStatusCell": BlockStatusCell_a6272441529d183940bb74a72cace117,
   "/components/admin/AdminNav#AdminNav": AdminNav_231477f0faa4368be46fd47ffb9da4d9,
+  "payload-auth/better-auth/plugin/client#LogoutButton": LogoutButton_5a568d0e24198ca3140489e0d330f424,
+  "payload-auth/better-auth/plugin/rsc#RSCRedirect": RSCRedirect_5afe2312a68aef77a0242fe42f239ed0,
+  "/components/admin/StartScreen#StartScreen": StartScreen_c4a7200dfa19a938f1f73373f351a050,
   "/components/AdsMap/AdsMapView#AdsMapView": AdsMapView_42df3670b4efd4639c19acfbc51f7109,
+  "/components/AdsMap/AdsMapView#EndedAdsView": EndedAdsView_42df3670b4efd4639c19acfbc51f7109,
+  "/components/admin/Stats/StatsView#StatsView": StatsView_5f277e11bfe07548d0f37e1a2e190336,
+  "/components/admin/Login#Login": Login_f139e895ce774742df0292b7a061bdce,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

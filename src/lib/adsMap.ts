@@ -1,82 +1,95 @@
-import {
-  APIError,
-  commitTransaction,
-  initTransaction,
-  killTransaction,
-  type Payload,
-  type PayloadRequest,
-} from 'payload'
-import { generateNKeysBetween } from 'payload/shared'
+import { APIError, type Payload, type PayloadRequest } from 'payload'
+import { generateKeyBetween } from 'payload/shared'
 
+import { adState } from '@/lib/blockStatus'
 import type { Block } from '@/payload-types'
 
-/** The ads map's address inside the admin. */
+/** The ads map's address inside the admin, and its page of ended ads. */
 export const adsMapPath = '/mapa-publicidad'
+export const endedAdsPath = `${adsMapPath}/terminadas`
 
 export const changedByOthers = 'Otra persona cambió el mapa. Recargá para ver los cambios.'
-const invalidChanges = 'Cambios del mapa no válidos.'
 
-// Any create, edit or delete changes this, so a save can tell the map it was opened on is out of date.
+// Any create, edit or delete changes this; the map starts again from the server's copy when it does.
 const versionOf = (blocks: Pick<Block, 'id' | 'updatedAt'>[]) =>
   blocks
     .map((b) => `${b.id}:${b.updatedAt}`)
     .sort()
     .join(',')
 
-const allBlocks = (payload: Payload, depth: number, req?: PayloadRequest) =>
-  payload
-    .find({ collection: 'blocks', sort: '_order', pagination: false, depth, req })
-    .then((r) => r.docs)
-
-/** Every block in each location, in the site's order, and the version the map was opened on. */
-export async function readAdsMap(payload: Payload) {
-  const blocks = await allBlocks(payload, 1)
+/**
+ * The blocks on the map, in each place in the site's order, and the ended ones (#111), newest end first. Blocks in
+ * the Papelera are left out.
+ */
+export async function readAdsMap(payload: Payload, now: Date) {
+  const { docs } = await payload.find({
+    collection: 'blocks',
+    sort: '_order',
+    pagination: false,
+    depth: 0,
+  })
+  const ended = (b: Block) => adState(b, now).group === 'ended'
+  const live = docs.filter((b) => !ended(b))
   return {
-    version: versionOf(blocks),
-    banner: blocks.filter((b) => b.location === 'banner'),
-    side: blocks.filter((b) => b.location === 'side'),
+    version: versionOf(docs),
+    banner: live.filter((b) => b.location === 'banner'),
+    side: live.filter((b) => b.location === 'side'),
+    ended: docs.filter(ended).sort((a, b) => (a.endDate! < b.endDate! ? 1 : -1)),
   }
 }
 
-const isIdList = (value: unknown): value is number[] =>
-  Array.isArray(value) && value.every(Number.isInteger)
+const isId = (value: unknown): value is number => Number.isInteger(value)
+const isIdOrNull = (value: unknown): value is number | null => value === null || isId(value)
 
 /**
- * Applies the map's moves and deletes all at once, or none. `banner` and `side` list the remaining blocks in their
- * new order; together with `deleted` they name every block exactly once. Refused when the map is out of date.
+ * Saves one drop on the map: the block goes between the blocks now `after` and `before` it in its place (null at
+ * either end). Refused when those are no longer in that place, in that order, since someone else changed the map.
  */
-export async function saveAdsMap(req: PayloadRequest, input: unknown) {
-  const { version, banner, side, deleted } = (input ?? {}) as Record<string, unknown>
-  if (typeof version !== 'string' || !isIdList(banner) || !isIdList(side) || !isIdList(deleted)) {
-    throw new APIError(invalidChanges, 400)
+export async function moveBlock(req: PayloadRequest, input: unknown) {
+  const { id, after, before } = (input ?? {}) as Record<string, unknown>
+  if (!isId(id) || !isIdOrNull(after) || !isIdOrNull(before)) {
+    throw new APIError('Cambio del mapa no válido.', 400)
   }
-  const { payload } = req
-  const ownsTransaction = await initTransaction(req)
-  try {
-    // shortcut: two saves in the same instant can both pass this check; lock the rows if staff ever hit it.
-    const current = await allBlocks(payload, 0, req)
-    if (versionOf(current) !== version) throw new APIError(changedByOthers, 409)
-    const named = [...banner, ...side, ...deleted]
-    if (named.length !== current.length || new Set(named).size !== named.length) {
-      throw new APIError(invalidChanges, 400)
-    }
-    const byId = new Map(current.map((b) => [b.id, b]))
-    if (!named.every((id) => byId.has(id))) throw new APIError(invalidChanges, 400)
-
-    for (const id of deleted) await payload.delete({ collection: 'blocks', id, req })
-    const placed = [
-      ...banner.map((id) => ({ id, location: 'banner' as const })),
-      ...side.map((id) => ({ id, location: 'side' as const })),
-    ]
-    const keys = generateNKeysBetween(null, null, placed.length)
-    for (const [i, { id, location }] of placed.entries()) {
-      const block = byId.get(id)!
-      if (block.location === location && block._order === keys[i]) continue
-      await payload.update({ collection: 'blocks', id, data: { location, _order: keys[i] }, req })
-    }
-    if (ownsTransaction) await commitTransaction(req)
-  } catch (error) {
-    if (ownsTransaction) await killTransaction(req)
-    throw error
+  const find = (key: number | null) =>
+    key === null
+      ? null
+      : req.payload
+          .findByID({ collection: 'blocks', id: key, depth: 0, req, disableErrors: true })
+          .then((b) => b ?? undefined)
+  const [block, prev, next] = await Promise.all([find(id), find(after), find(before)])
+  const samePlace = (b: Block | null | undefined) =>
+    b === null || (b !== undefined && b.id !== id && b.location === block?.location)
+  if (
+    !block ||
+    !samePlace(prev) ||
+    !samePlace(next) ||
+    (prev && next && prev._order! >= next._order!)
+  ) {
+    throw new APIError(changedByOthers, 409)
   }
+  // Keys are shared by every block, ended and trashed ones included, so take the stored key right next to the
+  // neighbour: the new key then never equals another block's.
+  const nearest = async (key: string, side: 'after' | 'before') => {
+    const { docs } = await req.payload.find({
+      collection: 'blocks',
+      where: { _order: side === 'after' ? { greater_than: key } : { less_than: key } },
+      sort: side === 'after' ? '_order' : '-_order',
+      limit: 1,
+      trash: true,
+      depth: 0,
+      req,
+    })
+    return docs[0]?._order ?? null
+  }
+  const [low, high] = prev
+    ? [prev._order!, await nearest(prev._order!, 'after')]
+    : next
+      ? [await nearest(next._order!, 'before'), next._order!]
+      : [null, null]
+  await req.payload.update({
+    collection: 'blocks',
+    id,
+    data: { _order: generateKeyBetween(low, high) },
+    req,
+  })
 }

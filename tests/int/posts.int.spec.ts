@@ -15,7 +15,6 @@ let imageId: number
 const staff = {
   name: 'Autora int',
   email: 'int-posts-staff@example.com',
-  password: 'int-test-password',
 }
 const marker = 'Nota int'
 const byMarker = { title: { like: marker } }

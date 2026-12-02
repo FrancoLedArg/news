@@ -15,6 +15,7 @@ const sinNotas = `Sin notas ${marker}`
 let imageId: number
 let postSlug: string
 let deportesSlug: string
+let politicaSlug: string
 
 async function publishPost(title: string, categoryId: number) {
   const payload = await getPayload({ config })
@@ -50,6 +51,7 @@ test.describe('Category menu', () => {
     const p = await payload.create({ collection: 'categories', data: { name: politica } })
     await payload.create({ collection: 'categories', data: { name: nueva } })
     deportesSlug = d.slug!
+    politicaSlug = p.slug!
     postSlug = (await publishPost('Gol', d.id)).slug!
     await publishPost('Elecciones', p.id)
   })
@@ -73,7 +75,8 @@ test.describe('Category menu', () => {
     ]) {
       await page.goto(path)
       await expect(menu(page).getByRole('link', { name: 'Noticias' })).toBeVisible()
-      expect(await ourLinks(page)).toEqual([deportes, politica])
+      // Nueva has no posts yet and still shows (#94).
+      expect(await ourLinks(page)).toEqual([deportes, politica, nueva])
     }
     await expect(page.getByRole('heading', { name: 'Nota no encontrada' })).toBeVisible()
 
@@ -82,20 +85,6 @@ test.describe('Category menu', () => {
     await menu(page).getByRole('link', { name: 'Noticias' }).click()
     await expect(page).toHaveURL('/')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Últimas notas')
-  })
-
-  test('a category shows up in the menu once it has a published post', async ({ page }) => {
-    await page.goto('/')
-    await expect(menu(page).getByRole('link', { name: nueva })).toHaveCount(0)
-
-    const payload = await getPayload({ config })
-    const { docs } = await payload.find({
-      collection: 'categories',
-      where: { name: { equals: nueva } },
-    })
-    await publishPost('Primera', docs[0].id)
-    await page.reload()
-    await expect(menu(page).getByRole('link', { name: nueva })).toBeVisible()
   })
 
   test('on a phone every category in the menu is reachable without sideways scrolling', async ({
@@ -130,27 +119,50 @@ test.describe('Category menu', () => {
     expect(await ourLinks(reader)).toEqual([politica, deportes, nueva])
   })
 
-  test('staff cannot delete a category posts use, but can delete an empty one', async ({
+  test('staff delete an empty category with a plain confirm, and one with posts by moving them first', async ({
     page,
   }) => {
     const payload = await getPayload({ config })
     await payload.create({ collection: 'categories', data: { name: sinNotas } })
     await login({ page, user: testStaff })
+    const list = '/admin/collections/categories?limit=100'
 
-    const deleteCategory = async (name: string) => {
-      await page.goto('/admin/collections/categories?limit=100')
+    await page.goto(list)
+    for (const name of ['Nombre', 'Descripción', 'Notas', 'Dirección']) {
+      await expect(page.getByRole('columnheader', { name: new RegExp(`^${name}`) })).toBeVisible()
+    }
+    await expect(
+      page.getByRole('row').filter({ hasText: deportes }).locator('.cell-posts'),
+    ).toHaveText('1')
+
+    const openDeleteBox = async (name: string) => {
+      await page.goto(list)
       await page.getByRole('link', { name, exact: true }).click()
       await expect(page).toHaveURL(/\/admin\/collections\/categories\/\d+/)
-      await page.locator('.doc-controls__popup button').click()
-      await page.getByRole('button', { name: 'Delete', exact: true }).click()
-      await page.getByRole('button', { name: 'Confirm' }).click()
+      await page.getByRole('button', { name: 'Eliminar', exact: true }).click()
+      await expect(page.getByRole('heading', { name: `¿Eliminar ${name}?` })).toBeVisible()
     }
 
-    await deleteCategory(deportes)
-    await expect(page.getByText('Primero pasá esas notas a otra categoría')).toBeVisible()
-
-    await deleteCategory(sinNotas)
+    await openDeleteBox(sinNotas)
+    await expect(page.getByText('No tiene notas. Deja de verse en el menú.')).toBeVisible()
+    await page.locator('#confirm-action').click()
     await expect(page).toHaveURL(/\/admin\/collections\/categories(\?|$)/)
     await expect(page.getByRole('link', { name: sinNotas, exact: true })).toHaveCount(0)
+
+    await openDeleteBox(deportes)
+    await expect(page.getByText('Tiene 1 nota, borradores incluidos.')).toBeVisible()
+    await page.locator('.delete-category .react-select').click()
+    await page.getByRole('option', { name: politica, exact: true }).click()
+    await expect(page.getByText(`1 nota pasa a ${politica}.`)).toBeVisible()
+    await expect(
+      page.getByText(`La dirección /categoria/${deportesSlug} pasa a llevar a ${politica}.`),
+    ).toBeVisible()
+    await page.getByRole('button', { name: 'Pasar y eliminar' }).click()
+    await expect(page).toHaveURL(/\/admin\/collections\/categories(\?|$)/)
+
+    // The old address leads to Política, which now lists the moved post.
+    await page.goto(`/categoria/${deportesSlug}`)
+    await expect(page).toHaveURL(`/categoria/${politicaSlug}`)
+    await expect(page.getByRole('link', { name: `Gol ${marker}` })).toBeVisible()
   })
 })

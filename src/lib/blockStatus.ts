@@ -28,11 +28,60 @@ export function blockStatus(block: Pick<Block, 'active' | 'startDate' | 'endDate
   return onSite
 }
 
-/** Whether an active block's run ends on the Argentina day of `now`: its last day on the site. */
+/** The ads map's groups (#111), in the counters' order. Widgets have no dates, so they are only on the site or off. */
+export const adGroups = {
+  onSite: 'En el sitio',
+  endingSoon: 'Vencen pronto',
+  startingSoon: 'Empiezan pronto',
+  inactive: 'Inactivas',
+  ended: 'Terminadas',
+} as const
+
+export type AdState = {
+  group: keyof typeof adGroups
+  /** The words on the block's state strip, e.g. "Vence en 3 días". */
+  label: string
+  /** The strip's colour; only `bad` ("Termina hoy") needs a look today. */
+  tone: 'ok' | 'warn' | 'bad' | 'info' | 'off'
+}
+
+/**
+ * The state staff see for a block (#111), built on `blockStatus`'s day rule: the one rule for the menu, the start
+ * screen and the ads map. A switched-off block is "Inactiva" whatever its dates; an active one past its last day is
+ * a record under Terminadas; "Vence pronto" starts 7 days before the last day.
+ */
+export function adState(
+  block: Pick<Block, 'active' | 'startDate' | 'endDate'>,
+  now: Date,
+): AdState {
+  if (!block.active) return { group: 'inactive', label: 'Inactiva', tone: 'off' }
+  const today = argentinaDay(now)
+  const end = block.endDate ? argentinaDay(new Date(block.endDate)) : undefined
+  if (end && end < today) {
+    return {
+      group: 'ended',
+      label: `Terminó el ${dayMonth(new Date(block.endDate!))}`,
+      tone: 'off',
+    }
+  }
+  const status = blockStatus(block, now)
+  if (status !== onSite) return { group: 'startingSoon', label: status, tone: 'info' }
+  if (end === today) return { group: 'endingSoon', label: 'Termina hoy', tone: 'bad' }
+  // Both are YYYY-MM-DD, read as UTC midnights.
+  const left = end && (Date.parse(end) - Date.parse(today)) / 86_400_000
+  if (left && left <= 7) {
+    return {
+      group: 'endingSoon',
+      label: `Vence en ${left} día${left > 1 ? 's' : ''}`,
+      tone: 'warn',
+    }
+  }
+  return { group: 'onSite', label: onSite, tone: 'ok' }
+}
+
+/** Whether an active block's run ends on the Argentina day of `now`: its last day on the site ("Termina hoy"). */
 export const endsToday = (block: Pick<Block, 'active' | 'endDate'>, now: Date) =>
-  Boolean(
-    block.active && block.endDate && argentinaDay(new Date(block.endDate)) === argentinaDay(now),
-  )
+  adState(block, now).tone === 'bad'
 
 /** How many active blocks end today, for the red count next to Publicidad in the admin menu. */
 export async function endingTodayCount(payload: Payload, now: Date) {
@@ -51,6 +100,28 @@ export async function endingTodayCount(payload: Payload, now: Date) {
     depth: 0,
   })
   return docs.filter((block) => endsToday(block, now)).length
+}
+
+/** Ads and promos per `adState` group, and whether one ends today. Widgets never count. */
+export function adCounts(
+  blocks: Pick<Block, 'type' | 'active' | 'startDate' | 'endDate'>[],
+  now: Date,
+) {
+  const counts = {
+    onSite: 0,
+    endingSoon: 0,
+    startingSoon: 0,
+    inactive: 0,
+    ended: 0,
+    endsToday: false,
+  }
+  for (const block of blocks) {
+    if (block.type === 'widget') continue
+    const { group, tone } = adState(block, now)
+    counts[group]++
+    counts.endsToday ||= tone === 'bad'
+  }
+  return counts
 }
 
 /** The blocks readers see in a location at a moment, in staff's order. */

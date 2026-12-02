@@ -8,7 +8,9 @@ export const countPostsBy = async (payload: Payload, id: number | string) =>
 const isSelf = (user: { id: number | string } | null | undefined, id: unknown) =>
   id !== undefined && String(user?.id) === String(id)
 
-// shortcut: password login is local scaffolding only; ADR 0009's email-link login replaces it before launch.
+const signedIn = ({ req }: { req: { user: unknown } }) => Boolean(req.user)
+
+// Login is the email link and code from src/lib/staffLogin.ts, which also adds Better Auth's fields (ADR 0009).
 export const Staff: CollectionConfig = {
   slug: 'staff',
   labels: { singular: 'Staff', plural: 'Staff' },
@@ -18,6 +20,11 @@ export const Staff: CollectionConfig = {
   },
   auth: true,
   access: {
+    // All staff can do everything (GLOSSARY); this replaces the plugin's role checks.
+    admin: signedIn,
+    read: signedIn,
+    create: signedIn,
+    update: signedIn,
     // With an id, Payload asks about one person, and the answer also hides its own Delete for them.
     delete: async ({ req, id }) => {
       if (!req.user) return false
@@ -39,18 +46,39 @@ export const Staff: CollectionConfig = {
         }
       },
     ],
-    beforeLogin: [
-      ({ user }) => {
-        // Runs after the password check, so it never tells a stranger the account exists.
-        if (user.access === false)
-          throw new APIError('Esta cuenta no tiene acceso al panel.', 403, null, true)
+    // Acceso off ends their open sessions; staffLogin refuses new ones (#113).
+    afterChange: [
+      async ({ doc, previousDoc, req }) => {
+        if (doc.access === false && previousDoc?.access !== false)
+          await req.payload.delete({
+            collection: 'sessions',
+            where: { user: { equals: doc.id } },
+            req,
+          })
       },
     ],
   },
   fields: [
-    { name: 'name', label: 'Nombre', type: 'text', required: true },
-    // Payload merges this into its own auth email field; only the label changes.
-    { name: 'email', label: 'Correo', type: 'email', required: true },
+    // Better Auth's own name and email; staffLogin keeps these over the plugin's English copies.
+    {
+      name: 'name',
+      label: 'Nombre',
+      type: 'text',
+      required: true,
+      custom: { betterAuthFieldKey: 'name' },
+    },
+    {
+      name: 'email',
+      label: 'Correo',
+      type: 'email',
+      required: true,
+      unique: true,
+      custom: { betterAuthFieldKey: 'email' },
+      // Better Auth looks emails up in lower case.
+      hooks: {
+        beforeValidate: [({ value }) => (typeof value === 'string' ? value.toLowerCase() : value)],
+      },
+    },
     {
       name: 'access',
       label: 'Acceso',
