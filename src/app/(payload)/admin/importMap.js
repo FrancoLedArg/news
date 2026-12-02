@@ -1,5 +1,7 @@
 import { AccessCell as AccessCell_2c5268f7187976a849e7970b659d30cc } from '../../../components/admin/AccessCell'
 import { StaffDelete as StaffDelete_3d885c46ebc76fe788f5b87d29b496e9 } from '../../../components/admin/StaffDelete'
+import { GenerateUuidButton as GenerateUuidButton_ce3a59fe00f4e2209a6e5804babc005e } from 'payload-auth/shared/payload/fields'
+import { FieldCopyButton as FieldCopyButton_ce3a59fe00f4e2209a6e5804babc005e } from 'payload-auth/shared/payload/fields'
 import { CharCount as CharCount_d49c3a81744959ad98a8995493f6b975 } from '../../../components/admin/CharCount'
 import { CategoryPostsCell as CategoryPostsCell_efa89ac68d5a1150dd438454b33572e6 } from '../../../components/admin/CategoryPosts'
 import { CategoryPostsField as CategoryPostsField_efa89ac68d5a1150dd438454b33572e6 } from '../../../components/admin/CategoryPosts'
@@ -39,16 +41,21 @@ import { BlockDuration as BlockDuration_043b607649a407f93fe496036acef670 } from 
 import { BlockRemove as BlockRemove_043b607649a407f93fe496036acef670 } from '../../../components/admin/BlockForm'
 import { BlockStatusCell as BlockStatusCell_a6272441529d183940bb74a72cace117 } from '../../../components/BlockStatusCell'
 import { AdminNav as AdminNav_231477f0faa4368be46fd47ffb9da4d9 } from '../../../components/admin/AdminNav'
+import { LogoutButton as LogoutButton_5a568d0e24198ca3140489e0d330f424 } from 'payload-auth/better-auth/plugin/client'
+import { RSCRedirect as RSCRedirect_5afe2312a68aef77a0242fe42f239ed0 } from 'payload-auth/better-auth/plugin/rsc'
 import { StartScreen as StartScreen_c4a7200dfa19a938f1f73373f351a050 } from '../../../components/admin/StartScreen'
 import { AdsMapView as AdsMapView_42df3670b4efd4639c19acfbc51f7109 } from '../../../components/AdsMap/AdsMapView'
 import { EndedAdsView as EndedAdsView_42df3670b4efd4639c19acfbc51f7109 } from '../../../components/AdsMap/AdsMapView'
 import { StatsView as StatsView_5f277e11bfe07548d0f37e1a2e190336 } from '../../../components/admin/Stats/StatsView'
+import { Login as Login_f139e895ce774742df0292b7a061bdce } from '../../../components/admin/Login'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
 export const importMap = {
   "/components/admin/AccessCell#AccessCell": AccessCell_2c5268f7187976a849e7970b659d30cc,
   "/components/admin/StaffDelete#StaffDelete": StaffDelete_3d885c46ebc76fe788f5b87d29b496e9,
+  "payload-auth/shared/payload/fields#GenerateUuidButton": GenerateUuidButton_ce3a59fe00f4e2209a6e5804babc005e,
+  "payload-auth/shared/payload/fields#FieldCopyButton": FieldCopyButton_ce3a59fe00f4e2209a6e5804babc005e,
   "/components/admin/CharCount#CharCount": CharCount_d49c3a81744959ad98a8995493f6b975,
   "/components/admin/CategoryPosts#CategoryPostsCell": CategoryPostsCell_efa89ac68d5a1150dd438454b33572e6,
   "/components/admin/CategoryPosts#CategoryPostsField": CategoryPostsField_efa89ac68d5a1150dd438454b33572e6,
@@ -88,9 +95,12 @@ export const importMap = {
   "/components/admin/BlockForm#BlockRemove": BlockRemove_043b607649a407f93fe496036acef670,
   "/components/BlockStatusCell#BlockStatusCell": BlockStatusCell_a6272441529d183940bb74a72cace117,
   "/components/admin/AdminNav#AdminNav": AdminNav_231477f0faa4368be46fd47ffb9da4d9,
+  "payload-auth/better-auth/plugin/client#LogoutButton": LogoutButton_5a568d0e24198ca3140489e0d330f424,
+  "payload-auth/better-auth/plugin/rsc#RSCRedirect": RSCRedirect_5afe2312a68aef77a0242fe42f239ed0,
   "/components/admin/StartScreen#StartScreen": StartScreen_c4a7200dfa19a938f1f73373f351a050,
   "/components/AdsMap/AdsMapView#AdsMapView": AdsMapView_42df3670b4efd4639c19acfbc51f7109,
   "/components/AdsMap/AdsMapView#EndedAdsView": EndedAdsView_42df3670b4efd4639c19acfbc51f7109,
   "/components/admin/Stats/StatsView#StatsView": StatsView_5f277e11bfe07548d0f37e1a2e190336,
+  "/components/admin/Login#Login": Login_f139e895ce774742df0292b7a061bdce,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

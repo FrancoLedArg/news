@@ -9,5 +9,7 @@ export default defineConfig({
     fileParallelism: false,
     setupFiles: ['./vitest.setup.ts'],
     include: ['tests/int/**/*.int.spec.ts'],
+    // payload-auth ships extensionless ESM imports that only a bundler resolves, so Vite transforms it.
+    server: { deps: { inline: ['payload-auth'] } },
   },
 })

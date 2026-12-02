@@ -4,12 +4,8 @@ import config from '@/payload.config'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 let payload: Payload
-const staff = { name: 'Staff int', email: 'int-staff@example.com', password: 'int-test-password' }
-const other = {
-  name: 'Otra int',
-  email: 'int-staff-other@example.com',
-  password: 'int-test-password',
-}
+const staff = { name: 'Staff int', email: 'int-staff@example.com' }
+const other = { name: 'Otra int', email: 'int-staff-other@example.com' }
 const writerEmail = 'int-staff-writer@example.com'
 const ours = { email: { in: [staff.email, other.email, writerEmail] } }
 const postTitle = 'Nota de staff int'
@@ -31,22 +27,11 @@ describe('Staff', () => {
     await payload.delete({ collection: 'staff', where: ours })
   })
 
-  it('logs in with the right password', async () => {
-    const result = await payload.login({ collection: 'staff', data: staff })
-    expect(result.token).toBeTruthy()
-  })
-
-  it('refuses a wrong password', async () => {
-    await expect(
-      payload.login({ collection: 'staff', data: { ...staff, password: 'wrong-password' } }),
-    ).rejects.toThrow()
-  })
-
   it('refuses staff without a name', async () => {
     await expect(
       payload.create({
         collection: 'staff',
-        data: { email: 'int-nameless@example.com', password: 'int-test-password' } as never,
+        data: { email: 'int-nameless@example.com' } as never,
       }),
     ).rejects.toThrow()
   })
@@ -73,13 +58,6 @@ describe('Staff', () => {
     await payload.update({ collection: 'staff', id: otherId, data: { access: true } })
   })
 
-  it('refuses login while access is off', async () => {
-    await payload.update({ collection: 'staff', id: otherId, data: { access: false } })
-    await expect(payload.login({ collection: 'staff', data: other })).rejects.toThrow()
-    await payload.update({ collection: 'staff', id: otherId, data: { access: true } })
-    expect((await payload.login({ collection: 'staff', data: other })).token).toBeTruthy()
-  })
-
   it('never lets staff delete their own account', async () => {
     await expect(payload.delete({ collection: 'staff', id: me, ...asMe() })).rejects.toThrow()
     expect(await payload.findByID({ collection: 'staff', id: me })).toBeTruthy()
@@ -88,7 +66,7 @@ describe('Staff', () => {
   it('refuses to delete a staff member who has posts, one by one or several at once', async () => {
     const writer = await payload.create({
       collection: 'staff',
-      data: { name: 'Con notas int', email: writerEmail, password: 'int-test-password' },
+      data: { name: 'Con notas int', email: writerEmail },
     })
     const post = await payload.create({
       collection: 'posts',

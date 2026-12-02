@@ -24,9 +24,8 @@ test.describe('Staff', () => {
   test.beforeAll(async () => {
     await seedTestStaff()
     const payload = await getPayload({ config })
-    const password = 'e2e-test-password'
-    writerId = (await payload.create({ collection: 'staff', data: { ...writer, password } })).id
-    idleId = (await payload.create({ collection: 'staff', data: { ...idle, password } })).id
+    writerId = (await payload.create({ collection: 'staff', data: writer })).id
+    idleId = (await payload.create({ collection: 'staff', data: idle })).id
     await payload.create({
       collection: 'posts',
       data: { title: postTitle },

@@ -1,4 +1,5 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
+import { resendAdapter } from '@payloadcms/email-resend'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import path from 'path'
 import { buildConfig } from 'payload'
@@ -12,6 +13,7 @@ import { Posts } from './collections/Posts'
 import { Staff } from './collections/Staff'
 import { Readings } from './globals/Readings'
 import { adsMapPath, endedAdsPath } from './lib/adsMap'
+import { staffLogin } from './lib/staffLogin'
 import { readerTables } from './lib/readerCounts'
 import { statsPath } from './lib/stats'
 import { migrations } from './migrations'
@@ -74,6 +76,20 @@ export default buildConfig({
     // Development pushes schema changes itself; production applies the committed migrations (ADR 0004).
     prodMigrations: migrations,
   }),
+  // Without an email service (local development) Payload logs instead, and the login prints its link and code.
+  email: process.env.RESEND_API_KEY
+    ? resendAdapter({
+        apiKey: process.env.RESEND_API_KEY,
+        defaultFromAddress: process.env.EMAIL_FROM_ADDRESS || '',
+        defaultFromName: 'BOTICA',
+      })
+    : undefined,
+  // An empty database has no staff, and the email login has no sign-up: this lets the first person in.
+  onInit: async (payload) => {
+    const email = process.env.FIRST_STAFF_EMAIL
+    if (email && (await payload.count({ collection: 'staff' })).totalDocs === 0)
+      await payload.create({ collection: 'staff', data: { name: email.split('@')[0]!, email } })
+  },
   sharp,
-  plugins: [],
+  plugins: [staffLogin],
 })

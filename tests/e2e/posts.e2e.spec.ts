@@ -73,8 +73,8 @@ test.describe('Posts', () => {
     await login({ page, user: testStaff })
     await page.goto('/admin/collections/staff/create')
     await page.fill('#field-email', newStaffEmail)
-    await page.fill('#field-password', 'e2e-test-password')
-    await page.fill('#field-confirm-password', 'e2e-test-password')
+    // Adding a person is Nombre and Correo only: no password (ADR 0009).
+    await expect(page.locator('#field-password')).toHaveCount(0)
     await page.getByRole('button', { name: 'Save' }).click()
     await expect(page.getByText('The following field is invalid: Nombre')).toBeVisible()
 

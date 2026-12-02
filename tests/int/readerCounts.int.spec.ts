@@ -10,7 +10,7 @@ let payload: Payload
 let staffId: number
 let postId: number
 
-const staff = { name: 'Autora conteo', email: 'int-counts-staff@example.com', password: 'int-pw' }
+const staff = { name: 'Autora conteo', email: 'int-counts-staff@example.com' }
 const marker = 'Nota conteo int'
 // A day far from real data, so the tests read only their own counts. 02:30 UTC is still the day before in Argentina.
 const day = '2001-03-04'
