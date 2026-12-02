@@ -141,6 +141,24 @@ describe('Reader counts', () => {
     expect(await site('source')).toEqual([])
   })
 
+  it('refuses a body over 1 KB, by its stated or its real length', async () => {
+    const big = { source: 'google', pad: 'x'.repeat(1100) }
+    expect((await count(big)).status).toBe(413)
+    expect((await count({ source: 'google' }, { 'content-length': '5000' })).status).toBe(413)
+
+    expect(await site('source')).toEqual([])
+  })
+
+  it('answers 429 after 60 reports in a minute from one reader, by CF-Connecting-IP or else X-Forwarded-For', async () => {
+    const statuses = []
+    for (let i = 0; i < 60; i++) statuses.push((await count({}, { 'cf-connecting-ip': '203.0.113.9' })).status)
+    expect(new Set(statuses)).toEqual(new Set([400]))
+
+    expect((await count({}, { 'cf-connecting-ip': '203.0.113.9' })).status).toBe(429)
+    expect((await count({}, { 'x-forwarded-for': '203.0.113.9, 172.18.0.5' })).status).toBe(429)
+    expect((await count({}, { 'cf-connecting-ip': '203.0.113.10' })).status).toBe(400)
+  })
+
   it("counts a visit to a post that doesn't exist for the site only", async () => {
     await count({ post: 999999999, source: 'facebook' })
 

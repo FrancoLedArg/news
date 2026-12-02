@@ -2,5 +2,9 @@
 :80 {
 	# Private addresses: the cron container calls the app directly, never through Caddy (ADR 0013).
 	respond /internal/* 404
+	# Reader counts are tiny JSON beacons; the app refuses big ones too.
+	request_body /count {
+		max_size 1KB
+	}
 	reverse_proxy app:3000
 }

@@ -7,6 +7,28 @@ import { addShare, addVisit, networks, placeOf, sources } from '@/lib/readerCoun
 const bot = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|headless|lighthouse|^$/i
 const phone = /mobi|android|iphone|ipad/i
 
+// A view or share report is a few dozen bytes.
+const maxBytes = 1024
+const perMinute = 60
+// shortcut: counts per process and resets on restart or deploy; move to Cloudflare rate limiting rules if abuse gets past it.
+let windowStart = 0
+const hits = new Map<string, number>()
+const tooMany = (req: Request) => {
+  if (Date.now() - windowStart > 60_000) {
+    windowStart = Date.now()
+    hits.clear()
+  }
+  // Cloudflare names the reader; without it, the first X-Forwarded-For address Caddy passes on.
+  const ip =
+    req.headers.get('cf-connecting-ip') ??
+    req.headers.get('x-forwarded-for')?.split(',')[0].trim()
+  // No proxy in front (pnpm dev, browser tests): nothing to tell readers apart by. In production Caddy always sets it.
+  if (!ip) return false
+  const seen = (hits.get(ip) ?? 0) + 1
+  hits.set(ip, seen)
+  return seen > perMinute
+}
+
 const isPost = (value: unknown): value is number => Number.isInteger(value) && Number(value) > 0
 const oneOf = <T extends string>(list: readonly T[], value: unknown): value is T =>
   list.includes(value as T)
@@ -18,9 +40,14 @@ const oneOf = <T extends string>(list: readonly T[], value: unknown): value is T
  * Device and place come from the request, and nothing about the reader is stored.
  */
 export async function POST(req: Request): Promise<Response> {
+  if (tooMany(req)) return new Response('Demasiados pedidos.', { status: 429 })
+  const tooBig = () => new Response('Pedido demasiado grande.', { status: 413 })
+  if (Number(req.headers.get('content-length')) > maxBytes) return tooBig()
   let body: { post?: unknown; source?: unknown; network?: unknown }
   try {
-    body = JSON.parse(await req.text())
+    const bytes = await req.arrayBuffer()
+    if (bytes.byteLength > maxBytes) return tooBig()
+    body = JSON.parse(new TextDecoder().decode(bytes))
   } catch {
     return new Response('JSON inválido.', { status: 400 })
   }
