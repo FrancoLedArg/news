@@ -1,4 +1,4 @@
-import type { CollectionConfig, SelectFieldValidation, Validate } from 'payload'
+import { APIError, type CollectionConfig, type SelectFieldValidation, type Validate } from 'payload'
 import { generateKeyBetween, select } from 'payload/shared'
 
 import { moveBlock } from '../lib/adsMap'
@@ -60,10 +60,8 @@ export const Blocks: CollectionConfig = {
       path: '/move',
       method: 'post',
       handler: async (req) => {
-        if (!req.user) {
-          const message = 'Su sesión terminó. Vuelva a entrar para guardar los cambios.'
-          return Response.json({ errors: [{ message }] }, { status: 401 })
-        }
+        if (!req.user)
+          throw new APIError('Su sesión terminó. Vuelva a entrar para guardar los cambios.', 401)
         await moveBlock(req, await req.json?.())
         return Response.json({ ok: true })
       },
