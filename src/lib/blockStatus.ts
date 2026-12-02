@@ -28,6 +28,45 @@ export function blockStatus(block: Pick<Block, 'active' | 'startDate' | 'endDate
   return onSite
 }
 
+/** The ads map's groups (#111), in the counters' order. Widgets have no dates, so they are only on the site or off. */
+export const adGroups = {
+  onSite: 'En el sitio',
+  endingSoon: 'Vencen pronto',
+  startingSoon: 'Empiezan pronto',
+  inactive: 'Inactivas',
+  ended: 'Terminadas',
+} as const
+
+export type AdState = {
+  group: keyof typeof adGroups
+  /** The words on the block's state strip, e.g. "Vence en 3 días". */
+  label: string
+  /** The strip's colour; only `bad` ("Termina hoy") needs a look today. */
+  tone: 'ok' | 'warn' | 'bad' | 'info' | 'off'
+}
+
+/**
+ * The state staff see for a block (#111), built on `blockStatus`'s day rule. A block past its last day is a record
+ * under Terminadas, even when switched off; "Vence pronto" starts 7 days before the last day.
+ */
+export function adState(block: Pick<Block, 'active' | 'startDate' | 'endDate'>, now: Date): AdState {
+  const today = argentinaDay(now)
+  const end = block.endDate ? argentinaDay(new Date(block.endDate)) : undefined
+  if (end && end < today) {
+    return { group: 'ended', label: `Terminó el ${dayMonth(new Date(block.endDate!))}`, tone: 'off' }
+  }
+  const status = blockStatus(block, now)
+  if (status === 'Inactiva') return { group: 'inactive', label: status, tone: 'off' }
+  if (status !== onSite) return { group: 'startingSoon', label: status, tone: 'info' }
+  if (end === today) return { group: 'endingSoon', label: 'Termina hoy', tone: 'bad' }
+  // Both are YYYY-MM-DD, read as UTC midnights.
+  const left = end && (Date.parse(end) - Date.parse(today)) / 86_400_000
+  if (left && left <= 7) {
+    return { group: 'endingSoon', label: `Vence en ${left} día${left > 1 ? 's' : ''}`, tone: 'warn' }
+  }
+  return { group: 'onSite', label: onSite, tone: 'ok' }
+}
+
 /** The blocks readers see in a location at a moment, in staff's order. */
 export async function blocksOnSite(payload: Payload, location: Block['location'], now: Date) {
   const { docs } = await payload.find({
