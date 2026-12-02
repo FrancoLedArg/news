@@ -190,6 +190,132 @@
   }
 }
 
+// ===== The email login (#103, option 1 "Centred"), src/components/admin/LoginForm.tsx =====
+
+.staff-login {
+  display: grid;
+  gap: 16px;
+  max-width: 380px;
+  margin-inline: auto;
+
+  h1 {
+    margin: 0;
+    font-size: 26px;
+    text-align: center;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  .field-type,
+  .btn {
+    margin: 0;
+  }
+
+  .btn {
+    width: 100%;
+  }
+}
+
+.staff-login__logo {
+  justify-self: center;
+  margin-bottom: 10px;
+  padding: 6px 14px 4px;
+  background: var(--theme-elevation-1000);
+  color: var(--theme-elevation-0);
+  font-family: 'Archivo Black', 'Arial Black', sans-serif;
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+}
+
+.staff-login__lead {
+  color: var(--theme-elevation-650);
+  line-height: 1.5;
+  text-align: center;
+
+  b {
+    color: var(--theme-text);
+  }
+}
+
+.staff-login__fine {
+  color: var(--theme-elevation-500);
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.staff-login__error {
+  color: var(--theme-error-500);
+}
+
+// One real input for typing and pasting; the six boxes only draw it.
+.staff-login__code {
+  position: relative;
+
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+    cursor: text;
+  }
+}
+
+.staff-login__boxes {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+
+  span {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1 / 1.15;
+    border: 1px solid var(--theme-elevation-150);
+    border-radius: var(--style-radius-m);
+    background: var(--theme-input-bg);
+    font-size: 22px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+}
+
+.staff-login__code input:focus-visible + .staff-login__boxes .current {
+  border-color: var(--theme-elevation-1000);
+  box-shadow: 0 0 0 3px var(--theme-elevation-150);
+}
+
+.staff-login__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--theme-elevation-500);
+  font-size: 13.5px;
+}
+
+.staff-login__link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--theme-text);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.staff-login__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 // Post list (#105)
 .post-status {
   display: inline-block;

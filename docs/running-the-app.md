@@ -22,7 +22,9 @@ docker compose up -d --wait           # PostgreSQL on 127.0.0.1:5432
 pnpm dev                              # the app on http://localhost:3000
 ```
 
-- Home page: http://localhost:3000. Admin: http://localhost:3000/admin. On an empty database the admin asks you to create the first staff account.
+- Home page: http://localhost:3000. Admin: http://localhost:3000/admin.
+- Staff log in with an emailed link or 6-digit code (ADR 0009). Without `RESEND_API_KEY` (the laptop) nothing is sent: the `pnpm dev` output shows a "Dev mail to …" line with the link and the code.
+- An empty database has no staff, and the login has no sign-up. Set `FIRST_STAFF_EMAIL` in `.env` and start the app once: that address becomes the first staff account.
 - The weather and dollar widgets: in production a timer calls `/internal/refresh` every 30 minutes (ADR 0013); in development nothing does. To fetch SMN and DolarApi and refresh the site once, while `pnpm dev` runs (it answers `{"weather":true,"dollar":true}` when both reads worked):
 
   ```

@@ -4,7 +4,6 @@ import config from '../../src/payload.config.js'
 export const testStaff = {
   name: 'Staff de prueba',
   email: 'e2e-staff@example.com',
-  password: 'e2e-test-password',
 }
 
 const byEmail = { email: { equals: testStaff.email } }
