@@ -15,7 +15,7 @@ let categoryId: number
 const marker = 'Menú admin int'
 
 const cleanup = async () => {
-  await payload.delete({ collection: 'posts', where: { title: { like: marker } } })
+  await payload.delete({ collection: 'posts', where: { title: { like: marker } }, trash: true })
   await payload.delete({ collection: 'blocks', where: { title: { like: marker } } })
   await payload.delete({ collection: 'categories', where: { name: { like: marker } } })
   await payload.delete({ collection: 'images', where: { alt: { equals: marker } } })
@@ -78,6 +78,20 @@ describe('Admin menu counts', () => {
     })
 
     expect(await openPostsCount(payload)).toBe(before + 2)
+  })
+
+  it('Notas leaves out posts in the Papelera', async () => {
+    const before = await openPostsCount(payload)
+    const draft = await createPost('Borrador a la papelera', 'draft')
+    expect(await openPostsCount(payload)).toBe(before + 1)
+
+    await payload.update({
+      collection: 'posts',
+      id: draft.id,
+      data: { deletedAt: new Date().toISOString() },
+      draft: true,
+    })
+    expect(await openPostsCount(payload)).toBe(before)
   })
 
   it('Publicidad counts active blocks whose run ends today in Argentina', async () => {

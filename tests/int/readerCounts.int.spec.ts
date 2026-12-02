@@ -37,7 +37,7 @@ const site = (kind: 'source' | 'device' | 'place') =>
 describe('Reader counts', () => {
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
-    await payload.delete({ collection: 'posts', where: { title: { like: marker } } })
+    await payload.delete({ collection: 'posts', where: { title: { like: marker } }, trash: true })
     await payload.delete({ collection: 'staff', where: { email: { equals: staff.email } } })
     staffId = (await payload.create({ collection: 'staff', data: staff })).id
     postId = (
@@ -58,7 +58,7 @@ describe('Reader counts', () => {
 
   afterAll(async () => {
     vi.useRealTimers()
-    await payload.delete({ collection: 'posts', where: { title: { like: marker } } })
+    await payload.delete({ collection: 'posts', where: { title: { like: marker } }, trash: true })
     await payload.delete({ collection: 'staff', where: { email: { equals: staff.email } } })
   })
 
@@ -166,7 +166,7 @@ describe('Reader counts', () => {
     expect(await postCounts(payload, { kind: 'share', ...all }, [])).toEqual([{ count: 0 }])
   })
 
-  it('ranks posts by visits in the last 7 days, today and the 6 days before, in Argentina time (Más leídas)', async () => {
+  it('ranks posts by visits in the last 7 days, today and the 6 days before, in Argentina time, skipping the Papelera (Más leídas)', async () => {
     const other = await payload.create({
       collection: 'posts',
       data: { title: `${marker} otra` },
@@ -180,6 +180,18 @@ describe('Reader counts', () => {
     await visitOn('2001-03-04T23:59:00-03:00', postId, 2) // today
     await visitOn('2001-02-26T00:00:00-03:00', other.id, 3) // 6 days before
     await visitOn('2001-02-25T23:59:00-03:00', postId, 5) // 7 days before: too old
+    const trashed = await payload.create({
+      collection: 'posts',
+      data: { title: `${marker} papelera` },
+      draft: true,
+      user: { collection: 'staff', id: staffId } as never,
+    })
+    await visitOn('2001-03-04T12:00:00-03:00', trashed.id, 9)
+    await payload.update({
+      collection: 'posts',
+      id: trashed.id,
+      data: { deletedAt: new Date().toISOString() }, // as the admin's Eliminar sends it: no draft flag
+    })
     vi.setSystemTime(now)
 
     expect(await mostRead(payload, now)).toEqual([

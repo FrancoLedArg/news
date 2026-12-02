@@ -189,3 +189,64 @@
     padding: 11px 10px;
   }
 }
+
+// Post list (#105)
+.post-status {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--theme-elevation-100);
+  color: var(--theme-elevation-800);
+
+  &--pending {
+    background: var(--theme-warning-100);
+    color: var(--theme-warning-800);
+  }
+
+  // Payload's "success" palette is blue; this green mixes into the theme, so it follows light and dark.
+  &--published {
+    background: color-mix(in srgb, #3f9a5b 18%, var(--theme-bg));
+    color: color-mix(in srgb, #3f9a5b 65%, var(--theme-text));
+  }
+}
+
+.post-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--base);
+  margin-bottom: var(--base);
+
+  .field-type {
+    width: 220px;
+    margin: 0;
+  }
+}
+
+.collection-list--posts {
+  .cell-coverImage .file__filename {
+    display: none;
+  }
+
+  // The selection bar offers only Eliminar (and Restaurar in the Papelera). Editing, publishing and unpublishing
+  // happen one post at a time, in the form. Payload's bulk Editar, Publicar and Despublicar have no class of their own;
+  // disableBulkEdit would also block the bulk trash and restore. A browser test fails if they come back.
+  .list-selection__actions {
+    .edit-many,
+    > .list-selection__button:not(
+        .delete-documents__toggle,
+        .restore-documents__toggle,
+        #select-all-across-pages
+      ) {
+      display: none;
+    }
+  }
+}
+
+// Deleting for good happens only in the Papelera, never from the normal delete box (list or form).
+.delete-documents__checkbox,
+.delete-document__checkbox {
+  display: none;
+}
