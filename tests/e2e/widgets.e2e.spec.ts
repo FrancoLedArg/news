@@ -61,11 +61,11 @@ test.describe('Weather and dollar widgets', () => {
       // Payload's select has no accessible name.
       await panel.locator('#field-widget').click()
       await page.getByRole('option', { name, exact: true }).click()
-      await expect(panel.getByRole('button', { name: 'Choose from existing' })).toHaveCount(0)
+      await expect(panel.locator('.upload__listToggler')).toHaveCount(0)
       const created = page.waitForResponse(
         (r) => r.url().includes('/api/blocks') && r.request().method() === 'POST' && r.ok(),
       )
-      await panel.getByRole('button', { name: 'Save', exact: true }).click()
+      await panel.locator('#action-save').click()
       await created
     }
 
@@ -168,11 +168,11 @@ test.describe('Weather and dollar widgets', () => {
 
     // Redes can be edited, and each field takes only its own network's links.
     await page.fill('#field-social__youtube', 'https://www.instagram.com/botica')
-    await page.getByRole('button', { name: 'Save' }).click()
+    await page.locator('#action-save').click()
     await expect(page.getByText('Debe ser un enlace de YouTube').first()).toBeVisible()
     await page.fill('#field-social__youtube', 'https://www.youtube.com/@botica')
-    await page.getByRole('button', { name: 'Save' }).click()
-    await expect(page.getByText('updated successfully')).toBeVisible()
+    await page.locator('#action-save').click()
+    await expect(page.getByText('Se actualizó con éxito.')).toBeVisible()
     await expect(temperature).toHaveValue('22.8')
   })
 

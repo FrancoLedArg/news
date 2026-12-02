@@ -101,7 +101,7 @@ test.describe('Admin post list', () => {
     const box = page.getByRole('dialog')
     await expect(page.locator('.delete-documents__checkbox')).toBeAttached()
     await expect(page.locator('.delete-documents__checkbox')).toBeHidden()
-    await box.getByRole('button', { name: 'Confirm' }).click()
+    await box.locator('#confirm-action').click()
     await expect(row(page, 'Publicada')).toHaveCount(0)
 
     const reader = await (await browser.newContext()).newPage()
@@ -110,5 +110,15 @@ test.describe('Admin post list', () => {
 
     await page.goto(`/admin/collections/posts/trash?search=${encodeURIComponent(marker)}`)
     await expect(row(page, 'Publicada')).toBeVisible()
+
+    // The admin is Spanish only, so the Papelera words staff use (#105) show.
+    await expect(page.locator('html')).toHaveAttribute('lang', 'es')
+    await expect(page.locator('#trash-view-pill')).toHaveText('Papelera')
+    await expect(page.locator('#empty-trash-button')).toHaveAccessibleName(
+      'Vaciar la papelera de Notas',
+    )
+    await row(page, 'Publicada').locator('.cell-_select input').check()
+    await bar.locator('.delete-documents__toggle').click()
+    await expect(page.getByRole('dialog')).toContainText('eliminar para siempre')
   })
 })
