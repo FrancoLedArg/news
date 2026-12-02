@@ -1,4 +1,4 @@
-import type { Where } from 'payload'
+import type { Payload, Where } from 'payload'
 
 import type { Post } from '../payload-types'
 
@@ -28,4 +28,21 @@ export const postStatusWhere: Record<PostStatus, Where[]> = {
   draft: [{ _status: { equals: 'draft' } }, { publishedAt: { exists: false } }],
   pending: [{ _status: { equals: 'draft' } }, { publishedAt: { exists: true } }],
   published: [{ _status: { equals: 'published' } }],
+}
+
+/**
+ * Borradores + pendientes, from every staff member: posts whose latest version is a draft (#105). A published post
+ * with changes not yet live has a draft as its latest version, so it counts too. Posts in the Papelera don't.
+ */
+export async function openPostsCount(payload: Payload) {
+  const { totalDocs } = await payload.countVersions({
+    collection: 'posts',
+    // countVersions doesn't skip trashed posts by itself.
+    where: {
+      latest: { equals: true },
+      'version._status': { equals: 'draft' },
+      'version.deletedAt': { exists: false },
+    },
+  })
+  return totalDocs
 }

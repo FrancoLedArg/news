@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { refreshSite } from '../lib/refreshSite'
+import { noteDraftSave, refreshSite } from '../lib/refreshSite'
 import { slugify } from '../lib/slugify'
 
 export const Posts: CollectionConfig = {
@@ -127,6 +127,7 @@ export const Posts: CollectionConfig = {
         return data
       },
     ],
+    beforeOperation: [noteDraftSave],
     afterChange: [refreshSite],
     afterDelete: [refreshSite],
   },

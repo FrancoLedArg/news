@@ -21,7 +21,7 @@ export default buildConfig({
   admin: {
     user: Staff.slug,
     components: {
-      afterNavLinks: ['/components/AdsMap/AdsMapNavLink#AdsMapNavLink'],
+      Nav: '/components/admin/AdminNav#AdminNav',
       views: {
         adsMap: { Component: '/components/AdsMap/AdsMapView#AdsMapView', path: adsMapPath },
       },

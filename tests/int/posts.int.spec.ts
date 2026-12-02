@@ -253,9 +253,46 @@ describe('Posts', () => {
   it('logs a failed cache refresh instead of failing the save', async () => {
     vi.stubEnv('NEXT_RUNTIME', 'nodejs') // as inside Next.js, where the refresh is tried; outside a request it fails
     const spy = vi.spyOn(payload.logger, 'error')
-    const post = await create('cache')
-    expect(post.id).toBeTruthy()
+    const post = await publish((await create('cache')).id)
+    expect(post._status).toBe('published')
     expect(spy).toHaveBeenCalled()
+    spy.mockRestore()
+    vi.unstubAllEnvs()
+  })
+
+  it('refreshes the site only when a save changes what readers see', async () => {
+    vi.stubEnv('NEXT_RUNTIME', 'nodejs')
+    // Outside a request every refresh attempt fails and is logged, so each log line is one refresh.
+    const spy = vi.spyOn(payload.logger, 'error')
+    const refreshes = async (save: () => Promise<unknown>) => {
+      spy.mockClear()
+      await save()
+      return spy.mock.calls.length
+    }
+    const draftSave = (id: number, title: string, autosave = false) =>
+      payload.update({
+        collection: 'posts',
+        id,
+        data: { title: `${marker} ${title}` },
+        draft: true,
+        autosave,
+      })
+
+    let id = 0
+    expect(await refreshes(async () => (id = (await create('refresco')).id))).toBe(0)
+    expect(await refreshes(() => draftSave(id, 'refresco autoguardado', true))).toBe(0)
+    expect(await refreshes(() => publish(id))).toBe(1)
+    expect(await refreshes(() => draftSave(id, 'refresco cambio', true))).toBe(0)
+    expect(await refreshes(() => draftSave(id, 'refresco borrador'))).toBe(0)
+    expect(await refreshes(() => publish(id))).toBe(1)
+    await draftSave(id, 'refresco otro cambio', true)
+    // Payload's Unpublish button sends a non-draft save with _status draft; here a newer draft is pending too.
+    expect(
+      await refreshes(() =>
+        payload.update({ collection: 'posts', id, data: { _status: 'draft' } }),
+      ),
+    ).toBe(1)
+    expect(await refreshes(() => payload.delete({ collection: 'posts', id }))).toBe(1)
     spy.mockRestore()
     vi.unstubAllEnvs()
   })
