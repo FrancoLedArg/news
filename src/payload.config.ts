@@ -26,6 +26,7 @@ export default buildConfig({
     components: {
       Nav: '/components/admin/AdminNav#AdminNav',
       views: {
+        dashboard: { Component: '/components/admin/StartScreen#StartScreen' },
         adsMap: { Component: '/components/AdsMap/AdsMapView#AdsMapView', path: adsMapPath },
       },
     },

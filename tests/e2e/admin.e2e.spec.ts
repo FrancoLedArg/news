@@ -1,7 +1,9 @@
 import { test, expect } from '@playwright/test'
 import { getPayload } from 'payload'
 import config from '../../src/payload.config.js'
+import type { Reading } from '../../src/payload-types.js'
 import { login, loginCode } from '../helpers/login'
+import { restoreReadings } from '../helpers/readings'
 import { seedTestStaff, cleanupTestStaff, testStaff } from '../helpers/seedStaff'
 
 const offStaff = { name: 'Sin acceso e2e', email: 'e2e-staff-off@example.com', access: false }
@@ -73,5 +75,37 @@ test.describe('Admin', () => {
     await expect(page.getByText('Esta cuenta no tiene acceso al panel.')).toBeVisible()
     await page.goto('/admin')
     await expect(page).toHaveURL(/\/admin\/login/)
+  })
+
+  test('opens on the start screen, with a weather service down and the dollar working', async ({
+    page,
+  }) => {
+    const payload = await getPayload({ config })
+    const before: Reading = await payload.findGlobal({ slug: 'readings' })
+    const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString()
+    await payload.updateGlobal({
+      slug: 'readings',
+      data: { weather: { readAt: ago(90) }, dollar: { readAt: ago(10) } },
+    })
+    try {
+      await login({ page, user: testStaff })
+      await expect(page.getByRole('heading', { name: 'Hola, Staff' })).toBeVisible()
+      await expect(page.getByRole('link', { name: 'Nueva nota' })).toHaveAttribute(
+        'href',
+        '/admin/collections/posts/create',
+      )
+      // The menu has its own Ver el sitio link; this is the start screen's button.
+      await expect(page.locator('a.btn', { hasText: 'Ver el sitio' })).toHaveAttribute(
+        'target',
+        '_blank',
+      )
+      for (const box of ['Publicidad', 'Borradores']) {
+        await expect(page.getByRole('heading', { name: box })).toBeVisible()
+      }
+      await expect(page.locator('section', { hasText: 'SMN' })).toContainText(/Caído\s*desde/)
+      await expect(page.locator('section', { hasText: 'DolarApi' })).toContainText('Funciona')
+    } finally {
+      await restoreReadings(payload, before)
+    }
   })
 })

@@ -30,6 +30,20 @@ const finite = (n: unknown) => typeof n === 'number' && Number.isFinite(n)
 const isRecent = (readAt: string | null | undefined, now: Date, limit: number) =>
   Boolean(readAt) && now.getTime() - new Date(readAt!).getTime() <= limit
 
+/**
+ * Whether a source works, for the start screen: down once its last good reading is over 1 hour old, which means
+ * two refreshes in a row failed (ADR 0013). The time is that reading's, with the day if it was not today.
+ */
+export function serviceStatus(readAt: string | null | undefined, now: Date) {
+  const at = readAt ? new Date(readAt) : null
+  const time =
+    at &&
+    (argentinaDay(at) === argentinaDay(now)
+      ? clock.format(at)
+      : `${dayMonth(at)} ${clock.format(at)}`)
+  return { down: !isRecent(readAt, now, hour), time }
+}
+
 /** What the weather widget shows, or null ("no disponible") when the last good reading is missing or over 1 hour old. */
 export function weatherToShow(weather: Reading['weather'], now: Date) {
   if (!weather || !isRecent(weather.readAt, now, hour)) return null

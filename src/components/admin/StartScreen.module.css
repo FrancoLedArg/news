@@ -1,0 +1,248 @@
+/* The start screen (#104), look A: Payload's theme variables, so light and dark follow the admin's theme. */
+.screen {
+  /* Payload's "success" is blue; "Funciona" and "En el sitio" are green (#104), so green follows the theme here. */
+  --ok: #3f9a5b;
+  --ok-bg: #e6f4ea;
+  --ok-fg: #1e6b35;
+
+  display: grid;
+  gap: 28px;
+  padding-block: 32px 40px;
+}
+
+:global(html[data-theme='dark']) .screen {
+  --ok: #5cbf7a;
+  --ok-bg: #1b3324;
+  --ok-fg: #9fd8ae;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.head h1 {
+  margin: 0;
+}
+
+.date {
+  margin: 2px 0 0;
+  color: var(--theme-elevation-500);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 28px;
+}
+
+/* The right column stretches to the left one's height; the extra goes to the three same-height boxes. */
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.trio {
+  flex: 1;
+  display: grid;
+  grid-auto-rows: 1fr;
+  gap: 28px;
+}
+
+.card {
+  display: grid;
+  gap: 16px;
+  align-content: space-between;
+  padding: 18px 20px 20px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-l);
+  background: var(--theme-elevation-0);
+}
+
+.alert {
+  border-color: var(--theme-error-500);
+}
+
+.cardHead {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cardHead h2 {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.cardHead h2 svg {
+  color: var(--theme-elevation-500);
+}
+
+.more {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--theme-elevation-500);
+  text-decoration: none;
+}
+
+.more:hover {
+  color: var(--theme-text);
+}
+
+.states {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.states li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.states li span {
+  flex: 1;
+}
+
+.states b,
+.count b {
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  color: var(--theme-elevation-500);
+}
+
+.square {
+  width: 10px;
+  height: 10px;
+  border: 1px solid;
+  border-radius: 3px;
+}
+
+.ok {
+  background: var(--ok-bg);
+  border-color: var(--ok);
+}
+
+.warn {
+  background: var(--theme-warning-100);
+  border-color: var(--theme-warning-500);
+}
+
+.info {
+  border-color: var(--theme-elevation-800);
+}
+
+.off {
+  border: 1.5px dashed var(--theme-elevation-400);
+}
+
+.count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.count b {
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.service {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.serviceIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--theme-elevation-100);
+}
+
+.serviceName {
+  display: grid;
+}
+
+.serviceName small {
+  font-size: 12px;
+  color: var(--theme-elevation-500);
+}
+
+.band {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 14px 16px;
+  border-radius: var(--style-radius-m);
+}
+
+.band b {
+  flex: 1;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.band span {
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.good {
+  background: var(--ok-bg);
+  color: var(--ok-fg);
+}
+
+.bad {
+  background: var(--theme-error-100);
+  color: var(--theme-error-800);
+}
+
+/* On a phone everything stacks. */
+@media (max-width: 1024px) {
+  .cols {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .screen,
+  .cols,
+  .side,
+  .trio {
+    gap: 20px;
+  }
+
+  .actions {
+    width: 100%;
+  }
+
+  .actions > * {
+    flex: 1;
+  }
+}
