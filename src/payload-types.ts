@@ -134,6 +134,10 @@ export interface StaffAuthOperations {
 export interface Staff {
   id: number;
   name: string;
+  /**
+   * Apagado: no puede entrar al panel. Su nombre sigue en sus notas.
+   */
+  access?: boolean | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -368,6 +372,7 @@ export interface PayloadMigration {
  */
 export interface StaffSelect<T extends boolean = true> {
   name?: T;
+  access?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -546,6 +551,14 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
  */
 export interface Reading {
   id: number;
+  /**
+   * Aparecen en el pie del sitio. Cada campo acepta solo un enlace de esa red. Vacío: no aparece en el sitio.
+   */
+  social?: {
+    youtube?: string | null;
+    instagram?: string | null;
+    facebook?: string | null;
+  };
   weather?: {
     temperature?: number | null;
     high?: number | null;
@@ -574,6 +587,13 @@ export interface Reading {
  * via the `definition` "readings_select".
  */
 export interface ReadingsSelect<T extends boolean = true> {
+  social?:
+    | T
+    | {
+        youtube?: T;
+        instagram?: T;
+        facebook?: T;
+      };
   weather?:
     | T
     | {
