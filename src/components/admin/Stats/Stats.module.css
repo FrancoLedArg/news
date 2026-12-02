@@ -3,17 +3,11 @@
   --line: var(--theme-elevation-150);
   --muted: var(--theme-elevation-500);
   --series: var(--theme-elevation-1000);
-  /* Payload's --theme-success is blue; the prototype's quiet green for "up". */
-  --ok-fg: #1e6b35;
   display: grid;
   gap: 28px;
   align-content: start;
   padding-block: 8px 48px;
   min-width: 0;
-}
-
-:global(html[data-theme='dark']) .page {
-  --ok-fg: #9fd8ae;
 }
 
 .page h1 {

@@ -1,19 +1,9 @@
 /* The start screen (#104), look A: Payload's theme variables, so light and dark follow the admin's theme. */
+/* "Funciona" and "En el sitio" use the shared --ok greens from custom.scss. */
 .screen {
-  /* Payload's "success" is blue; "Funciona" and "En el sitio" are green (#104), so green follows the theme here. */
-  --ok: #3f9a5b;
-  --ok-bg: #e6f4ea;
-  --ok-fg: #1e6b35;
-
   display: grid;
   gap: 28px;
   padding-block: 32px 40px;
-}
-
-:global(html[data-theme='dark']) .screen {
-  --ok: #5cbf7a;
-  --ok-bg: #1b3324;
-  --ok-fg: #9fd8ae;
 }
 
 .head {

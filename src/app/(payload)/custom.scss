@@ -5,6 +5,16 @@
   --style-radius-s: 4px;
   --style-radius-m: 8px;
   --style-radius-l: 12px;
+  // The one "ok" green (Funciona, En el sitio, a rise). Payload's "success" palette is blue, so it can't serve.
+  --ok: #3f9a5b;
+  --ok-bg: #e6f4ea;
+  --ok-fg: #1e6b35;
+}
+
+html[data-theme='dark'] {
+  --ok: #5cbf7a;
+  --ok-bg: #1b3324;
+  --ok-fg: #9fd8ae;
 }
 
 // ===== The admin menu (#103), src/components/admin/AdminNav.tsx =====
