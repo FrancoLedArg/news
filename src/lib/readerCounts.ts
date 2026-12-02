@@ -189,11 +189,18 @@ export function postCounts(
 
 /**
  * Más leídas (#93): posts by visits in the last 7 days (the day of `now` and the 6 before, Argentina time), most
- * read first. The caller keeps the first 5 that are still published.
+ * read first, posts in the Papelera left out. The caller keeps the first 5 that are still published.
  */
 export async function mostRead(payload: Payload, now: Date) {
   const from = argentinaDay(new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000)) // Argentina has no summer time
-  const rows = await postCounts(payload, { kind: 'source', from, to: argentinaDay(now) }, ['post'])
+  // Raw SQL doesn't skip posts in the Papelera the way payload.find does.
+  const rows = await sum(
+    payload,
+    'reader_post_counts',
+    sql`kind = 'source' and day between ${from} and ${argentinaDay(now)}
+      and post_id in (select id from posts where deleted_at is null)`,
+    ['post'],
+  )
   return rows
     .map(({ post, count }) => ({ post: post as number, count }))
     .sort((a, b) => b.count - a.count)

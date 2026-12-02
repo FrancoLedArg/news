@@ -8,6 +8,7 @@ import * as migration_20261124_212447_block_location_from_map from './20261124_2
 import * as migration_20261124_215648_widgets_and_readings from './20261124_215648_widgets_and_readings';
 import * as migration_20261202_200907_staff_access_and_social_links from './20261202_200907_staff_access_and_social_links';
 import * as migration_20261202_204220_reader_counts from './20261202_204220_reader_counts';
+import * as migration_20261202_205438_posts_trash from './20261202_205438_posts_trash';
 
 export const migrations = [
   {
@@ -58,6 +59,11 @@ export const migrations = [
   {
     up: migration_20261202_204220_reader_counts.up,
     down: migration_20261202_204220_reader_counts.down,
-    name: '20261202_204220_reader_counts'
+    name: '20261202_204220_reader_counts',
+  },
+  {
+    up: migration_20261202_205438_posts_trash.up,
+    down: migration_20261202_205438_posts_trash.down,
+    name: '20261202_205438_posts_trash'
   },
 ];
