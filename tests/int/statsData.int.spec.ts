@@ -32,7 +32,10 @@ describe('Statistics page data', () => {
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
     await cleanup()
-    const category = await payload.create({ collection: 'categories', data: { name: categoryName } })
+    const category = await payload.create({
+      collection: 'categories',
+      data: { name: categoryName },
+    })
     // Draft posts given a publish moment directly: no cover image needed, no refresh.
     for (const [name, publishedAt] of [
       ['A', '2000-03-02T10:00:00-03:00'],

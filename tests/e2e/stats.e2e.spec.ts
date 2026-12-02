@@ -63,9 +63,15 @@ test.describe('Statistics page', () => {
     await expect(best.getByRole('listitem').filter({ hasText: title })).toContainText('1.500')
     await expect(page.getByRole('region', { name: 'Más compartidas' })).toContainText('2 %')
 
-    await page.getByRole('navigation', { name: 'Período' }).getByRole('link', { name: 'Año' }).click()
+    await page
+      .getByRole('navigation', { name: 'Período' })
+      .getByRole('link', { name: 'Año' })
+      .click()
     await expect(page).toHaveURL(/periodo=ano/)
-    await page.getByRole('navigation', { name: 'Período' }).getByRole('link', { name: 'Mes' }).click()
+    await page
+      .getByRole('navigation', { name: 'Período' })
+      .getByRole('link', { name: 'Mes' })
+      .click()
     const label = await page.getByText(/^[A-Z][a-z]+ \d{4}$/).textContent()
     await page.getByRole('link', { name: 'Anterior' }).click()
     await expect(page.getByText(/^[A-Z][a-z]+ \d{4}$/)).not.toHaveText(label!)
