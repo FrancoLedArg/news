@@ -55,7 +55,10 @@ test.describe('Statistics page', () => {
   test('opens from the menu, steps through periods and opens one post', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await login({ page, user: testStaff })
-    await page.getByRole('link', { name: 'Estadísticas' }).click()
+    await page
+      .getByRole('navigation', { name: 'Menú del panel' })
+      .getByRole('link', { name: 'Estadísticas' })
+      .click()
     await expect(page.getByRole('heading', { level: 1, name: 'Estadísticas' })).toBeVisible()
 
     await page.goto(`/admin/estadisticas?periodo=semana&dia=${publishDay}`)
