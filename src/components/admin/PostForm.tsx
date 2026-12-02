@@ -122,7 +122,7 @@ function Sheet({ place, part, post }: { place: Place; part: Part; post: Post }) 
   const photo = <div className={at('photo')} style={image ? photoStyle(image) : undefined} />
   const kicker = <div className={at('category')}>{category?.name ?? 'Categoría'} · Hace 2 h</div>
   const title = <div className={at('title')}>{text(values.title, 'El título de la nota')}</div>
-  const summary = <div className={at('summary')}>{text(values.summary, 'Acá sale la bajada.')}</div>
+  const summary = <div className={at('summary')}>{text(values.summary, 'Aquí va la bajada.')}</div>
 
   if (place === 'Portada')
     return (

@@ -84,7 +84,7 @@ describe('The ads map', () => {
     const uno = await createAd('Uno')
     const dos = await createAd('Dos')
     const arriba = await createAd('Arriba', { location: 'banner' })
-    const changed = 'Otra persona cambió el mapa. Recargá para ver los cambios.'
+    const changed = 'Otra persona cambió el mapa. Recargue la página para ver los cambios.'
 
     await expect(move({ id: uno.id, after: arriba.id, before: null })).rejects.toThrow(changed)
     await expect(move({ id: arriba.id, after: null, before: uno.id })).rejects.toThrow(changed)

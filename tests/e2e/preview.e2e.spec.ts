@@ -11,7 +11,7 @@ const title = `Borrador ${marker}`
 const slug = `borrador-e2e-${stamp}`
 const publishedTitle = `Nota publicada ${marker}`
 const hiddenTitle = `Borrador con categoría ${marker}`
-const bar = 'Vista previa: estás viendo el último borrador guardado'
+const bar = 'Vista previa: se muestra el último borrador guardado'
 
 let publishedId: number
 let publishedSlug: string

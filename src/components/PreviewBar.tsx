@@ -20,7 +20,7 @@ export async function PreviewBar() {
       role="status"
       className="flex flex-wrap items-center justify-center gap-x-3 bg-[#0d0d0d] px-4 py-1 text-sm text-[#e2e2da]"
     >
-      <span>Vista previa: estás viendo el último borrador guardado</span>
+      <span>Vista previa: se muestra el último borrador guardado</span>
       <Suspense>
         <BackToEdit className={button} />
       </Suspense>
