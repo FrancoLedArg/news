@@ -325,10 +325,16 @@ export interface Category {
  */
 export interface Post {
   id: number;
+  /**
+   * La primera es la principal.
+   */
+  categories: (number | Category)[];
   title: string;
   summary: string;
+  publishedAt?: string | null;
   coverImage: number | Image;
   coverCaption?: string | null;
+  photoCredit?: string | null;
   body?: {
     root: {
       type: string;
@@ -344,9 +350,8 @@ export interface Post {
     };
     [k: string]: unknown;
   } | null;
-  categories: (number | Category)[];
+  credits?: string | null;
   author?: (number | null) | Staff;
-  publishedAt?: string | null;
   slug?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -623,14 +628,16 @@ export interface CategoriesSelect<T extends boolean = true> {
  * via the `definition` "posts_select".
  */
 export interface PostsSelect<T extends boolean = true> {
+  categories?: T;
   title?: T;
   summary?: T;
+  publishedAt?: T;
   coverImage?: T;
   coverCaption?: T;
+  photoCredit?: T;
   body?: T;
-  categories?: T;
+  credits?: T;
   author?: T;
-  publishedAt?: T;
   slug?: T;
   updatedAt?: T;
   createdAt?: T;

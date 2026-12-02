@@ -62,7 +62,12 @@ export default buildConfig({
           dragAndDrop: 'arrastre y suelte un archivo',
           selectFile: 'Seleccione un archivo',
         },
-        version: { unpublishedSuccessfully: 'Se despublicó correctamente.' },
+        version: {
+          unpublishedSuccessfully: 'Se despublicó correctamente.',
+          // The form's status speaks like the post list (#106): Borrador, Pendiente, Publicada.
+          changed: 'Pendiente',
+          published: 'Publicada',
+        },
         general: {
           changesNotSaved: 'Sus cambios no se guardaron. Si sale ahora, se perderán.',
           unsavedChanges: 'Tiene cambios sin guardar. Guárdelos o descártelos antes de continuar.',

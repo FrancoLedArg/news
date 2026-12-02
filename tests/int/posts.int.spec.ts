@@ -95,6 +95,38 @@ describe('Posts', () => {
     ).rejects.toThrow(/Imagen principal/)
   })
 
+  it('publishes without Epígrafe, Crédito de la foto and Créditos de la nota, and keeps them when given', async () => {
+    const bare = await publish((await create('sin creditos')).id)
+    expect(bare._status).toBe('published')
+    expect(bare.photoCredit).toBeFalsy()
+
+    const credited = await publish((await create('con creditos')).id, {
+      coverCaption: 'El intendente, el lunes.',
+      photoCredit: 'Foto: Lucía Paz',
+      credits: 'Texto: Martín Ríos',
+    })
+    expect(credited).toMatchObject({
+      coverCaption: 'El intendente, el lunes.',
+      photoCredit: 'Foto: Lucía Paz',
+      credits: 'Texto: Martín Ríos',
+    })
+  })
+
+  it('refuses a Título over 80 characters and a Bajada over 200', async () => {
+    const post = await create('largo')
+    // Keeps the marker, so the clean-up finds it.
+    await expect(publish(post.id, { title: `${marker} ${'x'.repeat(80)}` })).rejects.toThrow(
+      /Título/,
+    )
+    await expect(publish(post.id, { summary: 'x'.repeat(201) })).rejects.toThrow(/Bajada/)
+  })
+
+  it('shows the form status in the post list words: Pendiente and Publicada (#106)', async () => {
+    const { version } = (await config).i18n.translations.es as { version: Record<string, string> }
+    // Payload's own Spanish already says Borrador; it says Modificado and Publicado for the other two.
+    expect(version).toMatchObject({ changed: 'Pendiente', published: 'Publicada' })
+  })
+
   it('publishes a "Video o red social" only with a YouTube, Instagram, X or Facebook link', async () => {
     const body = (url: string) => ({
       root: {

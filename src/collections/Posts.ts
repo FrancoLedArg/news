@@ -4,6 +4,9 @@ import { noteDraftSave, refreshSite } from '../lib/refreshSite'
 import { slugify } from '../lib/slugify'
 import { postBodyEditor } from './postBody'
 
+const infoLabel = '/components/admin/PostForm#PostFieldLabel'
+const charCount = '/components/admin/CharCount#CharCount'
+
 export const Posts: CollectionConfig = {
   slug: 'posts',
   labels: { singular: 'Nota', plural: 'Notas' },
@@ -13,38 +16,30 @@ export const Posts: CollectionConfig = {
     pagination: { defaultLimit: 25 },
     components: { beforeListTable: ['/components/admin/PostFilters#PostFilters'] },
     // Payload's Preview button: opens the draft on its real page through the preview route.
-    preview: ({ slug }) =>
+    // "editar" gives the preview bar its "Volver a editar" link (#108).
+    preview: ({ id, slug }) =>
       typeof slug === 'string'
-        ? `/preview?${new URLSearchParams({ path: `/nota/${slug}`, previewSecret: process.env.PREVIEW_SECRET || '' })}`
+        ? `/preview?${new URLSearchParams({
+            path: `/nota/${slug}?${new URLSearchParams({ editar: String(id) })}`,
+            previewSecret: process.env.PREVIEW_SECRET || '',
+          })}`
         : null,
   },
   defaultSort: '-updatedAt',
-  versions: { drafts: true },
+  // Autosave keeps the preview on the latest text (#108). Scheduling stays off (#117).
+  versions: { drafts: { autosave: true } },
   // Eliminar moves a post to the Papelera; deleting for good happens only there (#105).
   trash: true,
+  // One column in the post page's order (#106), under the "Falta" box: Categorías, Título, Bajada, the author line,
+  // the photo, Texto, Créditos de la nota.
   fields: [
     {
-      name: 'title',
-      label: 'Título',
-      type: 'text',
-      required: true,
-      admin: { components: { Cell: '/components/admin/PostTitleCell#PostTitleCell' } },
-    },
-    { name: 'summary', label: 'Bajada', type: 'textarea', required: true },
-    {
-      name: 'coverImage',
-      label: 'Imagen principal',
-      type: 'upload',
-      relationTo: 'images',
-      required: true,
-    },
-    { name: 'coverCaption', label: 'Epígrafe', type: 'text' },
-    {
-      name: 'body',
-      label: 'Texto',
-      type: 'richText',
-      editor: postBodyEditor,
-      admin: { className: 'post-body' },
+      name: 'missing',
+      type: 'ui',
+      admin: {
+        disableListColumn: true,
+        components: { Field: '/components/admin/PostForm#PostMissing' },
+      },
     },
     {
       name: 'categories',
@@ -54,13 +49,29 @@ export const Posts: CollectionConfig = {
       hasMany: true,
       required: true,
       minRows: 1,
+      admin: { description: 'La primera es la principal.', components: { Label: infoLabel } },
     },
     {
-      name: 'author',
-      label: 'Autor',
-      type: 'relationship',
-      relationTo: 'staff',
-      admin: { readOnly: true, position: 'sidebar' },
+      name: 'title',
+      label: 'Título',
+      type: 'text',
+      required: true,
+      maxLength: 80,
+      admin: {
+        components: {
+          Cell: '/components/admin/PostTitleCell#PostTitleCell',
+          Label: infoLabel,
+          Description: charCount,
+        },
+      },
+    },
+    {
+      name: 'summary',
+      label: 'Bajada',
+      type: 'textarea',
+      required: true,
+      maxLength: 200,
+      admin: { rows: 2, components: { Label: infoLabel, Description: charCount } },
     },
     {
       name: 'publishedAt',
@@ -68,9 +79,58 @@ export const Posts: CollectionConfig = {
       type: 'date',
       admin: {
         readOnly: true,
-        position: 'sidebar',
-        components: { Cell: '/components/admin/PostListCells#PublishedCell' },
+        components: {
+          Cell: '/components/admin/PostListCells#PublishedCell',
+          // In the form: the read-only author line (Escrita por, the date, minutes of reading, the address).
+          Field: '/components/admin/PostInfoLine#PostInfoLine',
+        },
       },
+    },
+    {
+      name: 'coverImage',
+      label: 'Imagen principal',
+      type: 'upload',
+      relationTo: 'images',
+      required: true,
+      admin: { components: { Field: '/components/admin/CoverPhoto#CoverPhoto' } },
+    },
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'coverCaption',
+          label: 'Epígrafe',
+          type: 'text',
+          admin: { components: { Label: infoLabel } },
+        },
+        {
+          name: 'photoCredit',
+          label: 'Crédito de la foto',
+          type: 'text',
+          admin: { width: '280px', components: { Label: infoLabel } },
+        },
+      ],
+    },
+    {
+      name: 'body',
+      label: 'Texto',
+      type: 'richText',
+      editor: postBodyEditor,
+      admin: { className: 'post-body' },
+    },
+    {
+      name: 'credits',
+      label: 'Créditos de la nota',
+      type: 'text',
+      admin: { components: { Label: infoLabel } },
+    },
+    // Set by the hooks below; the author line shows them.
+    {
+      name: 'author',
+      label: 'Autor',
+      type: 'relationship',
+      relationTo: 'staff',
+      admin: { readOnly: true, hidden: true },
     },
     {
       name: 'slug',
@@ -78,7 +138,7 @@ export const Posts: CollectionConfig = {
       type: 'text',
       unique: true,
       index: true,
-      admin: { readOnly: true, position: 'sidebar' },
+      admin: { readOnly: true, hidden: true },
     },
     // List columns only (#105).
     {

@@ -19,16 +19,31 @@ let categorySlug: string
 
 async function cleanup() {
   const payload = await getPayload({ config })
-  await payload.delete({ collection: 'posts', where: { title: { like: marker } } })
+  // "Nueva nota" saves an empty post and autosave fills only its draft, so look the title up in the drafts.
+  const { docs } = await payload.find({
+    collection: 'posts',
+    where: { title: { like: marker } },
+    draft: true,
+    trash: true,
+    limit: 0,
+    select: {},
+  })
+  const ids = docs.map((doc) => doc.id)
+  await payload.delete({ collection: 'posts', where: { id: { in: ids } }, trash: true })
   await payload.delete({ collection: 'categories', where: { name: { like: marker } } })
   await payload.delete({ collection: 'images', where: { alt: { like: marker } } })
 }
 
-async function saveDraft(page: Page) {
+// Posts save themselves while staff type (#108): fills a field and waits for the autosave that carries it.
+async function typeAndAutosave(page: Page, selector: string, text: string) {
   const saved = page.waitForResponse(
-    (r) => r.url().includes('/api/posts') && r.request().method() !== 'GET' && r.ok(),
+    (r) =>
+      r.url().includes('/api/posts/') &&
+      r.request().method() === 'PATCH' &&
+      !!r.request().postData()?.includes(text) &&
+      r.ok(),
   )
-  await page.locator('#action-save-draft').click()
+  await page.fill(selector, text)
   await saved
 }
 
@@ -89,14 +104,15 @@ test.describe('Draft preview', () => {
     const reader = await (await browser.newContext()).newPage()
     await login({ page, user: testStaff })
 
+    // "Nueva nota" starts a saved draft right away (autosave), so it opens on its own address.
     await page.goto('/admin/collections/posts/create')
-    await page.fill('#field-title', title)
-    await page.fill('#field-summary', 'Bajada del borrador')
-    await saveDraft(page)
-    await expect(page).toHaveURL(/\/admin\/collections\/posts\/\d+/)
+    await expect(page).toHaveURL(/\/admin\/collections\/posts\/\d+$/)
+    const id = page.url().split('/').pop()
+    await typeAndAutosave(page, '#field-title', title)
+    await typeAndAutosave(page, '#field-summary', 'Bajada del borrador')
 
     let preview = await openPreview(page)
-    await expect(preview).toHaveURL(`/nota/${slug}`)
+    await expect(preview).toHaveURL(`/nota/${slug}?editar=${id}`)
     await expect(preview.getByRole('heading', { level: 1 })).toHaveText(title)
     await expect(preview.getByText('Bajada del borrador')).toBeVisible()
     await expect(preview.getByRole('status')).toContainText(bar)
@@ -106,9 +122,16 @@ test.describe('Draft preview', () => {
       await expect(reader.getByRole('heading', { name: 'Nota no encontrada' })).toBeVisible()
     })
 
-    await test.step('"Salir" shows the page readers see: the 404 for a draft', async () => {
+    await test.step('"Volver a editar" goes back to the post in the admin', async () => {
+      await expect(preview.getByRole('link', { name: 'Volver a editar' })).toHaveAttribute(
+        'href',
+        `/admin/collections/posts/${id}`,
+      )
+    })
+
+    await test.step('"Salir" ends the preview and goes to Home as readers see it', async () => {
       await preview.getByRole('button', { name: 'Salir' }).click()
-      await expect(preview.getByRole('heading', { name: 'Nota no encontrada' })).toBeVisible()
+      await expect(preview).toHaveURL('/')
       await expect(preview.getByText(bar)).toBeHidden()
       expect(await hasPreviewCookie(page.context())).toBe(false)
       await preview.close()
@@ -133,18 +156,16 @@ test.describe('Draft preview', () => {
     const reader = await (await browser.newContext()).newPage()
     await login({ page, user: testStaff })
     await page.goto(`/admin/collections/posts/${publishedId}`)
-    await page.fill('#field-summary', 'Bajada en borrador')
-    await saveDraft(page)
+    await typeAndAutosave(page, '#field-summary', 'Bajada en borrador')
 
     const preview = await openPreview(page)
-    await expect(preview).toHaveURL(`/nota/${publishedSlug}`)
+    await expect(preview).toHaveURL(`/nota/${publishedSlug}?editar=${publishedId}`)
     await expect(preview.getByText('Bajada en borrador')).toBeVisible()
     await reader.goto(`/nota/${publishedSlug}`)
     await expect(reader.getByText('Bajada publicada')).toBeVisible()
 
     await test.step('a new save shows on reload', async () => {
-      await page.fill('#field-summary', 'Bajada cambiada')
-      await saveDraft(page)
+      await typeAndAutosave(page, '#field-summary', 'Bajada cambiada')
       await preview.reload()
       await expect(preview.getByText('Bajada cambiada')).toBeVisible()
     })
@@ -158,11 +179,18 @@ test.describe('Draft preview', () => {
       }
     })
 
-    await test.step('"Salir" shows the published post', async () => {
-      await preview.goto(`/nota/${publishedSlug}`)
+    await test.step('"Salir" goes to Home with the published post; its page shows the published version', async () => {
+      // Away from the post it previews, "Volver a editar" goes to the post list.
+      await preview.goto('/')
+      await expect(preview.getByRole('link', { name: 'Volver a editar' })).toHaveAttribute(
+        'href',
+        '/admin/collections/posts',
+      )
       await preview.getByRole('button', { name: 'Salir' }).click()
-      await expect(preview.getByText('Bajada publicada')).toBeVisible()
       await expect(preview.getByText(bar)).toBeHidden()
+      await expect(preview.getByRole('heading', { name: publishedTitle })).toBeVisible()
+      await preview.goto(`/nota/${publishedSlug}`)
+      await expect(preview.getByText('Bajada publicada')).toBeVisible()
     })
   })
 
