@@ -104,6 +104,7 @@ export const Blocks: CollectionConfig = {
       type: 'select',
       required: true,
       defaultValue: 'ad',
+      admin: { isClearable: false },
       options: [
         { label: 'Publicidad', value: 'ad' },
         { label: 'Promoción propia', value: 'promo' },

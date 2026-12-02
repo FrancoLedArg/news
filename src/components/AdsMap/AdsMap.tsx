@@ -5,9 +5,12 @@ import {
   DndContext,
   KeyboardSensor,
   PointerSensor,
+  pointerWithin,
   useSensor,
   useSensors,
+  type CollisionDetection,
   type DragEndEvent,
+  type UniqueIdentifier,
 } from '@dnd-kit/core'
 import {
   arrayMove,
@@ -81,6 +84,7 @@ function useBlockPanel() {
   const panel = editing && (
     <DocumentDrawer
       initialData={editing.id ? undefined : { location: editing.location, type: editing.type }}
+      redirectAfterCreate={false}
       onSave={() => router.refresh()}
       onDuplicate={() => router.refresh()}
     />
@@ -115,14 +119,25 @@ export function AdsMap({ banner, side, endedCount, endedHref }: Props) {
   const now = new Date()
   const stateOf = (b: Block) => adState(b, now)
 
+  const placeOf = (id: UniqueIdentifier) =>
+    (['banner', 'side'] as const).find((l) => lists[l].some((b) => b.id === id))!
+  // Blocks never change place (their images have other sizes), so a drag only meets blocks of its own place:
+  // under the pointer, or the nearest one when moved with the keyboard.
+  const ownPlace: CollisionDetection = (args) => {
+    const own = {
+      ...args,
+      droppableContainers: args.droppableContainers.filter(
+        (c) => placeOf(c.id) === placeOf(args.active.id),
+      ),
+    }
+    return args.pointerCoordinates ? pointerWithin(own) : closestCenter(own)
+  }
+
   async function onDragEnd({ active, over }: DragEndEvent) {
     if (!over || active.id === over.id) return
-    const location = (['banner', 'side'] as const).find((l) =>
-      lists[l].some((b) => b.id === active.id),
-    )!
+    const location = placeOf(active.id)
     const list = lists[location]
     const to = list.findIndex((b) => b.id === over.id)
-    // Blocks never change place: their images have other sizes.
     if (to < 0) return
     const moved = arrayMove(
       list,
@@ -213,7 +228,12 @@ export function AdsMap({ banner, side, endedCount, endedHref }: Props) {
           )
         })}
       </div>
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+      <DndContext
+        id="ads-map"
+        sensors={sensors}
+        collisionDetection={ownPlace}
+        onDragEnd={onDragEnd}
+      >
         <div className={styles.site}>
           <div className={styles.wireframe} style={{ height: 40 }}>
             Encabezado y menú
