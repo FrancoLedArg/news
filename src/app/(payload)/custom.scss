@@ -510,3 +510,358 @@ body:has(.collection-edit--blocks) :is(#action-delete, #action-create) {
 .embed-label__network {
   color: var(--theme-elevation-500);
 }
+
+// ===== The post form (#106, #108, #109): one column in the post page's order =====
+
+.collection-edit--posts {
+  .document-fields__fields {
+    width: 100%;
+    max-width: 820px;
+    margin-inline: auto;
+  }
+
+  // Small labels, normal-size inputs in boxes.
+  label.field-label:not(.unstyled) {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--theme-text);
+  }
+}
+
+// Payload's "⋯" keeps Despublicar, Duplicar and Mover a la papelera; new posts start from "Nueva nota".
+body:has(.collection-edit--posts) {
+  #action-create {
+    display: none;
+  }
+
+  #action-delete {
+    font-size: 0;
+
+    &::after {
+      content: 'Mover a la papelera';
+      font-size: 13px;
+    }
+  }
+}
+
+// "Falta" on top: each missing item is a button that jumps to its field.
+.post-missing {
+  display: flex;
+  margin-bottom: var(--spacing-field);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 10px 14px;
+  border-radius: var(--style-radius-m);
+  background: var(--theme-error-100);
+  color: var(--theme-error-800);
+  font-size: 13.5px;
+}
+
+.post-missing__item {
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--theme-error-500) 45%, transparent);
+  border-radius: 999px;
+  background: var(--theme-bg);
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+// A label with its "i" button.
+.post-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+
+  label.field-label:not(.unstyled) {
+    margin-right: 0;
+  }
+}
+
+.field-info {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-bottom: calc(var(--base) * 0.25);
+  padding: 0;
+  border: 1.5px solid var(--theme-elevation-500);
+  border-radius: 50%;
+  background: none;
+  color: var(--theme-elevation-500);
+  font:
+    italic 700 11px/1 Georgia,
+    serif;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--theme-text);
+    color: var(--theme-text);
+  }
+}
+
+.field-info__window {
+  width: min(600px, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-m);
+  background: var(--theme-bg);
+  color: var(--theme-text);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 18%);
+  font-size: 13.5px;
+  line-height: 1.45;
+
+  &::backdrop {
+    background: rgb(0 0 0 / 25%);
+  }
+
+  p {
+    margin: 0 0 12px;
+  }
+}
+
+.field-info__places {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  align-items: start;
+  gap: 10px;
+
+  figure {
+    display: grid;
+    gap: 5px;
+    margin: 0;
+  }
+
+  figcaption {
+    color: var(--theme-elevation-500);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+}
+
+// The post drawn small: the part the field fills is outlined, the rest faded.
+.sheet {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 6px;
+  font-size: 10px;
+  line-height: 1.35;
+
+  > * {
+    border-radius: 3px;
+  }
+
+  > :not(.sheet__on) {
+    opacity: 0.4;
+  }
+}
+
+.sheet--share {
+  background: color-mix(in srgb, #25d366 18%, var(--theme-bg));
+}
+
+.sheet__on {
+  outline: 2px solid var(--theme-warning-500);
+  outline-offset: 2px;
+  background: var(--theme-warning-100);
+}
+
+.sheet__category {
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.sheet__title {
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.sheet__summary,
+.sheet__author,
+.sheet__caption,
+.sheet__domain {
+  color: var(--theme-elevation-600);
+}
+
+.sheet__author {
+  padding-top: 4px;
+  border-top: 1px solid var(--theme-elevation-150);
+}
+
+.sheet__photo {
+  aspect-ratio: 16 / 9;
+  background: var(--theme-elevation-150) center / cover no-repeat;
+}
+
+.sheet__line {
+  height: 4px;
+  background: var(--theme-elevation-150);
+}
+
+.sheet__credits {
+  padding-top: 4px;
+  border-top: 2px solid var(--theme-text);
+}
+
+// The read-only author line under the bajada.
+.post-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin-bottom: var(--spacing-field);
+  padding: 10px 0;
+  border-block: 1px solid var(--theme-elevation-100);
+  color: var(--theme-elevation-600);
+  font-size: 13px;
+
+  b {
+    color: var(--theme-text);
+    font-weight: 500;
+  }
+}
+
+.post-info__slug {
+  max-width: 360px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// The main photo (#109, option C): its 16:9 cut at about 360 px, the file and buttons beside it.
+.cover-photo {
+  display: grid;
+  gap: 14px;
+}
+
+.cover-photo__block {
+  display: grid;
+  grid-template-columns: 360px minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+
+.cover-photo__crop {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 6px;
+  background: var(--theme-elevation-100) center / cover no-repeat;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  &:focus-visible {
+    outline: var(--accessibility-outline);
+    outline-offset: 3px;
+  }
+}
+
+.cover-photo__tag,
+.cover-photo__hint {
+  position: absolute;
+  padding: 3px 8px;
+  background: rgb(0 0 0 / 62%);
+  color: #fff;
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.cover-photo__tag {
+  top: 10px;
+  left: 10px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+.cover-photo__hint {
+  bottom: 10px;
+  left: 50%;
+  border-radius: 999px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.cover-photo__side {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.cover-photo__name {
+  margin: 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+
+  small {
+    display: block;
+    color: var(--theme-elevation-500);
+    font-size: 12.5px;
+  }
+}
+
+.cover-photo__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cover-photo__state {
+  min-height: 1lh;
+  margin: 0;
+  color: var(--theme-elevation-600);
+  font-size: 12.5px;
+}
+
+.cover-photo__drop {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  width: 360px;
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1.5px dashed var(--theme-elevation-250);
+  border-radius: 6px;
+  color: var(--theme-elevation-600);
+  font-size: 13px;
+  text-align: center;
+  cursor: pointer;
+
+  &:focus-within {
+    outline: var(--accessibility-outline);
+    outline-offset: 3px;
+  }
+}
+
+.cover-photo__file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+// On a phone the photo goes full width with its buttons under it.
+@media (max-width: 768px) {
+  .cover-photo__block {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

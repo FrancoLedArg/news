@@ -49,6 +49,8 @@ export default buildConfig({
       en: { version: { preview: 'Vista previa' } },
       // It is always the Papelera, never "basura", and deleting there is "para siempre" (#105).
       es: {
+        // The form's status speaks like the post list (#106): Borrador, Pendiente, Publicada.
+        version: { changed: 'Pendiente', published: 'Publicada' },
         general: {
           trash: 'Papelera',
           emptyTrashLabel: 'Vaciar la papelera de {{label}}',

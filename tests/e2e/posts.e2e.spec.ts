@@ -99,19 +99,23 @@ test.describe('Posts', () => {
       await expect(page).toHaveURL(/\/admin\/collections\/categories\/\d+/)
     })
 
-    await test.step('a draft with only a title is not on the site', async () => {
+    await test.step('a draft with only a title saves itself and is not on the site', async () => {
       await page.goto('/admin/collections/posts/create')
+      await expect(page).toHaveURL(/\/admin\/collections\/posts\/\d+$/)
+      const autosaved = page.waitForResponse(
+        (r) =>
+          r.url().includes('/api/posts/') &&
+          r.request().method() === 'PATCH' &&
+          !!r.request().postData()?.includes(title),
+      )
       await page.fill('#field-title', title)
-      await page.getByRole('button', { name: 'Save Draft' }).click()
-      await expect(page).toHaveURL(/\/admin\/collections\/posts\/\d+/)
+      await autosaved
       await expectNotFound(reader)
     })
 
     await test.step('publishing without summary, cover image and category is refused, naming them', async () => {
-      await page.getByRole('button', { name: 'Publish changes' }).click()
-      const toast = page
-        .getByRole('listitem')
-        .filter({ hasText: 'The following fields are invalid' })
+      await page.locator('#action-save').click()
+      const toast = page.locator('.payload-toast-container')
       await expect(toast).toContainText('Bajada')
       await expect(toast).toContainText('Imagen principal')
       await expect(toast).toContainText('Categorías')
@@ -120,9 +124,19 @@ test.describe('Posts', () => {
 
     await test.step('a complete post is published and readable', async () => {
       await page.fill('#field-summary', 'Una bajda con error')
-      await page.locator('#field-coverImage').getByRole('button', { name: 'Create New' }).click()
-      await uploadImage(page, coverAlt)
+      // The main photo uploads right in the form, once it has its Descripción (#109).
+      const { data, mimetype, name } = await testImageFile({ width: 4000, height: 3000 })
+      await page
+        .locator('#field-coverImage input[type=file]')
+        .setInputFiles({ name, mimeType: mimetype, buffer: data })
+      const uploaded = page.waitForResponse(
+        (r) => r.url().includes('/api/images') && r.request().method() === 'POST' && r.ok(),
+      )
+      await page.fill('#field-coverAlt', coverAlt)
+      await uploaded
       await page.fill('#field-coverCaption', `Epígrafe e2e ${stamp}`)
+      await page.fill('#field-photoCredit', `Foto: e2e ${stamp}`)
+      await page.fill('#field-credits', `Texto: Martín Ríos e2e ${stamp}`)
       await page.locator('#field-categories').click()
       await page.getByRole('option', { name: category }).click()
       const body = page.locator('[data-lexical-editor="true"]')
@@ -159,7 +173,10 @@ test.describe('Posts', () => {
     await test.step('the cover image and its caption show under the summary, as a smaller version', async () => {
       const cover = reader.getByRole('img', { name: coverAlt })
       await expect(cover).toBeVisible()
-      await expect(reader.locator('figcaption')).toHaveText(`Epígrafe e2e ${stamp}`)
+      await expect(reader.locator('figcaption').first()).toHaveText(
+        `Epígrafe e2e ${stamp} Foto: e2e ${stamp}`,
+      )
+      await expect(reader.getByText(`Texto: Martín Ríos e2e ${stamp}`)).toBeVisible()
       await expectBefore(reader.getByText('Una bajda con error'), cover)
       // The 4000×3000 upload is served as the 1200-wide WebP made at upload, not the original.
       await expect(cover).toHaveAttribute('src', /-1200x900\.webp$/)

@@ -80,8 +80,11 @@ export default async function PostPage({ params }: Props) {
         {cover && (
           <figure className="mt-6">
             <UploadedImage image={cover} size="large" className="h-auto w-full" />
-            {post.coverCaption && (
-              <figcaption className="mt-2 text-sm text-neutral-600">{post.coverCaption}</figcaption>
+            {(post.coverCaption || post.photoCredit) && (
+              <figcaption className="mt-2 text-sm text-neutral-600">
+                {post.coverCaption}{' '}
+                {post.photoCredit && <span className="text-neutral-500">{post.photoCredit}</span>}
+              </figcaption>
             )}
           </figure>
         )}
@@ -97,6 +100,9 @@ export default async function PostPage({ params }: Props) {
             data={post.body}
             className="mt-6 space-y-4 [&_a]:underline [&_h2]:text-2xl [&_h2]:font-bold"
           />
+        )}
+        {post.credits && (
+          <p className="mt-8 border-t pt-3 text-sm text-neutral-500">{post.credits}</p>
         )}
       </article>
       {/* Staff previewing a draft are not readers. */}

@@ -7,7 +7,12 @@ import { CategoryPostsCell as CategoryPostsCell_efa89ac68d5a1150dd438454b33572e6
 import { CategoryPostsField as CategoryPostsField_efa89ac68d5a1150dd438454b33572e6 } from '../../../components/admin/CategoryPosts'
 import { CategoryListHint as CategoryListHint_1c29970503c35c1e6ab5544f6a2f25a1 } from '../../../components/admin/CategoryListHint'
 import { DeleteCategory as DeleteCategory_bb85d86da5024773381f7768eb7ee5a7 } from '../../../components/admin/DeleteCategory'
+import { PostMissing as PostMissing_ac6346453174cf62eab33a02fe8499b1 } from '../../../components/admin/PostForm'
+import { PostFieldLabel as PostFieldLabel_ac6346453174cf62eab33a02fe8499b1 } from '../../../components/admin/PostForm'
 import { PostTitleCell as PostTitleCell_2691d2646389cc56f2d0a43495a3737f } from '../../../components/admin/PostTitleCell'
+import { PublishedCell as PublishedCell_d807625bff7d996117eb556e56e3ca3a } from '../../../components/admin/PostListCells'
+import { PostInfoLine as PostInfoLine_1a3039658a9dff01f91172de32279d58 } from '../../../components/admin/PostInfoLine'
+import { CoverPhoto as CoverPhoto_61e3fd488900dac62d6e591f78664a3d } from '../../../components/admin/CoverPhoto'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { LexicalDiffComponent as LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -24,7 +29,6 @@ import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { HeadingFeatureClient as HeadingFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ParagraphFeatureClient as ParagraphFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
-import { PublishedCell as PublishedCell_d807625bff7d996117eb556e56e3ca3a } from '../../../components/admin/PostListCells'
 import { PostStatusCell as PostStatusCell_d807625bff7d996117eb556e56e3ca3a } from '../../../components/admin/PostListCells'
 import { ViewOnSiteCell as ViewOnSiteCell_d33219dd9cbf9876b497ba60f8425e4d } from '../../../components/admin/ViewOnSiteCell'
 import { PostFilters as PostFilters_98efe4ae37eca76d81fe66b4d63faedf } from '../../../components/admin/PostFilters'
@@ -54,7 +58,12 @@ export const importMap = {
   "/components/admin/CategoryPosts#CategoryPostsField": CategoryPostsField_efa89ac68d5a1150dd438454b33572e6,
   "/components/admin/CategoryListHint#CategoryListHint": CategoryListHint_1c29970503c35c1e6ab5544f6a2f25a1,
   "/components/admin/DeleteCategory#DeleteCategory": DeleteCategory_bb85d86da5024773381f7768eb7ee5a7,
+  "/components/admin/PostForm#PostMissing": PostMissing_ac6346453174cf62eab33a02fe8499b1,
+  "/components/admin/PostForm#PostFieldLabel": PostFieldLabel_ac6346453174cf62eab33a02fe8499b1,
   "/components/admin/PostTitleCell#PostTitleCell": PostTitleCell_2691d2646389cc56f2d0a43495a3737f,
+  "/components/admin/PostListCells#PublishedCell": PublishedCell_d807625bff7d996117eb556e56e3ca3a,
+  "/components/admin/PostInfoLine#PostInfoLine": PostInfoLine_1a3039658a9dff01f91172de32279d58,
+  "/components/admin/CoverPhoto#CoverPhoto": CoverPhoto_61e3fd488900dac62d6e591f78664a3d,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#LexicalDiffComponent": LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e,
@@ -71,7 +80,6 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#HeadingFeatureClient": HeadingFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ParagraphFeatureClient": ParagraphFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
-  "/components/admin/PostListCells#PublishedCell": PublishedCell_d807625bff7d996117eb556e56e3ca3a,
   "/components/admin/PostListCells#PostStatusCell": PostStatusCell_d807625bff7d996117eb556e56e3ca3a,
   "/components/admin/ViewOnSiteCell#ViewOnSiteCell": ViewOnSiteCell_d33219dd9cbf9876b497ba60f8425e4d,
   "/components/admin/PostFilters#PostFilters": PostFilters_98efe4ae37eca76d81fe66b4d63faedf,
