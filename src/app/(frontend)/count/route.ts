@@ -20,8 +20,7 @@ const tooMany = (req: Request) => {
   }
   // Cloudflare names the reader; without it, the first X-Forwarded-For address Caddy passes on.
   const ip =
-    req.headers.get('cf-connecting-ip') ??
-    req.headers.get('x-forwarded-for')?.split(',')[0].trim()
+    req.headers.get('cf-connecting-ip') ?? req.headers.get('x-forwarded-for')?.split(',')[0].trim()
   // No proxy in front (pnpm dev, browser tests): nothing to tell readers apart by. In production Caddy always sets it.
   if (!ip) return false
   const seen = (hits.get(ip) ?? 0) + 1
