@@ -11,3 +11,17 @@ export function isLinkTo(url: string, domains: string[]) {
     domains.some((d) => link.hostname === d || link.hostname.endsWith(`.${d}`))
   )
 }
+
+// The networks a "Video o red social" block accepts (#107), with the addresses each one uses.
+const embedNetworks = {
+  YouTube: ['youtube.com', 'youtu.be'],
+  Instagram: ['instagram.com'],
+  X: ['x.com', 'twitter.com'],
+  Facebook: ['facebook.com', 'fb.watch'],
+}
+
+/** The network a video or social post link belongs to, or undefined for any other link. */
+export const embedNetwork = (url: string) =>
+  (Object.keys(embedNetworks) as (keyof typeof embedNetworks)[]).find((network) =>
+    isLinkTo(url, embedNetworks[network]),
+  )

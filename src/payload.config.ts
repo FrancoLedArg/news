@@ -68,4 +68,17 @@ export default buildConfig({
   }),
   sharp,
   plugins: [],
+}).then((config) => {
+  // The editor's words (#107). Lexical merges its own words over i18n.translations, so these go in once it is built.
+  for (const language of ['en', 'es'] as const) {
+    const lexical = (
+      config.i18n.translations[language] as unknown as {
+        lexical: Record<string, { label: string; label2?: string }>
+      }
+    ).lexical
+    lexical.paragraph.label = lexical.paragraph.label2 = 'Párrafo'
+    lexical.heading.label = 'Subtítulo'
+    lexical.upload.label = 'Foto'
+  }
+  return config
 })

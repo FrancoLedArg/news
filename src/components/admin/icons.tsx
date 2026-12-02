@@ -11,14 +11,29 @@ const paths = {
   external: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
   logout: 'M9 4H4v16h5M16 8l4 4-4 4M20 12H9',
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-7 8-7s8 3 8 7',
+  list: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
+  listNumbered: 'M10 6h10M10 12h10M10 18h10M4 5l1.5-1v5M3.5 14h2.5l-2.5 3h2.5',
+  photo: 'M3 5h18v14H3zM21 16l-5-5-9 8',
+  video: 'M3 6h18v12H3zM10 9l5 3-5 3z',
+  quote: 'M5 18V12a5 5 0 0 1 5-5M14 18v-6a5 5 0 0 1 5-5',
+  question: 'M9 9a3 3 0 1 1 4 2.8c-.6.3-1 .9-1 1.6V14M12 18h.01',
 } as const
 
 export type IconName = keyof typeof paths
 
-export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
+export function Icon({
+  className,
+  name,
+  size = 18,
+}: {
+  className?: string
+  name: IconName
+  size?: number
+}) {
   return (
     <svg
       aria-hidden="true"
+      className={className}
       fill="none"
       height={size}
       stroke="currentColor"
