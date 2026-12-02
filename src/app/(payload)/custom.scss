@@ -249,6 +249,7 @@
 .delete-documents__checkbox,
 .delete-document__checkbox {
   display: none;
+}
 
 // Block form (#111). Its "⋯" keeps only Duplicar: Eliminar sits at the end of the form, and new blocks start from
 // the ads map. Payload's popup is portalled to <body>, so the rule keys off the open form.
