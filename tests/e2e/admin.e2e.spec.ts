@@ -35,7 +35,7 @@ test.describe('Admin', () => {
     await login({ page, user: testStaff })
     await page.reload()
     await expect(page).toHaveURL(/\/admin$/)
-    await expect(page.locator('span[title="Dashboard"]').first()).toBeVisible()
+    await expect(page.locator('.template-default')).toBeVisible()
   })
 
   test('the emailed link logs in, once', async ({ page, browser }) => {
@@ -56,7 +56,7 @@ test.describe('Admin', () => {
       `/admin/login?redirect=/%09/example.org#${new URLSearchParams({ email: testStaff.email, code })}`,
     )
     await page.waitForURL(/localhost:\d+\/admin/)
-    await expect(page.locator('span[title="Dashboard"]').first()).toBeVisible()
+    await expect(page.locator('.template-default')).toBeVisible()
   })
 
   test('a wrong code is refused', async ({ page }) => {

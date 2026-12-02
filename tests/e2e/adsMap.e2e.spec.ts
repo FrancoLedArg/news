@@ -74,7 +74,7 @@ const onSite = async (reader: Page, where: 'Columna lateral' | 'banner') => {
 const panel = (page: Page) =>
   page.getByRole('dialog').filter({ has: page.locator('.collection-edit--blocks') })
 const closePanel = async (page: Page) => {
-  await panel(page).getByRole('button', { name: 'Close' }).last().click()
+  await panel(page).locator('.doc-drawer__header-close').last().click()
   await expect(panel(page)).toBeHidden()
 }
 
@@ -187,15 +187,17 @@ test.describe('The ads map', () => {
 
     await expect(panel(page)).toContainText('Columna lateral · al final')
     await panel(page).getByLabel('Anunciante').fill(`Nueva ${marker}`)
-    await panel(page).getByRole('button', { name: 'Create New' }).first().click()
-    const upload = page.getByRole('dialog').filter({ hasText: 'Creating new Imagen' })
+    await panel(page).locator('.upload__createNewToggler').first().click()
+    const upload = page
+      .getByRole('dialog')
+      .filter({ has: page.locator('.collection-edit--images') })
     const { data, mimetype, name } = await testImageFile({ width: 600, height: 600 })
-    const chooser = page.waitForEvent('filechooser')
-    await upload.getByRole('button', { name: 'Select a file' }).click()
-    await (await chooser).setFiles({ name, mimeType: mimetype, buffer: data })
+    await upload
+      .locator('input[type=file]')
+      .setInputFiles({ name, mimeType: mimetype, buffer: data })
     // Payload doesn't tie a required field's label to its input, nor a date's label to the picker's input.
     await upload.locator('#field-alt').fill(`Logo de Nueva ${marker}`)
-    await upload.getByRole('button', { name: 'Save', exact: true }).click()
+    await upload.locator('#action-save').click()
     await expect(upload).toBeHidden()
     const day = (offset: number) => runDate(offset).slice(0, 10).split('-').reverse().join('/')
     await panel(page).locator('#field-startDate input').fill(day(0))
@@ -206,7 +208,7 @@ test.describe('The ads map', () => {
     const created = page.waitForResponse(
       (r) => r.url().includes('/api/blocks') && r.request().method() === 'POST' && r.ok(),
     )
-    await panel(page).getByRole('button', { name: 'Save', exact: true }).click()
+    await panel(page).locator('#action-save').click()
     await created
     await closePanel(page)
 
@@ -279,7 +281,7 @@ test.describe('The ads map', () => {
     const saved = page.waitForResponse(
       (r) => r.url().includes('/api/blocks/') && r.request().method() === 'PATCH' && r.ok(),
     )
-    await panel(page).getByRole('button', { name: 'Save', exact: true }).click()
+    await panel(page).locator('#action-save').click()
     await saved
     await closePanel(page)
     await expect(card(page, 'Alta')).toContainText('Alto2 espacios')

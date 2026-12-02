@@ -87,6 +87,46 @@ test.describe('Post form', () => {
 
     await expect(page.locator('.post-info')).toContainText(`Escrita por ${testStaff.name}`)
     await expect(page.locator('.post-info')).toContainText('Sin publicar')
+    await expect(page.locator('.status__value')).toHaveText('Borrador')
+  })
+
+  test('the status says Publicada, and Pendiente once a live post has changes not yet on the site', async ({
+    page,
+  }) => {
+    const payload = await getPayload({ config })
+    const image = await payload.create({
+      collection: 'images',
+      data: { alt: `Estado ${marker}` },
+      file: await bandedPhoto(),
+    })
+    const category = await payload.create({ collection: 'categories', data: { name: marker } })
+    try {
+      const { id } = await payload.create({
+        collection: 'posts',
+        data: {
+          title: `Estado ${marker}`,
+          summary: 'Bajada',
+          coverImage: image.id,
+          categories: [category.id],
+          _status: 'published',
+        },
+      })
+      await login({ page, user: testStaff })
+      await page.goto(`/admin/collections/posts/${id}`)
+      await expect(page.locator('.status__value')).toHaveText('Publicada')
+
+      await payload.update({
+        collection: 'posts',
+        id,
+        data: { summary: 'Bajada nueva', _status: 'draft' },
+        draft: true,
+      })
+      await page.reload()
+      await expect(page.locator('.status__value')).toHaveText('Pendiente')
+    } finally {
+      await payload.delete({ collection: 'posts', where: { title: { like: marker } }, trash: true })
+      await payload.delete({ collection: 'categories', where: { name: { equals: marker } } })
+    }
   })
 
   test('dragging the main photo sets its punto focal, and the 16:9 cut follows', async ({

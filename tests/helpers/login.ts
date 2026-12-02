@@ -36,5 +36,5 @@ export async function login({
   await page.getByRole('button', { name: 'Ingresar' }).click()
 
   await page.waitForURL(/\/admin$/)
-  await expect(page.locator('span[title="Dashboard"]').first()).toBeVisible()
+  await expect(page.locator('.template-default')).toBeVisible()
 }
