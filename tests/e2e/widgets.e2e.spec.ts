@@ -152,12 +152,12 @@ test.describe('Weather and dollar widgets', () => {
     expect(overflow).toBe(0)
   })
 
-  test('staff see the last readings and their times in the admin, and cannot edit them', async ({
+  test('staff see the last readings and their times in Datos del sitio, and cannot edit them', async ({
     page,
   }) => {
     await login({ page, user: testStaff })
     await page.goto('/admin/globals/readings')
-    await expect(page.getByText('Última lectura').first()).toBeVisible()
+    await expect(page.getByText('Datos del sitio').first()).toBeVisible()
     const temperature = page.getByRole('spinbutton', { name: 'Temperatura (°C)' })
     await expect(temperature).toHaveValue('22.8')
     await expect(temperature).toBeDisabled()
@@ -165,7 +165,15 @@ test.describe('Weather and dollar widgets', () => {
     await expect(page.getByRole('spinbutton', { name: 'Venta' }).nth(1)).toHaveValue('1700')
     // Payload doesn't tie a date's label to the picker's input.
     await expect(page.locator('#field-weather__readAt input')).not.toHaveValue('')
-    await expect(page.getByRole('button', { name: 'Save' })).toHaveCount(0)
+
+    // Redes can be edited, and each field takes only its own network's links.
+    await page.fill('#field-social__youtube', 'https://www.instagram.com/botica')
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByText('Debe ser un enlace de YouTube').first()).toBeVisible()
+    await page.fill('#field-social__youtube', 'https://www.youtube.com/@botica')
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByText('updated successfully')).toBeVisible()
+    await expect(temperature).toHaveValue('22.8')
   })
 
   test('the refresh address refuses a call without the secret or with a wrong one', async ({

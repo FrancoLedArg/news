@@ -119,7 +119,8 @@ test.describe('The ads map', () => {
     const reader = await (await browser.newContext()).newPage()
 
     await login({ page, user: testStaff })
-    await page.goto(mapURL)
+    await page.getByRole('link', { name: /^Publicidad/ }).click()
+    await expect(page).toHaveURL(mapURL)
     await expect(page.getByRole('heading', { name: 'Publicidad', level: 1 })).toBeVisible()
     const side = zone(page, 'Columna lateral')
     expect(await ourBlocks(side)).toEqual(['Primera', 'Apagada', 'Segunda'])

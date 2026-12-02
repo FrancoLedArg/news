@@ -16,7 +16,11 @@ const bodyAlt = `Foto del texto e2e ${stamp}`
 
 async function cleanup() {
   const payload = await getPayload({ config })
-  await payload.delete({ collection: 'posts', where: { title: { like: `e2e ${stamp}` } } })
+  await payload.delete({
+    collection: 'posts',
+    where: { title: { like: `e2e ${stamp}` } },
+    trash: true,
+  })
   await payload.delete({ collection: 'categories', where: { name: { equals: category } } })
   await payload.delete({ collection: 'staff', where: { email: { equals: newStaffEmail } } })
   await payload.delete({ collection: 'images', where: { alt: { like: `e2e ${stamp}` } } })
@@ -81,7 +85,7 @@ test.describe('Posts', () => {
     await expect(page).toHaveURL(/\/admin\/collections\/staff\/\d+/)
   })
 
-  test('staff write, publish, fix, unpublish and delete a post that readers see', async ({
+  test('staff write, publish, fix, unpublish and trash a post that readers see', async ({
     page,
     browser,
   }) => {
@@ -214,7 +218,7 @@ test.describe('Posts', () => {
       )
     })
 
-    await test.step('deleting removes the post from the site', async () => {
+    await test.step('moving it to the Papelera removes the post from the site', async () => {
       await page.locator('.doc-controls__popup button').click()
       await page.getByRole('button', { name: 'Delete' }).click()
       await page.getByRole('button', { name: 'Confirm' }).click()
