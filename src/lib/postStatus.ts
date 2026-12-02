@@ -23,6 +23,23 @@ export function postStatus({
   return publishedAt ? 'pending' : 'draft'
 }
 
+/**
+ * Whether the post has a page on the site, given its latest version. A Pendiente post may be a live post with newer
+ * changes or one taken off the site; only the published copy (read without `draft`) tells them apart.
+ */
+export async function isLive(payload: Payload, post: Pick<Post, 'id' | '_status' | 'publishedAt'>) {
+  const status = postStatus(post)
+  if (status !== 'pending') return status === 'published'
+  const copy = await payload.findByID({
+    collection: 'posts',
+    id: post.id,
+    select: { _status: true },
+    depth: 0,
+    disableErrors: true,
+  })
+  return copy?._status === 'published'
+}
+
 /** The same rule as `postStatus`, as conditions for a query with `draft: true` (the latest versions). */
 export const postStatusWhere: Record<PostStatus, Where[]> = {
   draft: [{ _status: { equals: 'draft' } }, { publishedAt: { exists: false } }],

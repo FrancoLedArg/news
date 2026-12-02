@@ -3,7 +3,7 @@ import config from '@/payload.config'
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
-import { postStatus, postStatusWhere } from '@/lib/postStatus'
+import { isLive, postStatus, postStatusWhere } from '@/lib/postStatus'
 
 import { testImageFile } from '../helpers/testImage'
 
@@ -288,6 +288,35 @@ describe('Posts', () => {
         ids.filter((id) => expected[id] === status).sort(),
       )
     }
+  })
+
+  it('says a post is live only while a published copy is on the site (Ver en el sitio)', async () => {
+    const draft = await create('en vivo borrador')
+    const published = await publish((await create('en vivo publicada')).id)
+    const edited = await publish((await create('en vivo editada')).id)
+    await payload.update({
+      collection: 'posts',
+      id: edited.id,
+      data: { title: `${marker} en vivo editada otra vez` },
+      draft: true,
+    })
+    const takenOff = await publish((await create('en vivo despublicada')).id)
+    await payload.update({ collection: 'posts', id: takenOff.id, data: { _status: 'draft' } })
+
+    const ids = [draft.id, published.id, edited.id, takenOff.id]
+    // As the admin list hands them over: the latest version of each post.
+    const { docs } = await payload.find({
+      collection: 'posts',
+      where: { id: { in: ids } },
+      draft: true,
+    })
+    const live = await Promise.all(docs.map(async (doc) => [doc.id, await isLive(payload, doc)]))
+    expect(Object.fromEntries(live)).toEqual({
+      [draft.id]: false,
+      [published.id]: true,
+      [edited.id]: true,
+      [takenOff.id]: false,
+    })
   })
 
   it('takes a trashed live post off the site and keeps its address taken', async () => {

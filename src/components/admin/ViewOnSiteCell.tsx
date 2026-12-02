@@ -1,14 +1,17 @@
-'use client'
 import { Button, ExternalLinkIcon } from '@payloadcms/ui'
-import type { DefaultCellComponentProps } from 'payload'
+import type { DefaultServerCellComponentProps } from 'payload'
 
-import { postStatus } from '@/lib/postStatus'
+import { isLive } from '@/lib/postStatus'
 import type { Post } from '@/payload-types'
 
-/** "Ver en el sitio" on a post that has been published, opening its page in a new tab. Not in the Papelera. */
-export function ViewOnSiteCell({ rowData, viewType }: DefaultCellComponentProps) {
+/** "Ver en el sitio" on a post that is on the site now, opening its page in a new tab. Not in the Papelera. */
+export async function ViewOnSiteCell({
+  rowData,
+  viewType,
+  payload,
+}: DefaultServerCellComponentProps) {
   // Payload 3.94 also renders a ui field's Cell in the edit form, with no row.
-  if (!rowData || viewType === 'trash' || postStatus(rowData as Post) === 'draft') return null
+  if (!rowData || viewType === 'trash' || !(await isLive(payload, rowData as Post))) return null
   return (
     <Button
       el="anchor"
