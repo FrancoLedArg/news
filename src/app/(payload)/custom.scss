@@ -250,3 +250,25 @@
 .delete-document__checkbox {
   display: none;
 }
+
+// Categories (#110): the "0 / 160" count beside a field's help text, and one cut line per description in the list.
+.char-count {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--base);
+}
+.char-count__count {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cell-description {
+  max-width: 52ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.delete-category {
+  display: grid;
+  gap: calc(var(--base) / 2);
+  margin-bottom: var(--base);
+}

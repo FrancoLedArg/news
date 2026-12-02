@@ -166,6 +166,13 @@ export interface Category {
   id: number;
   _order?: string | null;
   name: string;
+  /**
+   * Sale debajo del nombre y en Google.
+   */
+  description?: string | null;
+  /**
+   * Cambia sola con el nombre. La anterior sigue funcionando.
+   */
   slug?: string | null;
   oldSlugs?: string[] | null;
   updatedAt: string;
@@ -399,6 +406,7 @@ export interface StaffSelect<T extends boolean = true> {
 export interface CategoriesSelect<T extends boolean = true> {
   _order?: T;
   name?: T;
+  description?: T;
   slug?: T;
   oldSlugs?: T;
   updatedAt?: T;

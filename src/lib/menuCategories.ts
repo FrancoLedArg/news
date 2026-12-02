@@ -1,6 +1,6 @@
 import type { Payload } from 'payload'
 
-/** Categories for the menu: only those with at least one published post, in the order staff dragged them. */
+/** Categories for the menu, empty ones too (#94), in the order staff dragged them. */
 export async function menuCategories(payload: Payload) {
   const { docs } = await payload.find({
     collection: 'categories',
@@ -8,13 +8,5 @@ export async function menuCategories(payload: Payload) {
     pagination: false,
     select: { name: true, slug: true },
   })
-  const publishedCounts = await Promise.all(
-    docs.map(({ id }) =>
-      payload.count({
-        collection: 'posts',
-        where: { categories: { in: [id] }, _status: { equals: 'published' } },
-      }),
-    ),
-  )
-  return docs.filter((_, i) => publishedCounts[i].totalDocs > 0)
+  return docs
 }
