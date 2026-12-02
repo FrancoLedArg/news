@@ -11,6 +11,12 @@ const paths = {
   external: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
   logout: 'M9 4H4v16h5M16 8l4 4-4 4M20 12H9',
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-7 8-7s8 3 8 7',
+  alert: 'M12 3 2 21h20zM12 10v5M12 18h.01',
+  arrow: 'M5 12h14M13 6l6 6-6 6',
+  check: 'M4 12.5 9.5 18 20 6',
+  dollar: 'M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',
+  plus: 'M12 5v14M5 12h14',
+  sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
 } as const
 
 export type IconName = keyof typeof paths
