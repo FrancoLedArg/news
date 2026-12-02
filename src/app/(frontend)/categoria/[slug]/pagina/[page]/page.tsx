@@ -2,6 +2,7 @@ import config from '@payload-config'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { getPayload } from 'payload'
 
+import { CountVisit } from '@/components/CountVisit'
 import { PostList } from '@/components/PostList'
 import { WithSideColumn } from '@/components/WithSideColumn'
 
@@ -41,6 +42,7 @@ export default async function CategoryPage({ params }: Props) {
         page={page}
         categoryId={category.id}
       />
+      <CountVisit />
     </WithSideColumn>
   )
 }
