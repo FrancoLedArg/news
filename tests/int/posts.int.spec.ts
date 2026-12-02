@@ -221,7 +221,9 @@ describe('Posts', () => {
     await draftSave(id, 'refresco otro cambio', true)
     // Payload's Unpublish button sends a non-draft save with _status draft; here a newer draft is pending too.
     expect(
-      await refreshes(() => payload.update({ collection: 'posts', id, data: { _status: 'draft' } })),
+      await refreshes(() =>
+        payload.update({ collection: 'posts', id, data: { _status: 'draft' } }),
+      ),
     ).toBe(1)
     expect(await refreshes(() => payload.delete({ collection: 'posts', id }))).toBe(1)
     spy.mockRestore()
