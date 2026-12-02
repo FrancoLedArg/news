@@ -11,7 +11,7 @@ import { Images } from './collections/Images'
 import { Posts } from './collections/Posts'
 import { Staff } from './collections/Staff'
 import { Readings } from './globals/Readings'
-import { adsMapPath } from './lib/adsMap'
+import { adsMapPath, endedAdsPath } from './lib/adsMap'
 import { readerTables } from './lib/readerCounts'
 import { statsPath } from './lib/stats'
 import { migrations } from './migrations'
@@ -26,7 +26,12 @@ export default buildConfig({
       Nav: '/components/admin/AdminNav#AdminNav',
       views: {
         dashboard: { Component: '/components/admin/StartScreen#StartScreen' },
-        adsMap: { Component: '/components/AdsMap/AdsMapView#AdsMapView', path: adsMapPath },
+        adsMap: {
+          Component: '/components/AdsMap/AdsMapView#AdsMapView',
+          path: adsMapPath,
+          exact: true,
+        },
+        endedAds: { Component: '/components/AdsMap/AdsMapView#EndedAdsView', path: endedAdsPath },
         stats: { Component: '/components/admin/Stats/StatsView#StatsView', path: statsPath },
       },
     },

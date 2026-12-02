@@ -3,7 +3,7 @@ import Link from 'next/link'
 import type { AdminViewServerProps } from 'payload'
 
 import { adsMapPath } from '@/lib/adsMap'
-import { adCounts, adStateLabels, timeZone } from '@/lib/blockStatus'
+import { adCounts, adGroups, timeZone } from '@/lib/blockStatus'
 import { openPostsCount } from '@/lib/postStatus'
 import { serviceStatus } from '@/lib/readings'
 import type { Staff } from '@/payload-types'
@@ -19,7 +19,7 @@ const longDate = new Intl.DateTimeFormat('es-AR', {
 }).format
 
 // The row's colour square per state: quiet for what is fine, amber for what ends soon.
-const rowTone = { onSite: 'ok', endsSoon: 'warn', startsSoon: 'info', inactive: 'off' } as const
+const rowTone = { onSite: 'ok', endingSoon: 'warn', startingSoon: 'info', inactive: 'off' } as const
 
 function More({ href, label }: { href: string; label: string }) {
   return (
@@ -121,10 +121,10 @@ export async function StartScreen({ initPageResult: { req } }: AdminViewServerPr
               <More href={`${admin}${adsMapPath}`} label="Revisar" />
             </div>
             <ul className={styles.states}>
-              {(Object.keys(adStateLabels) as (keyof typeof adStateLabels)[]).map((state) => (
+              {(Object.keys(rowTone) as (keyof typeof rowTone)[]).map((state) => (
                 <li className={state === 'onSite' ? styles.muted : undefined} key={state}>
                   <i className={`${styles.square} ${styles[rowTone[state]]}`} />
-                  <span>{adStateLabels[state]}</span>
+                  <span>{adGroups[state]}</span>
                   <b>{ads[state]}</b>
                 </li>
               ))}

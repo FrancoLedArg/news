@@ -272,21 +272,25 @@ export interface Image {
 export interface Block {
   id: number;
   _order?: string | null;
+  image?: (number | null) | Image;
   type: 'ad' | 'promo' | 'widget';
   advertiser?: string | null;
   name?: string | null;
+  /**
+   * Un widget siempre ocupa 1 espacio y no tiene fechas.
+   */
   widget?: ('weather' | 'dollar') | null;
   title?: string | null;
-  image?: (number | null) | Image;
   link?: string | null;
   startDate?: string | null;
   endDate?: string | null;
+  phoneImage?: (number | null) | Image;
   active?: boolean | null;
   location: 'banner' | 'side';
   slots?: number | null;
-  phoneImage?: (number | null) | Image;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -499,21 +503,22 @@ export interface ImagesSelect<T extends boolean = true> {
  */
 export interface BlocksSelect<T extends boolean = true> {
   _order?: T;
+  image?: T;
   type?: T;
   advertiser?: T;
   name?: T;
   widget?: T;
   title?: T;
-  image?: T;
   link?: T;
   startDate?: T;
   endDate?: T;
+  phoneImage?: T;
   active?: T;
   location?: T;
   slots?: T;
-  phoneImage?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

@@ -1,0 +1,30 @@
+/* The ad state colours (#111), from Payload's theme so they follow light and dark. Only "bad" (ends today) is red. */
+/* Payload's "success" palette is blue, which "Empieza pronto" already uses, so "En el sitio" brings its own green. */
+.ok {
+  background: #e3f3e9;
+  color: #1d6b3c;
+}
+:global([data-theme='dark']) .ok {
+  background: #14301f;
+  color: #7fd6a0;
+}
+.warn {
+  background: var(--theme-warning-100);
+  color: var(--theme-warning-750);
+}
+.bad {
+  background: var(--theme-error-100);
+  color: var(--theme-error-750);
+}
+.info {
+  background: var(--color-blue-100);
+  color: var(--color-blue-750);
+}
+:global([data-theme='dark']) .info {
+  background: var(--color-blue-900);
+  color: var(--color-blue-200);
+}
+.off {
+  background: var(--theme-elevation-100);
+  color: var(--theme-elevation-650);
+}

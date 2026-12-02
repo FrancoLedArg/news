@@ -33,11 +33,15 @@ import { PublishedCell as PublishedCell_d807625bff7d996117eb556e56e3ca3a } from 
 import { PostStatusCell as PostStatusCell_d807625bff7d996117eb556e56e3ca3a } from '../../../components/admin/PostListCells'
 import { ViewOnSiteCell as ViewOnSiteCell_d33219dd9cbf9876b497ba60f8425e4d } from '../../../components/admin/ViewOnSiteCell'
 import { PostFilters as PostFilters_98efe4ae37eca76d81fe66b4d63faedf } from '../../../components/admin/PostFilters'
+import { BlockState as BlockState_043b607649a407f93fe496036acef670 } from '../../../components/admin/BlockForm'
 import { BlockPlace as BlockPlace_2f666722453a3eaf0f0cee0ceade49a2 } from '../../../components/BlockPlace'
+import { BlockDuration as BlockDuration_043b607649a407f93fe496036acef670 } from '../../../components/admin/BlockForm'
+import { BlockRemove as BlockRemove_043b607649a407f93fe496036acef670 } from '../../../components/admin/BlockForm'
 import { BlockStatusCell as BlockStatusCell_a6272441529d183940bb74a72cace117 } from '../../../components/BlockStatusCell'
 import { AdminNav as AdminNav_231477f0faa4368be46fd47ffb9da4d9 } from '../../../components/admin/AdminNav'
 import { StartScreen as StartScreen_c4a7200dfa19a938f1f73373f351a050 } from '../../../components/admin/StartScreen'
 import { AdsMapView as AdsMapView_42df3670b4efd4639c19acfbc51f7109 } from '../../../components/AdsMap/AdsMapView'
+import { EndedAdsView as EndedAdsView_42df3670b4efd4639c19acfbc51f7109 } from '../../../components/AdsMap/AdsMapView'
 import { StatsView as StatsView_5f277e11bfe07548d0f37e1a2e190336 } from '../../../components/admin/Stats/StatsView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
@@ -78,11 +82,15 @@ export const importMap = {
   "/components/admin/PostListCells#PostStatusCell": PostStatusCell_d807625bff7d996117eb556e56e3ca3a,
   "/components/admin/ViewOnSiteCell#ViewOnSiteCell": ViewOnSiteCell_d33219dd9cbf9876b497ba60f8425e4d,
   "/components/admin/PostFilters#PostFilters": PostFilters_98efe4ae37eca76d81fe66b4d63faedf,
+  "/components/admin/BlockForm#BlockState": BlockState_043b607649a407f93fe496036acef670,
   "/components/BlockPlace#BlockPlace": BlockPlace_2f666722453a3eaf0f0cee0ceade49a2,
+  "/components/admin/BlockForm#BlockDuration": BlockDuration_043b607649a407f93fe496036acef670,
+  "/components/admin/BlockForm#BlockRemove": BlockRemove_043b607649a407f93fe496036acef670,
   "/components/BlockStatusCell#BlockStatusCell": BlockStatusCell_a6272441529d183940bb74a72cace117,
   "/components/admin/AdminNav#AdminNav": AdminNav_231477f0faa4368be46fd47ffb9da4d9,
   "/components/admin/StartScreen#StartScreen": StartScreen_c4a7200dfa19a938f1f73373f351a050,
   "/components/AdsMap/AdsMapView#AdsMapView": AdsMapView_42df3670b4efd4639c19acfbc51f7109,
+  "/components/AdsMap/AdsMapView#EndedAdsView": EndedAdsView_42df3670b4efd4639c19acfbc51f7109,
   "/components/admin/Stats/StatsView#StatsView": StatsView_5f277e11bfe07548d0f37e1a2e190336,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

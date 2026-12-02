@@ -272,3 +272,14 @@
   gap: calc(var(--base) / 2);
   margin-bottom: var(--base);
 }
+
+// Block form (#111). Its "⋯" keeps only Duplicar: Eliminar sits at the end of the form, and new blocks start from
+// the ads map. Payload's popup is portalled to <body>, so the rule keys off the open form.
+body:has(.collection-edit--blocks) :is(#action-delete, #action-create) {
+  display: none;
+}
+
+// The map opens a block in a panel from the right, narrow like #111's layout C.
+.doc-drawer:has(.collection-edit--blocks) .drawer__content {
+  max-width: 640px;
+}

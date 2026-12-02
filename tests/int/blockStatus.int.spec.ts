@@ -37,31 +37,6 @@ describe('blockStatus: whether a block is on the site on a date', () => {
   })
 })
 
-describe('adState: the states the ads screens use (#111)', () => {
-  const now = argentina('2026-11-25', '12:00:00')
-  const run = (start: string, end: string) => ({
-    active: true,
-    startDate: day(start),
-    endDate: day(end),
-  })
-
-  it('calls a block "endsSoon" from 7 days before its last day through that day', () => {
-    expect(adState(run('2026-11-01', '2026-12-03'), now)).toBe('onSite')
-    expect(adState(run('2026-11-01', '2026-12-02'), now)).toBe('endsSoon')
-    expect(adState(run('2026-11-01', '2026-11-25'), now)).toBe('endsSoon')
-  })
-
-  it('calls a block not yet started "startsSoon", one past its end "ended", a switched-off one "inactive"', () => {
-    expect(adState(run('2026-11-26', '2026-12-31'), now)).toBe('startsSoon')
-    expect(adState(run('2026-11-01', '2026-11-24'), now)).toBe('ended')
-    expect(adState({ ...run('2026-11-01', '2026-11-24'), active: false }, now)).toBe('inactive')
-  })
-
-  it('keeps a block with no dates on the site', () => {
-    expect(adState({ active: true }, now)).toBe('onSite')
-  })
-})
-
 describe('adCounts: the start screen’s Publicidad box', () => {
   const now = argentina('2026-11-25', '23:30:00')
   const block = (type: 'ad' | 'promo' | 'widget', start?: string, end?: string, active = true) => ({
@@ -88,8 +63,8 @@ describe('adCounts: the start screen’s Publicidad box', () => {
     )
     expect(counts).toEqual({
       onSite: 2,
-      endsSoon: 2,
-      startsSoon: 1,
+      endingSoon: 2,
+      startingSoon: 1,
       inactive: 1,
       ended: 1,
       endsToday: true,
@@ -101,6 +76,52 @@ describe('adCounts: the start screen’s Publicidad box', () => {
     // 23:30 on the 25th in Argentina is already the 26th in UTC.
     expect(adCounts([ad], now).endsToday).toBe(false)
     expect(adCounts([ad], argentina('2026-11-26', '00:30:00')).endsToday).toBe(true)
+  })
+})
+
+describe('adState: the state staff see for a block on the ads map (#111)', () => {
+  const now = argentina('2026-11-30', '12:00:00')
+  const ending = (endIsoDay: string) => adState({ active: true, endDate: day(endIsoDay) }, now)
+
+  it('calls an active block within its dates, or with none, "En el sitio"', () => {
+    expect(adState({ active: true }, now)).toEqual({
+      group: 'onSite',
+      label: 'En el sitio',
+      tone: 'ok',
+    })
+    expect(ending('2026-12-08').group).toBe('onSite')
+  })
+
+  it('says "Vence pronto" from 7 days before the last day, and "Termina hoy" on it', () => {
+    expect(ending('2026-12-07')).toEqual({
+      group: 'endingSoon',
+      label: 'Vence en 7 días',
+      tone: 'warn',
+    })
+    expect(ending('2026-12-01').label).toBe('Vence en 1 día')
+    expect(ending('2026-11-30')).toEqual({ group: 'endingSoon', label: 'Termina hoy', tone: 'bad' })
+  })
+
+  it('says when a block that has not started starts', () => {
+    const later = { ...ad, startDate: day('2026-12-05'), endDate: day('2027-01-04') }
+    expect(adState(later, now)).toEqual({
+      group: 'startingSoon',
+      label: 'Empieza el 5/12',
+      tone: 'info',
+    })
+  })
+
+  it('calls a switched-off block "Inactiva"', () => {
+    expect(adState({ active: false }, now)).toEqual({
+      group: 'inactive',
+      label: 'Inactiva',
+      tone: 'off',
+    })
+  })
+
+  it('files an active block past its last day under Terminadas; a switched-off one stays "Inactiva"', () => {
+    expect(ending('2026-11-29')).toEqual({ group: 'ended', label: 'Terminó el 29/11', tone: 'off' })
+    expect(adState({ active: false, endDate: day('2026-11-29') }, now).group).toBe('inactive')
   })
 })
 

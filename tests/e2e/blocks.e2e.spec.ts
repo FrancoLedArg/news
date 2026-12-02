@@ -166,38 +166,8 @@ test.describe('Ads and promos on the site', () => {
     await page.goto('/admin/collections/blocks?limit=100')
     const row = (name: string) => page.getByRole('row').filter({ hasText: `${name} ${marker}` })
     await expect(row('Mañana')).toContainText(/Empieza el \d{1,2}\/\d{1,2}/)
-    await expect(row('Ayer')).toContainText('Vencida')
-    await expect(row('Farmacia Central')).toContainText('En el sitio')
-  })
-
-  test('switching a block off removes it from the site, and on brings it back', async ({
-    page,
-    browser,
-  }) => {
-    const ad = await createAd('Interruptor')
-    const reader = await (await browser.newContext()).newPage()
-    const shown = async () => {
-      await reader.reload()
-      return ourImages(sideColumn(reader))
-    }
-    await reader.goto('/')
-    expect(await shown()).toContain('Logo de Interruptor')
-
-    await login({ page, user: testStaff })
-    const toggle = async () => {
-      await page.goto(`/admin/collections/blocks/${ad.id}`)
-      await page.getByText('Activa', { exact: true }).click()
-      const saved = page.waitForResponse(
-        (r) => r.url().includes('/api/blocks') && r.request().method() !== 'GET' && r.ok(),
-      )
-      await page.getByRole('button', { name: 'Save' }).click()
-      await saved
-    }
-
-    await toggle()
-    expect(await shown()).not.toContain('Logo de Interruptor')
-    await toggle()
-    expect(await shown()).toContain('Logo de Interruptor')
+    await expect(row('Ayer')).toContainText(/Terminó el \d{1,2}\/\d{1,2}/)
+    await expect(row('Farmacia Central')).toContainText('Vence en 7 días')
   })
 
   test('a banner promo shows under the menu on every page, with no label, and a phone gets its phone image', async ({

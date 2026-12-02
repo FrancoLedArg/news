@@ -1,7 +1,7 @@
 import type { CollectionConfig, SelectFieldValidation, Validate } from 'payload'
 import { generateKeyBetween, select } from 'payload/shared'
 
-import { saveAdsMap } from '../lib/adsMap'
+import { moveBlock } from '../lib/adsMap'
 import { argentinaDay, fitsIn } from '../lib/blockStatus'
 import { refreshSite } from '../lib/refreshSite'
 import type { Block } from '../payload-types'
@@ -39,7 +39,7 @@ const webAddress: Validate<string | null | undefined> = (value) => {
   try {
     if (['http:', 'https:'].includes(new URL(value).protocol)) return true
   } catch {}
-  return 'Escribí una dirección completa, que empiece con https://'
+  return 'Escriba una dirección completa, que empiece con https://'
 }
 
 // The ads map saves through the Local API, which skips access; a form saved from an older copy can't move a block.
@@ -53,16 +53,18 @@ export const Blocks: CollectionConfig = {
   admin: { useAsTitle: 'title', defaultColumns: ['title', 'type', 'location', 'status'] },
   // The list shows the banner, then the side column, each in the site's order.
   defaultSort: ['location', '_order'],
+  // Eliminar sends a block to the Papelera (#111). That is an update, so afterChange refreshes the site.
+  trash: true,
   endpoints: [
     {
-      path: '/map',
+      path: '/move',
       method: 'post',
       handler: async (req) => {
         if (!req.user) {
-          const message = 'Tu sesión terminó. Volvé a entrar para guardar los cambios.'
+          const message = 'Su sesión terminó. Vuelva a entrar para guardar los cambios.'
           return Response.json({ errors: [{ message }] }, { status: 401 })
         }
-        await saveAdsMap(req, await req.json?.())
+        await moveBlock(req, await req.json?.())
         return Response.json({ ok: true })
       },
     },
@@ -77,31 +79,56 @@ export const Blocks: CollectionConfig = {
       admin: { disabled: true },
       access: { update: onlyTheMap },
     },
+    // #111's layout C: the state box, the block drawn in its place, then the fields.
+    {
+      name: 'state',
+      type: 'ui',
+      admin: { components: { Field: '/components/admin/BlockForm#BlockState' } },
+    },
+    {
+      name: 'place',
+      type: 'ui',
+      admin: { components: { Field: '/components/BlockPlace#BlockPlace' } },
+    },
+    {
+      name: 'image',
+      label: 'Imagen',
+      type: 'upload',
+      relationTo: 'images',
+      admin: { condition: (_, siblingData) => !isWidget(siblingData) },
+      validate: requiredFor(['ad', 'promo'], 'Elija una imagen.'),
+    },
     {
       name: 'type',
       label: 'Tipo',
       type: 'select',
       required: true,
       defaultValue: 'ad',
+      admin: { isClearable: false },
       options: [
         { label: 'Publicidad', value: 'ad' },
         { label: 'Promoción propia', value: 'promo' },
         { label: 'Widget', value: 'widget' },
       ],
+      // "+ Agregar" asks for the kind first; an ad and a promo can swap, a widget stays a widget.
+      filterOptions: ({ options, siblingData }) =>
+        options.filter(
+          (o) => ((typeof o === 'string' ? o : o.value) === 'widget') === isWidget(siblingData),
+        ),
     },
     {
       name: 'advertiser',
       label: 'Anunciante',
       type: 'text',
       admin: { condition: (_, siblingData) => isAd(siblingData) },
-      validate: requiredFor(['ad'], 'Escribí el nombre del anunciante.'),
+      validate: requiredFor(['ad'], 'Escriba el nombre del anunciante.'),
     },
     {
       name: 'name',
       label: 'Nombre (solo lo ve el equipo)',
       type: 'text',
       admin: { condition: (_, siblingData) => isPromo(siblingData) },
-      validate: requiredFor(['promo'], 'Escribí un nombre para la promoción.'),
+      validate: requiredFor(['promo'], 'Escriba un nombre para la promoción.'),
     },
     {
       name: 'widget',
@@ -111,28 +138,24 @@ export const Blocks: CollectionConfig = {
         { label: widgetNames.weather, value: 'weather' },
         { label: widgetNames.dollar, value: 'dollar' },
       ],
-      admin: { condition: (_, siblingData) => isWidget(siblingData) },
-      validate: requiredFor(['widget'], 'Elegí qué widget mostrar.'),
+      admin: {
+        condition: (_, siblingData) => isWidget(siblingData),
+        description: 'Un widget siempre ocupa 1 espacio y no tiene fechas.',
+      },
+      validate: requiredFor(['widget'], 'Elija qué widget mostrar.'),
     },
     // What the admin list shows: the advertiser for an ad, the name for a promo, the kind of a widget.
     { name: 'title', type: 'text', admin: { hidden: true } },
     {
-      name: 'image',
-      label: 'Imagen',
-      type: 'upload',
-      relationTo: 'images',
-      admin: { condition: (_, siblingData) => !isWidget(siblingData) },
-      validate: requiredFor(['ad', 'promo'], 'Elegí una imagen.'),
-    },
-    {
       name: 'link',
       label: 'Enlace',
       type: 'text',
-      admin: { condition: (_, siblingData) => !isWidget(siblingData) },
+      admin: { condition: (_, siblingData) => !isWidget(siblingData), placeholder: 'https://' },
       validate: webAddress,
     },
     {
       type: 'row',
+      admin: { condition: (_, siblingData) => !isWidget(siblingData) },
       fields: [
         {
           name: 'startDate',
@@ -145,10 +168,32 @@ export const Blocks: CollectionConfig = {
       ],
     },
     {
+      name: 'duration',
+      type: 'ui',
+      admin: {
+        condition: (_, siblingData) => !isWidget(siblingData),
+        components: { Field: '/components/admin/BlockForm#BlockDuration' },
+      },
+    },
+    {
+      name: 'phoneImage',
+      label: 'Imagen para celulares (opcional)',
+      type: 'upload',
+      relationTo: 'images',
+      admin: { condition: (_, siblingData) => !isSide(siblingData) && !isWidget(siblingData) },
+    },
+    {
+      name: 'remove',
+      type: 'ui',
+      admin: { components: { Field: '/components/admin/BlockForm#BlockRemove' } },
+    },
+    // Switched by "Desactivar / Activar" in the state box, which saves at once.
+    {
       name: 'active',
       label: 'Activa',
       type: 'checkbox',
       defaultValue: true,
+      admin: { hidden: true },
       // A copy starts hidden, so staff can change it before readers see it.
       hooks: { beforeDuplicate: [() => false] },
     },
@@ -157,9 +202,9 @@ export const Blocks: CollectionConfig = {
       label: 'Ubicación',
       type: 'select',
       required: true,
-      // The ads map's "+" opens the form with ?location=; the map is the only place that moves a block.
+      // The map's "+ Agregar" opens the form with the place (or ?location=); only the map moves a block.
       defaultValue: ({ req }) => (req?.query?.location === 'banner' ? 'banner' : 'side'),
-      admin: { readOnly: true },
+      admin: { hidden: true },
       access: { update: onlyTheMap },
       options: [
         { label: 'Banner', value: 'banner' },
@@ -170,12 +215,7 @@ export const Blocks: CollectionConfig = {
           ? select(value, args)
           : 'Un widget va solo en la columna lateral.') satisfies SelectFieldValidation,
     },
-    {
-      name: 'place',
-      label: 'Lugar en el sitio',
-      type: 'ui',
-      admin: { components: { Field: '/components/BlockPlace#BlockPlace' } },
-    },
+    // Set with + / − on the block drawn in its place; a widget is always one slot.
     {
       name: 'slots',
       label: 'Alto (en espacios)',
@@ -183,20 +223,9 @@ export const Blocks: CollectionConfig = {
       required: true,
       defaultValue: 1,
       min: 1,
-      // A widget is always one slot.
-      admin: {
-        step: 1,
-        condition: (_, siblingData) => isSide(siblingData) && !isWidget(siblingData),
-      },
+      admin: { hidden: true, condition: (_, data) => isSide(data) && !isWidget(data) },
       validate: (value: number | null | undefined) =>
         (Number.isInteger(value) && value! >= 1) || 'El alto es un número entero, de 1 o más.',
-    },
-    {
-      name: 'phoneImage',
-      label: 'Imagen para celulares (opcional)',
-      type: 'upload',
-      relationTo: 'images',
-      admin: { condition: (_, siblingData) => !isSide(siblingData) && !isWidget(siblingData) },
     },
     {
       name: 'status',
@@ -224,6 +253,8 @@ export const Blocks: CollectionConfig = {
           },
           sort: '_order',
           limit: 1,
+          // A key in the Papelera counts too, so a restored block never shares one.
+          trash: true,
           depth: 0,
           req,
         })
@@ -248,6 +279,7 @@ export const Blocks: CollectionConfig = {
             where: { _order: { exists: true } },
             sort: '-_order',
             limit: 1,
+            trash: true,
             depth: 0,
             req,
           })
