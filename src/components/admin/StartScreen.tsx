@@ -5,10 +5,13 @@ import type { AdminViewServerProps } from 'payload'
 import { adsMapPath } from '@/lib/adsMap'
 import { adCounts, adGroups, timeZone } from '@/lib/blockStatus'
 import { openPostsCount } from '@/lib/postStatus'
+import { readersToday } from '@/lib/readersToday'
+import { statsPath } from '@/lib/stats'
 import { serviceStatus } from '@/lib/readings'
 import type { Staff } from '@/payload-types'
 
 import { Icon } from './icons'
+import { StartReaders } from './StartReaders'
 import styles from './StartScreen.module.css'
 
 const longDate = new Intl.DateTimeFormat('es-AR', {
@@ -57,13 +60,13 @@ function Service(props: {
   )
 }
 
-/** The admin's start screen (#104) in place of Payload's dashboard: what needs a look, on the right. */
+/** The admin's start screen (#104) in place of Payload's dashboard: readers on the left, what needs a look on the right. */
 export async function StartScreen({ initPageResult: { req } }: AdminViewServerProps) {
   const { payload } = req
   const user = req.user as Staff
   const admin = payload.config.routes.admin
   const now = new Date()
-  const [blocks, drafts, readings] = await Promise.all([
+  const [blocks, drafts, readings, readers] = await Promise.all([
     payload.find({
       collection: 'blocks',
       where: { type: { in: ['ad', 'promo'] } },
@@ -73,6 +76,7 @@ export async function StartScreen({ initPageResult: { req } }: AdminViewServerPr
     }),
     openPostsCount(payload),
     payload.findGlobal({ slug: 'readings', depth: 0 }),
+    readersToday(payload, now),
   ])
   const ads = adCounts(blocks.docs, now)
   const today = longDate(now).replace(',', '')
@@ -109,8 +113,7 @@ export async function StartScreen({ initPageResult: { req } }: AdminViewServerPr
       </header>
 
       <div className={styles.cols}>
-        {/* Readers (#131) go here. */}
-        <div />
+        <StartReaders readers={readers} statsUrl={`${admin}${statsPath}`} />
         <div className={styles.side}>
           <section className={`${styles.card} ${ads.endsToday ? styles.alert : ''}`}>
             <div className={styles.cardHead}>
