@@ -1,15 +1,14 @@
 import config from '@payload-config'
-import { RichText } from '@payloadcms/richtext-lexical/react'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 import { cache } from 'react'
 
 import { CountVisit } from '@/components/CountVisit'
+import { PostText } from '@/components/PostText'
 import { asImage, UploadedImage } from '@/components/UploadedImage'
 import { WithSideColumn } from '@/components/WithSideColumn'
 import { isPreviewing } from '@/lib/preview'
-import type { Image } from '@/payload-types'
 
 // No posts at build time: each renders on its first visit, then stays cached until a save refreshes it (ADR 0003).
 export async function generateStaticParams() {
@@ -94,23 +93,9 @@ export default async function PostPage({ params }: Props) {
           )}
         </p>
         {post.body && (
-          <RichText
+          <PostText
             data={post.body}
-            converters={({ defaultConverters }) => ({
-              ...defaultConverters,
-              upload: ({ node }) => {
-                const image = asImage(node.value as Image)
-                return image ? (
-                  <UploadedImage
-                    image={image}
-                    size="large"
-                    loading="lazy"
-                    className="h-auto w-full"
-                  />
-                ) : null
-              },
-            })}
-            className="mt-6 space-y-4 [&_a]:underline [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:text-xl [&_h3]:font-bold [&_h4]:font-bold"
+            className="mt-6 space-y-4 [&_a]:underline [&_h2]:text-2xl [&_h2]:font-bold"
           />
         )}
       </article>

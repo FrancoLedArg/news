@@ -409,3 +409,104 @@ body:has(.collection-edit--blocks) :is(#action-delete, #action-create) {
 .doc-drawer:has(.collection-edit--blocks) .drawer__content {
   max-width: 640px;
 }
+
+// ===== The text editor (#107), src/collections/postBody.ts =====
+
+.post-body {
+  .editor-container {
+    font-family: var(--font-body);
+    font-size: 15px;
+    letter-spacing: normal;
+  }
+
+  .LexicalEditorTheme__placeholder {
+    font-size: 15px;
+  }
+}
+
+// On a laptop the text box is about one screen tall and scrolls inside itself, under its toolbar.
+@media (min-width: 769px) {
+  .post-body .editor-container {
+    height: max(420px, calc(100dvh - 260px));
+    overflow-y: auto;
+    border: 1px solid var(--theme-elevation-150);
+    border-top: 0;
+  }
+}
+
+.fixed-toolbar {
+  // Lista and Lista numerada are buttons next to Enlace, not items in the Párrafo menu, and Insertar has our own Foto
+  // (PostTextFeature).
+  &__dropdown-items {
+    .toolbar-popup__dropdown-item-unorderedList,
+    .toolbar-popup__dropdown-item-orderedList,
+    .toolbar-popup__dropdown-item-upload {
+      display: none;
+    }
+  }
+
+  // The blocks are in Insertar, next to Foto.
+  .fixed-toolbar__group-blocks {
+    display: none;
+  }
+
+  // Payload's + menu shows only its icon; it reads "+ Insertar ▾" (#107).
+  .toolbar-popup__dropdown-add::after {
+    content: 'Insertar';
+    padding-inline: 2px 6px;
+    color: var(--theme-elevation-600);
+  }
+
+  .toolbar-popup__dropdown-add .toolbar-popup__dropdown-caret {
+    order: 1;
+  }
+}
+
+// On a phone the tools are one row of icons (#122); the text box grows and Payload's toolbar already sticks under the
+// top bar. Payload's own aria-label still names each menu.
+@media (max-width: 768px) {
+  .fixed-toolbar .toolbar-popup__dropdown-label {
+    display: none;
+  }
+
+  .fixed-toolbar .toolbar-popup__dropdown-add::after {
+    content: none;
+  }
+}
+
+// A photo in the text: its card always shows Editar datos, Cambiar and Quitar (#107).
+.LexicalEditorTheme__upload__overlay {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+
+.LexicalEditorTheme__upload__actions .btn {
+  &::after {
+    padding-inline: 4px 8px;
+    font-size: 13px;
+  }
+
+  &.LexicalEditorTheme__upload__upload-drawer-toggler::after {
+    content: 'Editar datos';
+  }
+
+  &.LexicalEditorTheme__upload__swap-drawer-toggler::after {
+    content: 'Cambiar';
+  }
+
+  &.LexicalEditorTheme__upload__removeButton::after {
+    content: 'Quitar';
+  }
+}
+
+// "Video o red social": the network's name and Ver, in the block's header (#121).
+.embed-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.embed-label__network {
+  color: var(--theme-elevation-500);
+}

@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { noteDraftSave, refreshSite } from '../lib/refreshSite'
 import { slugify } from '../lib/slugify'
+import { postBodyEditor } from './postBody'
 
 export const Posts: CollectionConfig = {
   slug: 'posts',
@@ -38,7 +39,13 @@ export const Posts: CollectionConfig = {
       required: true,
     },
     { name: 'coverCaption', label: 'Epígrafe', type: 'text' },
-    { name: 'body', label: 'Texto', type: 'richText' },
+    {
+      name: 'body',
+      label: 'Texto',
+      type: 'richText',
+      editor: postBodyEditor,
+      admin: { className: 'post-body' },
+    },
     {
       name: 'categories',
       label: 'Categorías',

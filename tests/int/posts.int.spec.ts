@@ -95,6 +95,35 @@ describe('Posts', () => {
     ).rejects.toThrow(/Imagen principal/)
   })
 
+  it('publishes a "Video o red social" only with a YouTube, Instagram, X or Facebook link', async () => {
+    const body = (url: string) => ({
+      root: {
+        type: 'root',
+        children: [
+          { type: 'block', fields: { id: 'e1', blockType: 'embed', url }, format: '', version: 2 },
+        ],
+        direction: null,
+        format: '',
+        indent: 0,
+        version: 1,
+      },
+    })
+    const post = await create('video')
+    await expect(
+      publish(post.id, { body: body('https://www.tiktok.com/@botica/video/1') }),
+    ).rejects.toMatchObject({
+      data: {
+        errors: expect.arrayContaining([
+          expect.objectContaining({
+            message: 'Pegue un enlace de YouTube, Instagram, X o Facebook.',
+          }),
+        ]),
+      },
+    })
+    const published = await publish(post.id, { body: body('https://youtu.be/Q4rT8vLmPz0') })
+    expect(published._status).toBe('published')
+  })
+
   it('sets publishedAt on first publish and never changes it', async () => {
     const post = await create('fecha')
     const first = await publish(post.id)

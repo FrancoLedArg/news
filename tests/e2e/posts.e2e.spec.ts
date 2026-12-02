@@ -129,9 +129,9 @@ test.describe('Posts', () => {
       await body.click()
       await page.keyboard.type('## Un subtítulo')
       await page.keyboard.press('Enter')
-      await page.keyboard.type('/upload')
-      await page.getByRole('option', { name: 'Upload' }).click()
-      await page.locator('.list-header__create-new-button').click()
+      // Foto goes straight to the new-image form: photos come only from the computer (#109).
+      await page.keyboard.type('/foto')
+      await page.getByRole('option', { name: 'Foto' }).click()
       await uploadImage(page, bodyAlt)
       // The editor leaves an empty paragraph after the image.
       await body.locator('p').last().click()
