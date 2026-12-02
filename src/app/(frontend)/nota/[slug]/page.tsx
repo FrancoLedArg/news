@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 import { cache } from 'react'
 
+import { CountVisit } from '@/components/CountVisit'
 import { asImage, UploadedImage } from '@/components/UploadedImage'
 import { WithSideColumn } from '@/components/WithSideColumn'
 import { isPreviewing } from '@/lib/preview'
@@ -113,6 +114,8 @@ export default async function PostPage({ params }: Props) {
           />
         )}
       </article>
+      {/* Staff previewing a draft are not readers. */}
+      {!(await isPreviewing()) && <CountVisit post={post.id} />}
     </WithSideColumn>
   )
 }

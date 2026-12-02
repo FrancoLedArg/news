@@ -1,3 +1,4 @@
+import { CountVisit } from '@/components/CountVisit'
 import { PostList } from '@/components/PostList'
 import { WithSideColumn } from '@/components/WithSideColumn'
 
@@ -12,6 +13,7 @@ export default async function HomePage({ params }: { params: Promise<{ page: str
   return (
     <WithSideColumn>
       <PostList heading="Últimas notas" basePath="" page={page} />
+      <CountVisit />
     </WithSideColumn>
   )
 }

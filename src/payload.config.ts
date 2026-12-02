@@ -12,6 +12,7 @@ import { Posts } from './collections/Posts'
 import { Staff } from './collections/Staff'
 import { Readings } from './globals/Readings'
 import { adsMapPath } from './lib/adsMap'
+import { readerTables } from './lib/readerCounts'
 import { migrations } from './migrations'
 
 const filename = fileURLToPath(import.meta.url)
@@ -45,6 +46,7 @@ export default buildConfig({
     pool: {
       connectionString: process.env.DATABASE_URL || '',
     },
+    beforeSchemaInit: [readerTables],
     // Development pushes schema changes itself; production applies the committed migrations (ADR 0004).
     prodMigrations: migrations,
   }),
