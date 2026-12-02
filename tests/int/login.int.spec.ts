@@ -57,6 +57,22 @@ describe('Email login', () => {
     expect(mail).toMatch(/código: \d{6}/i)
   })
 
+  it('in production without an email service, refuses to send and never logs the code', async () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    const logs = (['info', 'warn', 'error'] as const).map((level) => vi.spyOn(payload.logger, level))
+    const sent = vi.spyOn(payload, 'sendEmail')
+    try {
+      await auth.sendVerificationOTP({ body: { email: staff.email, type: 'sign-in' } })
+      const lines = JSON.stringify(logs.map((log) => log.mock.calls))
+      expect(lines).toContain('RESEND_API_KEY is missing')
+      expect(lines).not.toMatch(/code=|\d{6}/)
+      expect(sent).not.toHaveBeenCalled()
+    } finally {
+      ;[...logs, sent].forEach((spy) => spy.mockRestore())
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('sends nothing to an address that is not staff, or to staff with Acceso off', async () => {
     expect(await devMailTo('int-stranger@example.com')).toBe('')
     expect(await devMailTo(off.email)).toBe('')

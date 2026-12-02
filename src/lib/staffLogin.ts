@@ -35,6 +35,11 @@ async function sendLoginEmail({ email, otp, type }: { email: string; otp: string
   // The code rides in the #fragment: browsers never send it to the server, a log or a Referer.
   const link = `${siteUrl}/admin/login#${new URLSearchParams({ email, code: otp })}`
   if (!process.env.RESEND_API_KEY) {
+    // A login code in a production log would let anyone who reads the log in, so production sends nothing.
+    if (process.env.NODE_ENV === 'production') {
+      payload.logger.error(`Login email to ${email} not sent: RESEND_API_KEY is missing.`)
+      return
+    }
     payload.logger.info(`Dev mail to ${email}: ${link} (código: ${otp})`)
     return
   }
