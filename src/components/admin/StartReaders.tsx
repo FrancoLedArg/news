@@ -1,6 +1,7 @@
 import Link from 'next/link'
 
 import type { readersToday } from '@/lib/readersToday'
+import { dayWeekday, dm } from '@/lib/stats'
 
 import { Icon } from './icons'
 import styles from './StartScreen.module.css'
@@ -8,8 +9,6 @@ import styles from './StartScreen.module.css'
 type Readers = Awaited<ReturnType<typeof readersToday>>
 
 const number = new Intl.NumberFormat('es-AR').format
-const weekdays = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
-const weekday = (day: string) => weekdays[new Date(`${day}T00:00:00Z`).getUTCDay()]
 
 /**
  * Visits per day as a line, as in the #104 prototype: full days solid over a soft area, today an open dot on a
@@ -50,7 +49,7 @@ function DaysChart({ days }: { days: Readers['days'] }) {
       {days.map((d, i) => (
         <text className={i === n ? styles.now : undefined} key={d.day} textAnchor="middle" x={x(i)}>
           <tspan x={x(i)} y={H - 18}>
-            {i === n ? 'Hoy' : weekday(d.day)[0]}
+            {i === n ? 'Hoy' : dayWeekday(d.day)[0]}
           </tspan>
           <tspan x={x(i)} y={H - 4}>
             {+d.day.slice(8)}
@@ -61,10 +60,7 @@ function DaysChart({ days }: { days: Readers['days'] }) {
         const [cx, cy] = [x(i), y(d.count)]
         const tx = Math.min(Math.max(cx - tw / 2, 0), W - tw)
         const ty = cy - th - 12 < 0 ? cy + 12 : cy - th - 12 // below the point when there's no room above
-        const when =
-          i === n
-            ? 'Hoy, hasta ahora'
-            : `${weekday(d.day)} ${+d.day.slice(8)}/${+d.day.slice(5, 7)}`
+        const when = i === n ? 'Hoy, hasta ahora' : `${dayWeekday(d.day)} ${dm(d.day)}`
         return (
           <g
             aria-label={`${when}: ${number(d.count)} visitas`}

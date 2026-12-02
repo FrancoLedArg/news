@@ -6,6 +6,7 @@ import { adsMapPath } from '@/lib/adsMap'
 import { adCounts, adStateLabels, timeZone } from '@/lib/blockStatus'
 import { openPostsCount } from '@/lib/postStatus'
 import { readersToday } from '@/lib/readersToday'
+import { statsPath } from '@/lib/stats'
 import { serviceStatus } from '@/lib/readings'
 import type { Staff } from '@/payload-types'
 
@@ -112,7 +113,7 @@ export async function StartScreen({ initPageResult: { req } }: AdminViewServerPr
       </header>
 
       <div className={styles.cols}>
-        <StartReaders readers={readers} statsUrl={`${admin}/estadisticas`} />
+        <StartReaders readers={readers} statsUrl={`${admin}${statsPath}`} />
         <div className={styles.side}>
           <section className={`${styles.card} ${ads.endsToday ? styles.alert : ''}`}>
             <div className={styles.cardHead}>

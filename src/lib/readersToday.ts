@@ -1,49 +1,12 @@
 import type { Payload } from 'payload'
 
 import { argentinaDay } from './blockStatus'
-import { postCounts, siteCounts, sources, type Source } from './readerCounts'
+import { postCounts, siteCounts, sources } from './readerCounts'
+import { addDays, placeShares, sourceLabels } from './stats'
+
+const percentOf = (all: number) => (n: number) => (all ? Math.round((100 * n) / all) : 0)
 
 /** The start screen's readers column (#104): today's numbers and the last 14 days, by Argentina day. */
-
-export const sourceLabels: Record<Source, string> = {
-  whatsapp: 'WhatsApp',
-  facebook: 'Facebook',
-  google: 'Google',
-  direct: 'Directo',
-  other: 'Otros',
-}
-
-type Row = { key?: string; count: number }
-const total = (rows: Row[]) => rows.reduce((sum, r) => sum + r.count, 0)
-const percentOf = (all: number) => (n: number) => (all ? Math.round((100 * n) / all) : 0)
-// Day strings step in UTC, so no time zone can shift them.
-const addDays = (day: string, n: number) =>
-  new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
-
-/**
- * Desde dónde leen: the top 4 provinces, then "Otras provincias" (with Argentina, province unknown) and "Fuera de
- * Argentina" (other country codes). Cloudflare's `XX` (nowhere known) is left out of the shares.
- */
-export function placeShares(rows: Row[]) {
-  const known = rows.filter((r) => r.key !== 'XX')
-  const pct = percentOf(total(known))
-  const abroad = known.filter((r) => /^[A-Z][A-Z0-9]$/.test(r.key!) && r.key !== 'AR')
-  const argentina = known.filter((r) => !abroad.includes(r))
-  const top = argentina
-    .filter((r) => r.key !== 'AR')
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 4)
-  return [
-    ...top.map((r) => ({ label: r.key!, percent: pct(r.count), other: false })),
-    {
-      label: 'Otras provincias',
-      percent: pct(total(argentina.filter((r) => !top.includes(r)))),
-      other: true,
-    },
-    { label: 'Fuera de Argentina', percent: pct(total(abroad)), other: true },
-  ]
-}
-
 export async function readersToday(payload: Payload, now: Date) {
   const today = argentinaDay(now)
   const from = addDays(today, -13)
