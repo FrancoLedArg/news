@@ -14,7 +14,10 @@ export const Posts: CollectionConfig = {
     useAsTitle: 'title',
     defaultColumns: ['coverImage', 'title', 'status', 'categories', 'publishedAt', 'view'],
     pagination: { defaultLimit: 25 },
-    components: { beforeListTable: ['/components/admin/PostFilters#PostFilters'] },
+    components: {
+      beforeListTable: ['/components/admin/PostFilters#PostFilters'],
+      edit: { beforeDocumentControls: ['/components/admin/PostLabels#PostLabels'] },
+    },
     // Payload's Preview button: opens the draft on its real page through the preview route.
     // "editar" gives the preview bar its "Volver a editar" link (#108).
     preview: ({ id, slug }) =>

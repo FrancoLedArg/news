@@ -467,9 +467,10 @@ body:has(.collection-edit--blocks) :is(#action-delete, #action-create) {
     display: none;
   }
 
-  // Payload's + menu shows only its icon; it reads "+ Insertar ▾" (#107).
+  // Payload's + menu shows only its icon; it reads "+ Insertar ▾" (#107). PostLabels gives it the same name for screen
+  // readers, so the drawn word is left out of it (the "/ ''").
   .toolbar-popup__dropdown-add::after {
-    content: 'Insertar';
+    content: 'Insertar' / '';
     padding-inline: 2px 6px;
     color: var(--theme-elevation-600);
   }
@@ -491,7 +492,8 @@ body:has(.collection-edit--blocks) :is(#action-delete, #action-create) {
   }
 }
 
-// A photo in the text: its card always shows Editar datos, Cambiar and Quitar (#107).
+// A photo in the text: its card always shows Editar datos, Cambiar and Quitar (#107). PostLabels names the buttons the
+// same for screen readers, and payload.config.ts gives their tooltips the same words.
 .LexicalEditorTheme__upload__overlay {
   opacity: 1;
   pointer-events: auto;
@@ -505,15 +507,15 @@ body:has(.collection-edit--blocks) :is(#action-delete, #action-create) {
   }
 
   &.LexicalEditorTheme__upload__upload-drawer-toggler::after {
-    content: 'Editar datos';
+    content: 'Editar datos' / '';
   }
 
   &.LexicalEditorTheme__upload__swap-drawer-toggler::after {
-    content: 'Cambiar';
+    content: 'Cambiar' / '';
   }
 
   &.LexicalEditorTheme__upload__removeButton::after {
-    content: 'Quitar';
+    content: 'Quitar' / '';
   }
 }
 
@@ -545,20 +547,10 @@ body:has(.collection-edit--blocks) :is(#action-delete, #action-create) {
   }
 }
 
-// Payload's "⋯" keeps Despublicar, Duplicar and Mover a la papelera; new posts start from "Nueva nota".
-body:has(.collection-edit--posts) {
-  #action-create {
-    display: none;
-  }
-
-  #action-delete {
-    font-size: 0;
-
-    &::after {
-      content: 'Mover a la papelera';
-      font-size: 13px;
-    }
-  }
+// Payload's "⋯" keeps Despublicar, Duplicar and Mover a la papelera (PostLabels renames Eliminar); new posts start from
+// "Nueva nota".
+body:has(.collection-edit--posts) #action-create {
+  display: none;
 }
 
 // "Falta" on top: each missing item is a button that jumps to its field.

@@ -58,6 +58,8 @@ export default buildConfig({
             'Hace un rato que no hay actividad y, por seguridad, la sesión se cerrará en breve. ¿Desea mantenerla abierta?',
         },
         error: { correctInvalidFields: 'Corrija los campos con errores.' },
+        // The tooltips on a photo's card in the text say what the card's buttons say (#107).
+        fields: { editRelationship: 'Editar datos', swapUpload: 'Cambiar', removeUpload: 'Quitar' },
         upload: {
           dragAndDrop: 'arrastre y suelte un archivo',
           selectFile: 'Seleccione un archivo',

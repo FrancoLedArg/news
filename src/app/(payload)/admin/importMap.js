@@ -32,6 +32,7 @@ import { ParagraphFeatureClient as ParagraphFeatureClient_e70f5e05f09f93e00b997e
 import { PostStatusCell as PostStatusCell_d807625bff7d996117eb556e56e3ca3a } from '../../../components/admin/PostListCells'
 import { ViewOnSiteCell as ViewOnSiteCell_d33219dd9cbf9876b497ba60f8425e4d } from '../../../components/admin/ViewOnSiteCell'
 import { PostFilters as PostFilters_98efe4ae37eca76d81fe66b4d63faedf } from '../../../components/admin/PostFilters'
+import { PostLabels as PostLabels_e91c3bb32e485161f7bb12d6c47e68e7 } from '../../../components/admin/PostLabels'
 import { BlockState as BlockState_043b607649a407f93fe496036acef670 } from '../../../components/admin/BlockForm'
 import { BlockPlace as BlockPlace_2f666722453a3eaf0f0cee0ceade49a2 } from '../../../components/BlockPlace'
 import { BlockDuration as BlockDuration_043b607649a407f93fe496036acef670 } from '../../../components/admin/BlockForm'
@@ -83,6 +84,7 @@ export const importMap = {
   "/components/admin/PostListCells#PostStatusCell": PostStatusCell_d807625bff7d996117eb556e56e3ca3a,
   "/components/admin/ViewOnSiteCell#ViewOnSiteCell": ViewOnSiteCell_d33219dd9cbf9876b497ba60f8425e4d,
   "/components/admin/PostFilters#PostFilters": PostFilters_98efe4ae37eca76d81fe66b4d63faedf,
+  "/components/admin/PostLabels#PostLabels": PostLabels_e91c3bb32e485161f7bb12d6c47e68e7,
   "/components/admin/BlockForm#BlockState": BlockState_043b607649a407f93fe496036acef670,
   "/components/BlockPlace#BlockPlace": BlockPlace_2f666722453a3eaf0f0cee0ceade49a2,
   "/components/admin/BlockForm#BlockDuration": BlockDuration_043b607649a407f93fe496036acef670,

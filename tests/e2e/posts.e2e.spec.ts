@@ -237,6 +237,7 @@ test.describe('Posts', () => {
 
     await test.step('moving it to the Papelera removes the post from the site', async () => {
       await page.locator('.doc-controls__popup button').click()
+      await expect(page.locator('#action-delete')).toHaveAccessibleName('Mover a la papelera')
       await page.locator('#action-delete').click()
       await page.locator('#confirm-action').click()
       await expect(page).toHaveURL(/\/admin\/collections\/posts(\?|$)/)

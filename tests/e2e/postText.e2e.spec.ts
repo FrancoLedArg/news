@@ -50,6 +50,10 @@ test.describe('Text editor', () => {
     await expect(groups.nth(2).locator('.toolbar-popup__button-list')).toBeVisible()
     await expect(groups.nth(2).locator('.toolbar-popup__button-listNumbered')).toBeVisible()
     await expect(groups.nth(3).locator('[data-dropdown-key="add"]')).toBeVisible()
+    // Screen readers hear the word drawn next to the +.
+    await expect(groups.nth(3).locator('[data-dropdown-key="add"]')).toHaveAccessibleName(
+      'Insertar',
+    )
 
     await toolbar(page).locator('[data-dropdown-key="text"]').click()
     await expect(page.locator('.fixed-toolbar__dropdown-items button:visible .text')).toHaveText([
