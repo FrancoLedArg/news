@@ -11,7 +11,7 @@ import { Images } from './collections/Images'
 import { Posts } from './collections/Posts'
 import { Staff } from './collections/Staff'
 import { Readings } from './globals/Readings'
-import { adsMapPath } from './lib/adsMap'
+import { adsMapPath, endedAdsPath } from './lib/adsMap'
 import { migrations } from './migrations'
 
 const filename = fileURLToPath(import.meta.url)
@@ -23,7 +23,12 @@ export default buildConfig({
     components: {
       afterNavLinks: ['/components/AdsMap/AdsMapNavLink#AdsMapNavLink'],
       views: {
-        adsMap: { Component: '/components/AdsMap/AdsMapView#AdsMapView', path: adsMapPath },
+        adsMap: {
+          Component: '/components/AdsMap/AdsMapView#AdsMapView',
+          path: adsMapPath,
+          exact: true,
+        },
+        endedAds: { Component: '/components/AdsMap/AdsMapView#EndedAdsView', path: endedAdsPath },
       },
     },
     importMap: {

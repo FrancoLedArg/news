@@ -2,20 +2,23 @@ import { DefaultTemplate } from '@payloadcms/next/templates'
 import { Gutter } from '@payloadcms/ui'
 import { redirect } from 'next/navigation'
 import type { AdminViewServerProps } from 'payload'
+import type { ReactNode } from 'react'
 
-import { adsMapPath, readAdsMap } from '@/lib/adsMap'
-import { menuCategories } from '@/lib/menuCategories'
+import { adsMapPath, endedAdsPath, readAdsMap } from '@/lib/adsMap'
 
-import { AdsMap } from './AdsMap'
+import { AdsMap, EndedAds } from './AdsMap'
 
-/** The ads map: the site's layout with its blocks, where staff create, move and delete them. */
-export async function AdsMapView({ initPageResult, params, searchParams }: AdminViewServerProps) {
+async function AdsPage(
+  { initPageResult, params, searchParams }: AdminViewServerProps,
+  path: string,
+  render: (map: Awaited<ReturnType<typeof readAdsMap>>, admin: string) => ReactNode,
+) {
   const { req, locale, permissions, visibleEntities } = initPageResult
   const { payload, user } = req
+  const admin = payload.config.routes.admin
   // Payload doesn't protect custom views.
-  if (!user)
-    redirect(`${payload.config.routes.admin}/login?redirect=${encodeURIComponent(adsMapPath)}`)
-  const [map, categories] = await Promise.all([readAdsMap(payload), menuCategories(payload)])
+  if (!user) redirect(`${admin}/login?redirect=${encodeURIComponent(path)}`)
+  const map = await readAdsMap(payload, new Date())
   return (
     <DefaultTemplate
       i18n={req.i18n}
@@ -27,11 +30,24 @@ export async function AdsMapView({ initPageResult, params, searchParams }: Admin
       user={user}
       visibleEntities={visibleEntities}
     >
-      <Gutter>
-        <h1>Mapa de publicidad</h1>
-        {/* After a save the version changes, so the map starts again from what was saved. */}
-        <AdsMap key={map.version} {...map} menu={categories.map((c) => c.name)} />
-      </Gutter>
+      <Gutter>{render(map, admin)}</Gutter>
     </DefaultTemplate>
   )
 }
+
+/** Publicidad: the site's outline with its blocks, where staff add, edit and order them (#111). */
+export const AdsMapView = (props: AdminViewServerProps) =>
+  AdsPage(props, adsMapPath, (map, admin) => (
+    <AdsMap
+      banner={map.banner}
+      side={map.side}
+      endedCount={map.ended.length}
+      endedHref={`${admin}${endedAdsPath}`}
+    />
+  ))
+
+/** Terminadas: ended ads, kept as a record. */
+export const EndedAdsView = (props: AdminViewServerProps) =>
+  AdsPage(props, endedAdsPath, (map, admin) => (
+    <EndedAds blocks={map.ended} backHref={`${admin}${adsMapPath}`} />
+  ))

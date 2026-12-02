@@ -1,16 +1,13 @@
 'use client'
 
 import {
-  closestCorners,
+  closestCenter,
   DndContext,
   KeyboardSensor,
   PointerSensor,
-  useDroppable,
   useSensor,
   useSensors,
   type DragEndEvent,
-  type DragOverEvent,
-  type UniqueIdentifier,
 } from '@dnd-kit/core'
 import {
   arrayMove,
@@ -18,323 +15,397 @@ import {
   sortableKeyboardCoordinates,
   useSortable,
 } from '@dnd-kit/sortable'
-import { Button, ConfirmationModal, toast, useConfig, useModal } from '@payloadcms/ui'
-import Link from 'next/link'
+import { Button, Drawer, toast, useConfig, useDocumentDrawer, useModal } from '@payloadcms/ui'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 
-import { asImage, UploadedImage } from '@/components/UploadedImage'
-import { argentinaDay, blockStatus, fitsIn, onSite } from '@/lib/blockStatus'
+import tones from '@/components/admin/tones.module.css'
+import { adGroups, adState, timeZone, type AdState } from '@/lib/blockStatus'
 import type { Block } from '@/payload-types'
 
-import '../sideColumn.css'
 import styles from './AdsMap.module.css'
 
 type Location = Block['location']
 type Lists = Record<Location, Block[]>
-type Props = Lists & { version: string; menu: string[] }
+type Group = AdState['group']
 
-const names: Record<Location, string> = { banner: 'Banner', side: 'Columna lateral' }
-const deleteModal = 'ads-map-delete'
-const leaveQuestion = 'Tenés cambios sin guardar en el mapa. ¿Salir sin guardarlos?'
+const places: Record<Location, string> = { banner: 'Banner', side: 'Columna lateral' }
+const types: Record<Block['type'], string> = {
+  ad: 'Publicidad',
+  promo: 'Promoción propia',
+  widget: 'Widget',
+}
+const kinds: Record<Block['type'], string> = {
+  ad: 'De un anunciante, con fechas pagadas',
+  promo: 'Del propio diario, con o sin fechas',
+  widget: 'Clima o Dólar',
+}
+const counters = [
+  ['onSite', 'ok'],
+  ['endingSoon', 'warn'],
+  ['startingSoon', 'info'],
+  ['inactive', 'off'],
+] as const
+const pickDrawer = 'ads-map-pick'
 
-export function AdsMap({ version, menu, banner, side }: Props) {
-  const [saved, setSaved] = useState<Lists>({ banner, side })
-  const [lists, setLists] = useState(saved)
-  const [deleted, setDeleted] = useState<Block[]>([])
-  const [toDelete, setToDelete] = useState<Block>()
-  const [day, setDay] = useState(() => argentinaDay(new Date()))
-  const [error, setError] = useState<string>()
-  const [saving, setSaving] = useState(false)
-  const { openModal } = useModal()
+const fullDate = new Intl.DateTimeFormat('es-AR', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  timeZone,
+}).format
+const date = (iso: string) => fullDate(new Date(iso))
+const slotsText = (n: number) => `${n} espacio${n === 1 ? '' : 's'}`
+
+type Editing = { id?: number; location: Location; type?: Block['type'] }
+
+/** Opens a block's form, or a new block's, in Payload's panel from the right; the page refreshes when it closes. */
+function useBlockPanel() {
+  const router = useRouter()
+  const [editing, setEditing] = useState<Editing>()
+  const [DocumentDrawer, , { openDrawer, isDrawerOpen }] = useDocumentDrawer({
+    collectionSlug: 'blocks',
+    id: editing?.id,
+  })
+  const opened = useRef(false)
+  useEffect(() => {
+    if (!editing) return
+    if (isDrawerOpen) opened.current = true
+    else if (opened.current) {
+      opened.current = false
+      setEditing(undefined)
+      router.refresh()
+    } else openDrawer()
+  }, [editing, isDrawerOpen, openDrawer, router])
+
+  const panel = editing && (
+    <DocumentDrawer
+      initialData={editing.id ? undefined : { location: editing.location, type: editing.type }}
+      onSave={() => router.refresh()}
+      onDuplicate={() => router.refresh()}
+    />
+  )
+  return { edit: setEditing, panel }
+}
+
+type Props = Lists & { endedCount: number; endedHref: string }
+
+/**
+ * The ads map (#111): counters on top, then a plain outline of the site with each block as a text card in its
+ * place. A drop saves at once; blocks change order only inside their place.
+ */
+export function AdsMap({ banner, side, endedCount, endedHref }: Props) {
+  const [lists, setLists] = useState<Lists>({ banner, side })
+  // A refresh after a save brings the server's copy.
+  const [shown, setShown] = useState<Lists>({ banner, side })
+  if (shown.banner !== banner || shown.side !== side) {
+    setShown({ banner, side })
+    setLists({ banner, side })
+  }
+  const [lit, setLit] = useState<Group>()
+  const [picking, setPicking] = useState<Location>('side')
+  const { edit, panel } = useBlockPanel()
+  const { openModal, closeModal } = useModal()
   const { config } = useConfig()
   const router = useRouter()
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
+  const now = new Date()
+  const stateOf = (b: Block) => adState(b, now)
 
-  const ids = (l: Lists) => JSON.stringify([l.banner.map((b) => b.id), l.side.map((b) => b.id)])
-  const changed = deleted.length > 0 || ids(lists) !== ids(saved)
-  useLeaveWarning(changed)
-
-  // Noon in Argentina on the chosen day.
-  const moment = new Date(`${day}T12:00:00-03:00`)
-  const bannerOnSite = lists.banner.filter((b) => blockStatus(b, moment) === onSite).length
-
-  const locationOf = (id: UniqueIdentifier) =>
-    id === 'banner' || id === 'side'
-      ? id
-      : (['banner', 'side'] as const).find((l) => lists[l].some((b) => b.id === id))
-
-  // Crossing into the other location happens while dragging, so the block shows where it will land.
-  function onDragOver({ active, over }: DragOverEvent) {
-    const from = locationOf(active.id)
-    const to = over && locationOf(over.id)
-    if (!from || !to || from === to) return
-    const block = lists[from].find((b) => b.id === active.id)!
-    if (!fitsIn(block.type, to)) return
-    const at = lists[to].findIndex((b) => b.id === over.id)
-    const target = lists[to].filter((b) => b.id !== block.id)
-    target.splice(at < 0 ? target.length : at, 0, block)
-    setLists({ ...lists, [from]: lists[from].filter((b) => b.id !== block.id), [to]: target })
-  }
-
-  function onDragEnd({ active, over }: DragEndEvent) {
-    const location = over && locationOf(over.id)
-    if (!location || location !== locationOf(active.id)) return
+  async function onDragEnd({ active, over }: DragEndEvent) {
+    if (!over || active.id === over.id) return
+    const location = (['banner', 'side'] as const).find((l) =>
+      lists[l].some((b) => b.id === active.id),
+    )!
     const list = lists[location]
-    const from = list.findIndex((b) => b.id === active.id)
     const to = list.findIndex((b) => b.id === over.id)
-    if (to >= 0 && from !== to) setLists({ ...lists, [location]: arrayMove(list, from, to) })
-  }
-
-  function discard() {
-    setLists(saved)
-    setDeleted([])
-    setError(undefined)
-  }
-
-  async function save() {
-    setSaving(true)
-    setError(undefined)
-    const res = await fetch(`${config.serverURL}${config.routes.api}/blocks/map`, {
+    // Blocks never change place: their images have other sizes.
+    if (to < 0) return
+    const moved = arrayMove(
+      list,
+      list.findIndex((b) => b.id === active.id),
+      to,
+    )
+    const before = lists
+    setLists({ ...lists, [location]: moved })
+    const at = moved.findIndex((b) => b.id === active.id)
+    const res = await fetch(`${config.serverURL}${config.routes.api}/blocks/move`, {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        version,
-        banner: lists.banner.map((b) => b.id),
-        side: lists.side.map((b) => b.id),
-        deleted: deleted.map((b) => b.id),
+        id: active.id,
+        after: moved[at - 1]?.id ?? null,
+        before: moved[at + 1]?.id ?? null,
       }),
     }).catch(() => undefined)
-    setSaving(false)
-    if (!res?.ok) {
-      const body = await res?.json().catch(() => undefined)
-      setError(body?.errors?.[0]?.message ?? 'No se pudieron guardar los cambios. Probá de nuevo.')
+    if (res?.ok) {
+      toast.success('Orden guardado')
+      router.refresh()
       return
     }
-    // Saved: no more unsaved changes, while the refresh brings the new version.
-    setSaved(lists)
-    setDeleted([])
-    toast.success('Cambios guardados')
-    router.refresh()
+    setLists(before)
+    const body = await res?.json().catch(() => undefined)
+    toast.error(body?.errors?.[0]?.message ?? 'No se pudo guardar el orden. Pruebe de nuevo.')
   }
 
-  function remove(block: Block) {
-    setToDelete(block)
-    openModal(deleteModal)
+  function add(location: Location) {
+    setPicking(location)
+    openModal(pickDrawer)
   }
 
   const zone = (location: Location) => (
-    <Zone
-      location={location}
-      blocks={lists[location]}
-      moment={moment}
-      onRemove={remove}
-      createHref={`${config.routes.admin}/collections/blocks/create?location=${location}`}
-    />
-  )
-
-  return (
-    <div className={styles.page}>
-      <div className={styles.toolbar}>
-        <label>
-          Ver el sitio el día{' '}
-          <input
-            type="date"
-            value={day}
-            required
-            onChange={(e) => e.target.value && setDay(e.target.value)}
-          />
-        </label>
-        <Button
-          buttonStyle="secondary"
-          margin={false}
-          disabled={!changed || saving}
-          onClick={discard}
-        >
-          Descartar
-        </Button>
-        <Button margin={false} disabled={!changed || saving} onClick={save}>
-          Guardar cambios
-        </Button>
-      </div>
-      {error && (
-        <p role="alert" className={styles.error}>
-          {error}
-        </p>
-      )}
-      {bannerOnSite > 1 && (
-        <p role="status" className={styles.warning}>
-          Hay {bannerOnSite} bloques del banner en el sitio ese día: los lectores los ven uno debajo
-          del otro.
-        </p>
-      )}
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCorners}
-        onDragOver={onDragOver}
-        onDragEnd={onDragEnd}
+    <section aria-label={places[location]} className={styles[location]}>
+      <Button
+        buttonStyle="primary"
+        margin={false}
+        className={styles.add}
+        onClick={() => add(location)}
       >
-        <div className={styles.site}>
-          <nav className={styles.menu} aria-label="Menú del sitio">
-            {menu.length
-              ? menu.map((name) => <span key={name}>{name}</span>)
-              : [1, 2, 3, 4].map((i) => <span key={i} className={styles.placeholder} />)}
-          </nav>
-          {zone('banner')}
-          <div className={styles.columns}>
-            <div className={styles.news} aria-hidden>
-              {Array.from({ length: 6 }, (_, i) => (
-                <div key={i} className={styles.placeholder} />
-              ))}
-            </div>
-            {zone('side')}
-          </div>
-        </div>
-      </DndContext>
-      <ConfirmationModal
-        modalSlug={deleteModal}
-        heading="Borrar bloque"
-        body={`¿Borrar "${toDelete?.title}"? Se borra al guardar los cambios. La imagen queda en la biblioteca.`}
-        confirmLabel="Borrar"
-        cancelLabel="Cancelar"
-        onConfirm={() => {
-          if (!toDelete) return
-          const keep = (list: Block[]) => list.filter((b) => b.id !== toDelete.id)
-          setLists({ banner: keep(lists.banner), side: keep(lists.side) })
-          setDeleted([...deleted, toDelete])
-        }}
-      />
-    </div>
-  )
-}
-
-type ZoneProps = {
-  location: Location
-  blocks: Block[]
-  moment: Date
-  onRemove: (block: Block) => void
-  createHref: string
-}
-
-function Zone({ location, blocks, moment, onRemove, createHref }: ZoneProps) {
-  const { setNodeRef } = useDroppable({ id: location })
-  return (
-    <section aria-label={names[location]} className={styles[location]}>
-      <span className={styles.zoneName} aria-hidden>
-        {names[location]}
-      </span>
-      <SortableContext items={blocks.map((b) => b.id)}>
-        <ul ref={setNodeRef} className={styles.list}>
-          {blocks.map((block) => (
-            <MapBlock
+        {location === 'banner' ? '+ Agregar al banner' : '+ Agregar'}
+      </Button>
+      <SortableContext items={lists[location].map((b) => b.id)}>
+        <ul className={styles.list}>
+          {lists[location].map((block) => (
+            <Card
               key={block.id}
               block={block}
-              location={location}
-              moment={moment}
-              onRemove={onRemove}
+              state={stateOf(block)}
+              faded={!!lit && stateOf(block).group !== lit}
+              onEdit={() => edit({ id: block.id, location })}
             />
           ))}
         </ul>
       </SortableContext>
-      <Link
-        href={createHref}
-        className={styles.add}
-        aria-label={`Agregar un bloque en ${names[location]}`}
-      >
-        +
-      </Link>
     </section>
+  )
+
+  const counted = [...lists.banner, ...lists.side].filter((b) => b.type !== 'widget')
+  return (
+    <div className={styles.page}>
+      <header className={styles.head}>
+        <h1>Publicidad</h1>
+        <Button el="link" url={endedHref} buttonStyle="secondary" size="small" margin={false}>
+          Terminadas ({endedCount})
+        </Button>
+      </header>
+      <div className={styles.counters}>
+        {counters.map(([group, tone]) => {
+          const blocks = counted.filter((b) => stateOf(b).group === group)
+          return (
+            <button
+              key={group}
+              type="button"
+              aria-pressed={lit === group}
+              className={styles.counter}
+              onClick={() => setLit(lit === group ? undefined : group)}
+            >
+              <b>{blocks.length}</b>
+              <span>
+                <i className={`${styles.dot} ${tones[tone]}`} />
+                {adGroups[group]}
+              </span>
+              <small>{blocks.map((b) => b.title).join(', ') || 'Ninguna'}</small>
+            </button>
+          )
+        })}
+      </div>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+        <div className={styles.site}>
+          <div className={styles.wireframe} style={{ height: 40 }}>
+            Encabezado y menú
+          </div>
+          {zone('banner')}
+          <div className={styles.body}>
+            <div className={`${styles.wireframe} ${styles.news}`}>Notas</div>
+            {zone('side')}
+          </div>
+          <div className={styles.wireframe} style={{ height: 48 }}>
+            Pie
+          </div>
+        </div>
+      </DndContext>
+      <Drawer slug={pickDrawer} title={`Nuevo bloque · ${places[picking]}`} className={styles.pick}>
+        <p className={styles.muted}>
+          ¿Qué desea agregar en {picking === 'side' ? 'la columna lateral' : 'el banner'}?
+        </p>
+        <div className={styles.kinds}>
+          {(picking === 'side'
+            ? (['ad', 'promo', 'widget'] as const)
+            : (['ad', 'promo'] as const)
+          ).map((type) => (
+            <button
+              key={type}
+              type="button"
+              className={styles.kind}
+              onClick={() => {
+                closeModal(pickDrawer)
+                edit({ location: picking, type })
+              }}
+            >
+              <b>{types[type]}</b>
+              <span className={styles.muted}>{kinds[type]}</span>
+            </button>
+          ))}
+        </div>
+      </Drawer>
+      {panel}
+    </div>
   )
 }
 
-// A block shows the way the location it sits in draws it, even before a move is saved.
-function MapBlock({
-  block,
-  location,
-  moment,
-  onRemove,
-}: {
-  block: Block
-  location: Location
-  moment: Date
-  onRemove: (b: Block) => void
-}) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: block.id,
-  })
-  const status = blockStatus(block, moment)
-  const image = asImage(block.image)
+type CardProps = { block: Block; state: AdState; faded: boolean; onEdit: () => void }
+
+/** A block on the map: its state strip, name and type, its dates and height, "⋮⋮ Arrastrar" and "Editar". */
+function Card({ block, state, faded, onEdit }: CardProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: block.id })
+  const slots = block.slots ?? 1
+  const side = block.location === 'side'
+  const info: [string, ReactNode][] = []
+  if (block.type !== 'widget') {
+    if (block.startDate) info.push(['Desde', date(block.startDate)])
+    if (block.endDate) info.push(['Hasta', date(block.endDate)])
+    if (!info.length) info.push(['Fechas', 'Sin fechas: se ve siempre'])
+  }
+  if (side) info.push(['Alto', slotsText(slots)])
+  const stop = (e: MouseEvent) => e.stopPropagation()
+
   return (
     <li
       ref={setNodeRef}
-      className={`${styles.block} ${status === onSite ? '' : styles.off}`}
+      className={[
+        styles.card,
+        side ? '' : styles.wide,
+        block.type === 'widget' ? styles.widget : '',
+        state.group === 'inactive' ? styles.dim : '',
+        faded ? styles.faded : '',
+      ].join(' ')}
       style={{
-        aspectRatio: location === 'side' ? `1 / ${block.slots ?? 1}` : undefined,
+        height: side ? `calc(var(--slot) * ${slots} + 12px * ${slots - 1})` : undefined,
         transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
         transition,
         zIndex: isDragging ? 1 : undefined,
       }}
+      onClick={onEdit}
     >
-      <div
-        className={styles.handle}
-        {...attributes}
-        {...listeners}
-        aria-label={`Mover ${block.title}`}
-      >
-        {block.type === 'widget' ? (
-          <span className={styles.widget}>
-            <small>Widget</small>
-            {block.title}
-          </span>
-        ) : (
-          image && (
-            <UploadedImage
-              image={image}
-              size={location === 'side' ? 'side' : 'large'}
-              draggable={false}
-              className={styles.image}
-            />
-          )
-        )}
+      <div className={`${styles.band} ${tones[state.tone]}`}>{state.label}</div>
+      <div className={styles.who}>
+        <b>{block.title}</b>
+        <span className={styles.muted}>{types[block.type]}</span>
       </div>
-      <div className={styles.caption}>
-        <span>{block.title}</span>
-        {status !== onSite && <strong>{status}</strong>}
-        <button
-          type="button"
-          className={styles.remove}
-          aria-label={`Borrar ${block.title}`}
-          onClick={() => onRemove(block)}
+      <dl className={styles.info}>
+        {info.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className={styles.foot}>
+        <span
+          ref={setActivatorNodeRef}
+          className={styles.drag}
+          {...attributes}
+          {...listeners}
+          aria-label={`Mover ${block.title}`}
+          onClick={stop}
         >
-          ×
-        </button>
+          ⋮⋮ Arrastrar
+        </span>
+        <Button
+          buttonStyle="secondary"
+          size="small"
+          margin={false}
+          aria-label={`Editar ${block.title}`}
+          onClick={(e) => {
+            stop(e)
+            onEdit()
+          }}
+        >
+          Editar
+        </Button>
       </div>
     </li>
   )
 }
 
-/** Warns before leaving the page, or following a link, with unsaved changes. */
-function useLeaveWarning(active: boolean) {
-  useEffect(() => {
-    if (!active) return
-    const onBeforeUnload = (e: BeforeUnloadEvent) => e.preventDefault()
-    // Admin links are client-side navigations that never fire beforeunload.
-    const onClick = (e: MouseEvent) => {
-      const link = (e.target as Element).closest('a[href]')
-      if (link && link.getAttribute('target') !== '_blank' && !window.confirm(leaveQuestion)) {
-        e.preventDefault()
-        e.stopPropagation()
-      }
-    }
-    window.addEventListener('beforeunload', onBeforeUnload)
-    document.addEventListener('click', onClick, true)
-    return () => {
-      window.removeEventListener('beforeunload', onBeforeUnload)
-      document.removeEventListener('click', onClick, true)
-    }
-  }, [active])
+type EndedProps = { blocks: Block[]; backHref: string }
+
+/** "Terminadas": ended ads as a record, newest end first, each still editable (renewing = new dates). */
+export function EndedAds({ blocks, backHref }: EndedProps) {
+  const { edit, panel } = useBlockPanel()
+  return (
+    <div className={styles.page}>
+      <Button
+        el="link"
+        url={backHref}
+        buttonStyle="secondary"
+        margin={false}
+        className={styles.back}
+      >
+        ← Volver a Publicidad
+      </Button>
+      <header className={styles.head}>
+        <h1>Terminadas</h1>
+      </header>
+      <p className={styles.muted}>
+        Publicidades que ya no se ven en el sitio. Se guardan como registro.
+      </p>
+      <table className={styles.table}>
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>Tipo</th>
+            <th>Lugar</th>
+            <th>Desde</th>
+            <th>Hasta</th>
+            <th aria-label="Acciones" />
+          </tr>
+        </thead>
+        <tbody>
+          {blocks.map((b) => (
+            <tr key={b.id}>
+              <td>
+                <b>{b.title}</b>
+              </td>
+              <td>{types[b.type]}</td>
+              <td>{places[b.location]}</td>
+              <td>{b.startDate ? date(b.startDate) : '—'}</td>
+              <td>{date(b.endDate!)}</td>
+              <td>
+                <Button
+                  buttonStyle="secondary"
+                  size="small"
+                  margin={false}
+                  aria-label={`Editar ${b.title}`}
+                  onClick={() => edit({ id: b.id, location: b.location })}
+                >
+                  Editar
+                </Button>
+              </td>
+            </tr>
+          ))}
+          {!blocks.length && (
+            <tr>
+              <td colSpan={6} className={styles.muted}>
+                Ninguna publicidad terminó todavía.
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+      {panel}
+    </div>
+  )
 }

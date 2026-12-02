@@ -1,212 +1,296 @@
 /* The ads map uses Payload's admin variables, so it follows the admin's light and dark themes (ADR 0014). */
 .page {
+  --slot: 200px;
   display: flex;
   flex-direction: column;
   gap: var(--base);
   padding-bottom: calc(var(--base) * 2);
 }
 
-.toolbar {
+.head {
   display: flex;
   align-items: center;
-  gap: var(--base);
-  flex-wrap: wrap;
+  gap: 12px;
 }
-
-.toolbar label {
-  margin-right: auto;
-}
-
-.error,
-.warning {
+.head h1 {
   margin: 0;
-  padding: calc(var(--base) / 2) var(--base);
-  border-radius: var(--style-radius-s);
+}
+.head > :last-child:not(h1) {
+  margin-left: auto;
 }
 
-.error {
-  background: var(--theme-error-100);
-  color: var(--theme-error-750);
+.muted {
+  color: var(--theme-elevation-500);
+  font-size: 13px;
 }
 
-.warning {
-  background: var(--theme-warning-100);
-  color: var(--theme-elevation-1000);
+/* Four counters; a click lights up their blocks on the map. */
+.counters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
 }
-
-/* A small copy of the site: menu, banner, then the news with the side column beside it. */
-.site {
-  display: flex;
-  flex-direction: column;
-  gap: var(--base);
-  max-width: 1100px;
-  padding: var(--base);
+.counter {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  padding: 12px 14px;
   border: 1px solid var(--theme-elevation-150);
   border-radius: var(--style-radius-m);
-  background: var(--theme-elevation-0);
+  cursor: pointer;
 }
-
-.menu {
+.counter:hover {
+  border-color: var(--theme-elevation-400);
+}
+.counter:focus-visible {
+  outline: 2px solid var(--theme-elevation-1000);
+  outline-offset: 2px;
+}
+.counter[aria-pressed='true'] {
+  border-color: var(--theme-elevation-1000);
+  box-shadow: inset 0 0 0 1px var(--theme-elevation-1000);
+}
+.counter b {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.counter span {
   display: flex;
-  gap: var(--base);
-  min-height: calc(var(--base) * 2);
-  padding: calc(var(--base) / 2) 0;
-  border-bottom: 1px solid var(--theme-elevation-150);
-  color: var(--theme-elevation-600);
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
 }
-
-.menu .placeholder {
-  width: calc(var(--base) * 4);
-  border-radius: var(--style-radius-s);
-  background: var(--theme-elevation-100);
-}
-
-.zoneName {
-  color: var(--theme-elevation-600);
+.counter small {
   font-size: 12px;
+  color: var(--theme-elevation-500);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.counter .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: currentColor;
 }
 
-.columns {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--base);
-}
-
-.news {
-  flex: 1;
+/* A plain outline of the site: header, banner, the news with the side column beside it, footer. */
+.site {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--base);
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-m);
 }
-
-.news .placeholder {
-  aspect-ratio: 4 / 3;
+.wireframe {
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--theme-elevation-150);
   border-radius: var(--style-radius-s);
-  background: var(--theme-elevation-100);
+  color: var(--theme-elevation-400);
+  font-size: 13px;
 }
-
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--slot);
+  gap: 16px;
+  align-items: start;
+}
+.news {
+  align-self: stretch;
+  place-items: start center;
+  padding-top: 24px;
+  min-height: 200px;
+}
 .banner,
 .side {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--base) / 2);
-  padding: calc(var(--base) / 2);
-  border: 1px dashed var(--theme-elevation-250);
-  border-radius: var(--style-radius-s);
+  display: grid;
+  gap: 12px;
+  align-content: start;
 }
-
-/* The site's side column is one slot wide; a block of height 2 is two slots tall. */
-.side {
-  width: var(--side-column);
-  flex-shrink: 0;
+.add {
+  width: 100%;
+  justify-content: center;
 }
-
 .list {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--base) / 2);
-  min-height: calc(var(--base) * 3);
+  display: grid;
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.block {
-  position: relative;
+/* A block's text card. Side cards are as tall as their slots; banner cards lie flat. */
+.card {
   display: flex;
   flex-direction: column;
+  gap: 8px;
+  padding: 0 12px 10px;
+  overflow: hidden;
   border: 1px solid var(--theme-elevation-150);
-  border-radius: var(--style-radius-s);
-  background: var(--theme-elevation-50);
-  overflow: hidden;
-}
-
-.handle {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: grab;
-  touch-action: none;
-}
-
-.image {
-  display: block;
-  width: 100%;
-  height: 100%;
-  max-height: 100%;
-  object-fit: contain;
-}
-
-.side .image {
-  height: 100%;
-}
-
-/* A widget has no image: its kind stands in for it. */
-.widget {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: calc(var(--base) / 4);
-  font-size: 20px;
-  color: var(--theme-elevation-800);
-}
-
-.widget small {
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--theme-elevation-600);
-}
-
-/* Banner images are wide; a square one dragged up stays a sensible size. */
-.banner .image {
-  height: auto;
-  max-height: 160px;
-}
-
-.caption {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--base) / 2);
-  padding: calc(var(--base) / 4) calc(var(--base) / 2);
-  font-size: 12px;
-}
-
-.caption span {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* A block not on the site that day: grey, with the reason. */
-.off .handle {
-  filter: grayscale(1);
-  opacity: 0.4;
-}
-
-.off .caption strong {
-  color: var(--theme-elevation-800);
-}
-
-.remove {
-  border: 0;
-  background: none;
-  color: var(--theme-elevation-800);
-  font-size: 18px;
-  line-height: 1;
+  border-radius: var(--style-radius-m);
+  background: var(--theme-elevation-0);
   cursor: pointer;
 }
+.card:hover {
+  border-color: var(--theme-elevation-400);
+}
+.widget {
+  border-style: dashed;
+  border-color: var(--theme-elevation-400);
+  background: var(--theme-elevation-50);
+}
+.dim > :not(.foot) {
+  opacity: 0.45;
+}
+.faded {
+  opacity: 0.25;
+}
+.band {
+  margin: 0 -12px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.who {
+  display: grid;
+  line-height: 1.3;
+}
+.who b {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.info {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.info div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+}
+.info dt {
+  color: var(--theme-elevation-500);
+}
+.info dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+}
+.foot > :last-child {
+  margin-left: auto;
+}
+.drag {
+  font-size: 12px;
+  color: var(--theme-elevation-500);
+  cursor: grab;
+  touch-action: none;
+  padding: 4px 2px;
+}
+.drag:focus-visible {
+  outline: 2px solid var(--theme-elevation-1000);
+  border-radius: 2px;
+}
 
-.add {
-  display: block;
-  padding: calc(var(--base) / 4);
-  border-radius: var(--style-radius-s);
-  background: var(--theme-elevation-100);
-  color: var(--theme-elevation-800);
-  font-size: 20px;
-  text-align: center;
-  text-decoration: none;
+.wide {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 0 18px 0 0;
+  min-height: 72px;
+}
+.wide .band {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  width: 150px;
+  margin: 0;
+  padding: 0 16px;
+}
+.wide .who {
+  min-width: 180px;
+}
+.wide .info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.wide .foot {
+  margin: 0 0 0 auto;
+}
+
+/* "+ Agregar" asks what to add. */
+.pick :global(.drawer__content) {
+  max-width: 560px;
+}
+.kinds {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+.kind {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  gap: 2px;
+  padding: 14px 16px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-m);
+  cursor: pointer;
+}
+.kind:hover,
+.kind:focus-visible {
+  border-color: var(--theme-elevation-1000);
+}
+
+/* Terminadas */
+.back {
+  align-self: flex-start;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.table th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--theme-elevation-500);
+  font-size: 13px;
+  padding: 8px 10px;
+  background: var(--theme-elevation-50);
+}
+.table td {
+  padding: 10px;
+  border-bottom: 1px solid var(--theme-elevation-100);
+}
+
+@media (max-width: 768px) {
+  .counters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .news {
+    min-height: 60px;
+  }
+  .table {
+    display: block;
+    overflow-x: auto;
+  }
 }

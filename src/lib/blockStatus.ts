@@ -49,11 +49,18 @@ export type AdState = {
  * The state staff see for a block (#111), built on `blockStatus`'s day rule. A block past its last day is a record
  * under Terminadas, even when switched off; "Vence pronto" starts 7 days before the last day.
  */
-export function adState(block: Pick<Block, 'active' | 'startDate' | 'endDate'>, now: Date): AdState {
+export function adState(
+  block: Pick<Block, 'active' | 'startDate' | 'endDate'>,
+  now: Date,
+): AdState {
   const today = argentinaDay(now)
   const end = block.endDate ? argentinaDay(new Date(block.endDate)) : undefined
   if (end && end < today) {
-    return { group: 'ended', label: `Terminó el ${dayMonth(new Date(block.endDate!))}`, tone: 'off' }
+    return {
+      group: 'ended',
+      label: `Terminó el ${dayMonth(new Date(block.endDate!))}`,
+      tone: 'off',
+    }
   }
   const status = blockStatus(block, now)
   if (status === 'Inactiva') return { group: 'inactive', label: status, tone: 'off' }
@@ -62,7 +69,11 @@ export function adState(block: Pick<Block, 'active' | 'startDate' | 'endDate'>, 
   // Both are YYYY-MM-DD, read as UTC midnights.
   const left = end && (Date.parse(end) - Date.parse(today)) / 86_400_000
   if (left && left <= 7) {
-    return { group: 'endingSoon', label: `Vence en ${left} día${left > 1 ? 's' : ''}`, tone: 'warn' }
+    return {
+      group: 'endingSoon',
+      label: `Vence en ${left} día${left > 1 ? 's' : ''}`,
+      tone: 'warn',
+    }
   }
   return { group: 'onSite', label: onSite, tone: 'ok' }
 }
