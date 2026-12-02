@@ -60,7 +60,7 @@ test.describe('Staff', () => {
     await login({ page, user: testStaff })
     await page.goto(`/admin/collections/staff/${idleId}`)
     await page.getByRole('button', { name: 'Eliminar' }).click()
-    await page.getByRole('button', { name: 'Confirm' }).click()
+    await page.locator('#confirm-action').click()
     await expect(page).toHaveURL(/\/admin\/collections\/staff(\?|$)/)
     await expect(page.getByText(idle.email)).toHaveCount(0)
   })

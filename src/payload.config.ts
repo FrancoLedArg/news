@@ -1,6 +1,7 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { resendAdapter } from '@payloadcms/email-resend'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import { es } from '@payloadcms/translations/languages/es'
 import path from 'path'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
@@ -43,13 +44,31 @@ export default buildConfig({
   },
   collections: [Staff, Categories, Posts, Images, Blocks],
   globals: [Readings],
+  // The admin is Spanish only (spec #127): formal neutral Spanish, no voseo.
   i18n: {
+    supportedLanguages: { es },
+    fallbackLanguage: 'es',
     translations: {
-      // The draft preview button's label, as staff call it (#54).
-      en: { version: { preview: 'Vista previa' } },
-      // It is always the Papelera, never "basura", and deleting there is "para siempre" (#105).
+      // Payload's Spanish is mostly formal; these fix the strings staff see often that use "tú" or read wrong.
       es: {
+        authentication: {
+          loggedOutInactivity: 'Su sesión se cerró por inactividad.',
+          loggedOutSuccessfully: 'Su sesión se cerró correctamente.',
+          youAreInactive:
+            'Hace un rato que no hay actividad y, por seguridad, la sesión se cerrará en breve. ¿Desea mantenerla abierta?',
+        },
+        error: { correctInvalidFields: 'Corrija los campos con errores.' },
+        upload: {
+          dragAndDrop: 'arrastre y suelte un archivo',
+          selectFile: 'Seleccione un archivo',
+        },
+        version: { unpublishedSuccessfully: 'Se despublicó correctamente.' },
         general: {
+          changesNotSaved: 'Sus cambios no se guardaron. Si sale ahora, se perderán.',
+          unsavedChanges: 'Tiene cambios sin guardar. Guárdelos o descártelos antes de continuar.',
+          resetPreferencesDescription:
+            'Esto devolverá todas sus preferencias a los valores predeterminados.',
+          // It is always the Papelera, never "basura", and deleting there is "para siempre" (#105).
           trash: 'Papelera',
           emptyTrashLabel: 'Vaciar la papelera de {{label}}',
           aboutToPermanentlyDelete:
@@ -94,15 +113,13 @@ export default buildConfig({
   plugins: [staffLogin],
 }).then((config) => {
   // The editor's words (#107). Lexical merges its own words over i18n.translations, so these go in once it is built.
-  for (const language of ['en', 'es'] as const) {
-    const lexical = (
-      config.i18n.translations[language] as unknown as {
-        lexical: Record<string, { label: string; label2?: string }>
-      }
-    ).lexical
-    lexical.paragraph.label = lexical.paragraph.label2 = 'Párrafo'
-    lexical.heading.label = 'Subtítulo'
-    lexical.upload.label = 'Foto'
-  }
+  const lexical = (
+    config.i18n.translations.es as unknown as {
+      lexical: Record<string, { label: string; label2?: string }>
+    }
+  ).lexical
+  lexical.paragraph.label = lexical.paragraph.label2 = 'Párrafo'
+  lexical.heading.label = 'Subtítulo'
+  lexical.upload.label = 'Foto'
   return config
 })

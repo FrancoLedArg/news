@@ -26,16 +26,16 @@ async function cleanup() {
   await payload.delete({ collection: 'images', where: { alt: { like: `e2e ${stamp}` } } })
 }
 
-// Uploads a large phone-sized photo through the admin's "Create New" image drawer.
+// Uploads a large phone-sized photo through the admin's new-image drawer.
 async function uploadImage(page: Page, alt: string) {
   const { data, mimetype, name } = await testImageFile({ width: 4000, height: 3000 })
-  const drawer = page.locator('.drawer').filter({ hasText: 'Creating new Imagen' })
+  const drawer = page.locator('.drawer').filter({ has: page.locator('.collection-edit--images') })
   await drawer.locator('input[type=file]').setInputFiles({ name, mimeType: mimetype, buffer: data })
   await drawer.locator('#field-alt').fill(alt)
   const saved = page.waitForResponse(
     (r) => r.url().includes('/api/images') && r.request().method() === 'POST' && r.ok(),
   )
-  await drawer.getByRole('button', { name: 'Save', exact: true }).click()
+  await drawer.locator('#action-save').click()
   await saved
   await expect(drawer).toBeHidden()
 }
@@ -53,7 +53,7 @@ async function publish(page: Page) {
   const saved = page.waitForResponse(
     (r) => r.url().includes('/api/posts/') && r.request().method() === 'PATCH' && r.ok(),
   )
-  await page.getByRole('button', { name: 'Publish changes' }).click()
+  await page.locator('#action-save').click()
   await saved
 }
 
@@ -75,13 +75,13 @@ test.describe('Posts', () => {
     await page.fill('#field-email', newStaffEmail)
     // Adding a person is Nombre and Correo only: no password (ADR 0009).
     await expect(page.locator('#field-password')).toHaveCount(0)
-    await page.getByRole('button', { name: 'Save' }).click()
-    await expect(page.getByText('The following field is invalid: Nombre')).toBeVisible()
+    await page.locator('#action-save').click()
+    await expect(page.getByText('El siguiente campo es inválido: Nombre')).toBeVisible()
 
     await page.fill('#field-name', 'Staff nuevo')
     // The admin re-validates the form a moment after typing; saving before that is refused.
-    await expect(page.getByText('This field is required.')).toBeHidden()
-    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByText('Este campo es obligatorio.')).toBeHidden()
+    await page.locator('#action-save').click()
     await expect(page).toHaveURL(/\/admin\/collections\/staff\/\d+/)
   })
 
@@ -95,23 +95,23 @@ test.describe('Posts', () => {
     await test.step('create a category', async () => {
       await page.goto('/admin/collections/categories/create')
       await page.fill('#field-name', category)
-      await page.getByRole('button', { name: 'Save' }).click()
+      await page.locator('#action-save').click()
       await expect(page).toHaveURL(/\/admin\/collections\/categories\/\d+/)
     })
 
     await test.step('a draft with only a title is not on the site', async () => {
       await page.goto('/admin/collections/posts/create')
       await page.fill('#field-title', title)
-      await page.getByRole('button', { name: 'Save Draft' }).click()
+      await page.locator('#action-save-draft').click()
       await expect(page).toHaveURL(/\/admin\/collections\/posts\/\d+/)
       await expectNotFound(reader)
     })
 
     await test.step('publishing without summary, cover image and category is refused, naming them', async () => {
-      await page.getByRole('button', { name: 'Publish changes' }).click()
+      await page.locator('#action-save').click()
       const toast = page
         .getByRole('listitem')
-        .filter({ hasText: 'The following fields are invalid' })
+        .filter({ hasText: 'Los siguientes campos son inválidos' })
       await expect(toast).toContainText('Bajada')
       await expect(toast).toContainText('Imagen principal')
       await expect(toast).toContainText('Categorías')
@@ -120,7 +120,7 @@ test.describe('Posts', () => {
 
     await test.step('a complete post is published and readable', async () => {
       await page.fill('#field-summary', 'Una bajda con error')
-      await page.locator('#field-coverImage').getByRole('button', { name: 'Create New' }).click()
+      await page.locator('#field-coverImage .upload__createNewToggler').click()
       await uploadImage(page, coverAlt)
       await page.fill('#field-coverCaption', `Epígrafe e2e ${stamp}`)
       await page.locator('#field-categories').click()
@@ -206,9 +206,9 @@ test.describe('Posts', () => {
 
     await test.step('unpublishing hides the post, publishing again brings it back', async () => {
       await page.locator('.doc-controls__popup button').click()
-      await page.getByRole('button', { name: 'Unpublish' }).click()
-      await page.getByRole('button', { name: 'Confirm' }).click()
-      await expect(page.getByText('Unpublished successfully')).toBeVisible()
+      await page.locator('#action-unpublish').click()
+      await page.locator('#confirm-action').click()
+      await expect(page.getByText('Se despublicó correctamente.')).toBeVisible()
       await expectNotFound(reader)
 
       await publish(page)
@@ -220,8 +220,8 @@ test.describe('Posts', () => {
 
     await test.step('moving it to the Papelera removes the post from the site', async () => {
       await page.locator('.doc-controls__popup button').click()
-      await page.getByRole('button', { name: 'Delete' }).click()
-      await page.getByRole('button', { name: 'Confirm' }).click()
+      await page.locator('#action-delete').click()
+      await page.locator('#confirm-action').click()
       await expect(page).toHaveURL(/\/admin\/collections\/posts(\?|$)/)
       await expectNotFound(reader)
     })

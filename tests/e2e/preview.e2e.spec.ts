@@ -28,7 +28,7 @@ async function saveDraft(page: Page) {
   const saved = page.waitForResponse(
     (r) => r.url().includes('/api/posts') && r.request().method() !== 'GET' && r.ok(),
   )
-  await page.getByRole('button', { name: 'Save Draft' }).click()
+  await page.locator('#action-save-draft').click()
   await saved
 }
 
