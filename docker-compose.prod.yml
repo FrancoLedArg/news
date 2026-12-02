@@ -41,8 +41,9 @@ services:
     depends_on:
       - app
 
-  # Calls the refresh address at :00 and :30 (ADR 0013). Busybox crond gives jobs no env vars, so the
-  # secret is written into the job script at start. crond logs the job's command line, which holds no secret.
+  # Calls the refresh address at :00 and :30 (ADR 0013), and the image clean-up at 4:00 in Argentina (#109).
+  # Busybox crond gives jobs no env vars, so the secret is written into each job script at start. crond logs the
+  # job's command line, which holds no secret. The container runs in UTC: 7:00 is 4:00 in Argentina (UTC-3 all year).
   cron:
     image: alpine:3.22
     restart: unless-stopped
@@ -52,11 +53,14 @@ services:
       - sh
       - -c
       - |
-        { echo '#!/bin/sh'; export -p | grep ' REFRESH_SECRET='
-          echo 'exec wget -qO- --post-data= --header="Authorization: Bearer $$REFRESH_SECRET" http://app:3000/internal/refresh'
-        } > /usr/local/bin/refresh
-        chmod 700 /usr/local/bin/refresh
-        echo '0,30 * * * * /usr/local/bin/refresh > /proc/1/fd/1 2>&1' > /etc/crontabs/root
+        for job in refresh clean-images; do
+          { echo '#!/bin/sh'; export -p | grep ' REFRESH_SECRET='
+            echo "exec wget -qO- --post-data= --header=\"Authorization: Bearer \$$REFRESH_SECRET\" http://app:3000/internal/$$job"
+          } > /usr/local/bin/$$job
+          chmod 700 /usr/local/bin/$$job
+        done
+        printf '%s\n' '0,30 * * * * /usr/local/bin/refresh > /proc/1/fd/1 2>&1' \
+          '0 7 * * * /usr/local/bin/clean-images > /proc/1/fd/1 2>&1' > /etc/crontabs/root
         exec crond -f
     depends_on:
       - app

@@ -178,8 +178,8 @@ test.describe('Posts', () => {
       )
       await expect(reader.getByText(`Texto: Martín Ríos e2e ${stamp}`)).toBeVisible()
       await expectBefore(reader.getByText('Una bajda con error'), cover)
-      // The 4000×3000 upload is served as the 1200-wide WebP made at upload, not the original.
-      await expect(cover).toHaveAttribute('src', /-1200x900\.webp$/)
+      // The 4000×3000 upload is served as the 16:9 WebP made at upload, not the original.
+      await expect(cover).toHaveAttribute('src', /-1200x675\.webp$/)
       expect(await cover.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1200)
     })
 

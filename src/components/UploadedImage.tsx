@@ -7,7 +7,7 @@ type Props = Omit<ComponentProps<'img'>, 'src' | 'alt' | 'width' | 'height'> & {
   size: Size
 }
 
-type Size = 'card' | 'large' | 'side'
+type Size = 'card' | 'wide' | 'large' | 'side'
 
 /** The file of one size made at upload, or the original when the upload was smaller than that size. */
 export function madeFile(image: Image, size: Size) {

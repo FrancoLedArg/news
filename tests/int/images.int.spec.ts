@@ -21,13 +21,14 @@ describe('Images', () => {
     await payload.delete({ collection: 'images', where: { alt: { like: alt } } })
   })
 
-  it('makes card, large and link preview sizes in WebP from a large phone photo', async () => {
+  it('makes card, wide, large and link preview sizes in WebP from a large phone photo', async () => {
     const image = await payload.create({
       collection: 'images',
       data: { alt },
       file: await testImageFile({ width: 4000, height: 3000 }),
     })
     expect(image.sizes?.card).toMatchObject({ width: 640, height: 360, mimeType: 'image/webp' })
+    expect(image.sizes?.wide).toMatchObject({ width: 1200, height: 675, mimeType: 'image/webp' })
     expect(image.sizes?.large).toMatchObject({ width: 1200, height: 900, mimeType: 'image/webp' })
     expect(image.sizes?.linkPreview).toMatchObject({
       width: 1200,

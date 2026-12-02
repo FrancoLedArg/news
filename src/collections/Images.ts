@@ -8,6 +8,8 @@ const webp = { format: 'webp', options: { quality: 80 } } as const
 export const Images: CollectionConfig = {
   slug: 'images',
   labels: { singular: 'Imagen', plural: 'Imágenes' },
+  // No Imágenes tab: photos only come from the computer, inside a post or an ad (#109).
+  admin: { group: false },
   // Readers' browsers load the files; only staff list or look up images (some belong to unpublished posts).
   access: { read: ({ req, isReadingStaticFile }) => Boolean(isReadingStaticFile || req.user) },
   upload: {
@@ -20,6 +22,8 @@ export const Images: CollectionConfig = {
     adminThumbnail: 'card',
     imageSizes: [
       { name: 'card', width: 640, height: 360, formatOptions: webp },
+      // The main photo across the post page (text plus side column, about 1120px), 16:9 like every photo (#92).
+      { name: 'wide', width: 1200, height: 675, formatOptions: webp },
       // Keeps the photo's shape. Smaller uploads get no large size and are served as uploaded.
       { name: 'large', width: 1200, formatOptions: webp },
       // Side column blocks: the column is about 300px wide, so twice that for sharp phone and retina screens.

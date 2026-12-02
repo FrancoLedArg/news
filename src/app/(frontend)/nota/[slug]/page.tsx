@@ -79,7 +79,7 @@ export default async function PostPage({ params }: Props) {
         <p className="mt-3 text-lg text-neutral-700">{post.summary}</p>
         {cover && (
           <figure className="mt-6">
-            <UploadedImage image={cover} size="large" className="h-auto w-full" />
+            <UploadedImage image={cover} size="wide" className="aspect-video w-full object-cover" />
             {(post.coverCaption || post.photoCredit) && (
               <figcaption className="mt-2 text-sm text-neutral-600">
                 {post.coverCaption}{' '}

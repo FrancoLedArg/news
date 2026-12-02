@@ -13,6 +13,7 @@ import * as migration_20261202_211810_category_description from './20261202_2118
 import * as migration_20261202_214959_blocks_trash from './20261202_214959_blocks_trash';
 import * as migration_20261202_220302_email_login from './20261202_220302_email_login';
 import * as migration_20261202_224030_post_form from './20261202_224030_post_form';
+import * as migration_20261202_230723_image_wide_size from './20261202_230723_image_wide_size';
 
 export const migrations = [
   {
@@ -88,6 +89,11 @@ export const migrations = [
   {
     up: migration_20261202_224030_post_form.up,
     down: migration_20261202_224030_post_form.down,
-    name: '20261202_224030_post_form'
+    name: '20261202_224030_post_form',
+  },
+  {
+    up: migration_20261202_230723_image_wide_size.up,
+    down: migration_20261202_230723_image_wide_size.down,
+    name: '20261202_230723_image_wide_size'
   },
 ];
