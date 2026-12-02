@@ -32,8 +32,24 @@ export default buildConfig({
   },
   collections: [Staff, Categories, Posts, Images, Blocks],
   globals: [Readings],
-  // The draft preview button's label, as staff call it (#54).
-  i18n: { translations: { en: { version: { preview: 'Vista previa' } } } },
+  i18n: {
+    translations: {
+      // The draft preview button's label, as staff call it (#54).
+      en: { version: { preview: 'Vista previa' } },
+      // It is always the Papelera, never "basura", and deleting there is "para siempre" (#105).
+      es: {
+        general: {
+          trash: 'Papelera',
+          emptyTrashLabel: 'Vaciar la papelera de {{label}}',
+          aboutToPermanentlyDelete:
+            'Está a punto de eliminar para siempre <1>{{title}}</1> ({{label}}). ¿Desea continuar?',
+          aboutToPermanentlyDeleteTrash:
+            'Está a punto de eliminar para siempre <0>{{count}}</0> <1>{{label}}</1> de la papelera. ¿Desea continuar?',
+          permanentlyDelete: 'Eliminar para siempre',
+        },
+      },
+    },
+  },
   editor: lexicalEditor(),
   // Pages use the Local API (ADR 0007); an unused public GraphQL API is only attack surface.
   graphQL: { disable: true },

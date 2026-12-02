@@ -8,15 +8,27 @@ export const Posts: CollectionConfig = {
   labels: { singular: 'Nota', plural: 'Notas' },
   admin: {
     useAsTitle: 'title',
+    defaultColumns: ['coverImage', 'title', 'status', 'categories', 'publishedAt', 'view'],
+    pagination: { defaultLimit: 25 },
+    components: { beforeListTable: ['/components/admin/PostFilters#PostFilters'] },
     // Payload's Preview button: opens the draft on its real page through the preview route.
     preview: ({ slug }) =>
       typeof slug === 'string'
         ? `/preview?${new URLSearchParams({ path: `/nota/${slug}`, previewSecret: process.env.PREVIEW_SECRET || '' })}`
         : null,
   },
+  defaultSort: '-updatedAt',
   versions: { drafts: true },
+  // Eliminar moves a post to the Papelera; deleting for good happens only there (#105).
+  trash: true,
   fields: [
-    { name: 'title', label: 'Título', type: 'text', required: true },
+    {
+      name: 'title',
+      label: 'Título',
+      type: 'text',
+      required: true,
+      admin: { components: { Cell: '/components/admin/PostTitleCell#PostTitleCell' } },
+    },
     { name: 'summary', label: 'Bajada', type: 'textarea', required: true },
     {
       name: 'coverImage',
@@ -45,9 +57,13 @@ export const Posts: CollectionConfig = {
     },
     {
       name: 'publishedAt',
-      label: 'Fecha de publicación',
+      label: 'Publicada',
       type: 'date',
-      admin: { readOnly: true, position: 'sidebar' },
+      admin: {
+        readOnly: true,
+        position: 'sidebar',
+        components: { Cell: '/components/admin/PostListCells#PublishedCell' },
+      },
     },
     {
       name: 'slug',
@@ -56,6 +72,19 @@ export const Posts: CollectionConfig = {
       unique: true,
       index: true,
       admin: { readOnly: true, position: 'sidebar' },
+    },
+    // List columns only (#105).
+    {
+      name: 'status',
+      label: 'Estado',
+      type: 'ui',
+      admin: { components: { Cell: '/components/admin/PostListCells#PostStatusCell' } },
+    },
+    {
+      name: 'view',
+      label: 'En el sitio',
+      type: 'ui',
+      admin: { components: { Cell: '/components/admin/ViewOnSiteCell#ViewOnSiteCell' } },
     },
   ],
   hooks: {
@@ -85,6 +114,8 @@ export const Posts: CollectionConfig = {
                   slug: { equals: slug },
                   ...(previous?.id && { id: { not_equals: previous.id } }),
                 },
+                // A post in the Papelera can come back, so it keeps its address.
+                trash: true,
                 req,
               })
               if (taken.totalDocs === 0) break

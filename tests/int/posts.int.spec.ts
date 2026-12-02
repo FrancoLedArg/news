@@ -3,6 +3,8 @@ import config from '@/payload.config'
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { postStatus, postStatusWhere } from '@/lib/postStatus'
+
 import { testImageFile } from '../helpers/testImage'
 
 let payload: Payload
@@ -43,7 +45,7 @@ const publish = (id: number, extra: Record<string, unknown> = {}) =>
 describe('Posts', () => {
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
-    await payload.delete({ collection: 'posts', where: byMarker })
+    await payload.delete({ collection: 'posts', where: byMarker, trash: true })
     await payload.delete({ collection: 'staff', where: { email: { equals: staff.email } } })
     await payload.delete({ collection: 'categories', where: { name: { equals: 'Cat posts int' } } })
     staffId = (await payload.create({ collection: 'staff', data: staff })).id
@@ -60,7 +62,7 @@ describe('Posts', () => {
   })
 
   afterAll(async () => {
-    await payload.delete({ collection: 'posts', where: byMarker })
+    await payload.delete({ collection: 'posts', where: byMarker, trash: true })
     await payload.delete({ collection: 'staff', where: { email: { equals: staff.email } } })
     await payload.delete({ collection: 'categories', where: { name: { equals: 'Cat posts int' } } })
     await payload.delete({ collection: 'images', where: { alt: { equals: 'Imagen posts int' } } })
@@ -181,6 +183,71 @@ describe('Posts', () => {
       expect(copy.publishedAt).toBeFalsy()
       expect(copy._status).toBe('draft')
     }
+  })
+
+  it('works out Borrador, Pendiente and Publicada from the latest version, the list filters included', async () => {
+    const draft = await create('estado borrador')
+    const published = await publish((await create('estado publicada')).id)
+    const pending = await publish((await create('estado pendiente')).id)
+    await payload.update({
+      collection: 'posts',
+      id: pending.id,
+      data: { title: `${marker} estado pendiente editada` },
+      draft: true,
+    })
+    // Known limit: a post taken off the site also shows as Pendiente.
+    const unpublished = await publish((await create('estado despublicada')).id)
+    await payload.update({
+      collection: 'posts',
+      id: unpublished.id,
+      data: { _status: 'draft' },
+    })
+
+    const expected = {
+      [draft.id]: 'draft',
+      [published.id]: 'published',
+      [pending.id]: 'pending',
+      [unpublished.id]: 'pending',
+    }
+    const ids = Object.keys(expected).map(Number)
+    // The admin list reads the latest version of each post, drafts included.
+    const { docs } = await payload.find({
+      collection: 'posts',
+      where: { id: { in: ids } },
+      draft: true,
+    })
+    expect(Object.fromEntries(docs.map((doc) => [doc.id, postStatus(doc)]))).toEqual(expected)
+
+    for (const status of ['draft', 'pending', 'published'] as const) {
+      const found = await payload.find({
+        collection: 'posts',
+        where: { and: [{ id: { in: ids } }, ...postStatusWhere[status]] },
+        draft: true,
+      })
+      expect(found.docs.map((doc) => doc.id).sort()).toEqual(
+        ids.filter((id) => expected[id] === status).sort(),
+      )
+    }
+  })
+
+  it('takes a trashed live post off the site and keeps its address taken', async () => {
+    const post = await publish((await create('a la papelera')).id)
+    await payload.update({
+      collection: 'posts',
+      id: post.id,
+      data: { deletedAt: new Date().toISOString() },
+    })
+
+    // What the public pages ask for: published posts, by address.
+    const live = await payload.find({
+      collection: 'posts',
+      where: { slug: { equals: post.slug }, _status: { equals: 'published' } },
+    })
+    expect(live.docs).toHaveLength(0)
+
+    // It can come back from the Papelera, so a new post can't take its address.
+    const twin = await create('a la papelera')
+    expect(twin.slug).toBe(`${post.slug}-2`)
   })
 
   it('logs a failed cache refresh instead of failing the save', async () => {
