@@ -55,3 +55,14 @@ docker compose -f docker-compose.prod.yml down -v           # stop and delete th
 - To rebuild after a code change, run the first command again. The app applies new migrations when it starts.
 - The cron container calls the refresh address at :00 and :30. Each call shows "Refreshed the readings and the site" in the app's log.
 - At 4:00 (Argentina time) it calls the image clean-up, which deletes every image uploaded more than 24 hours ago that no post, saved version or ad points to. To run it once: `docker compose -f docker-compose.prod.yml exec cron clean-images`.
+
+## Before launch
+
+Steps only a person can do, once, before the real site opens:
+
+- **Resend:** make an account and add the newspaper's domain there. Resend shows the DNS records to add.
+- **Cloudflare DNS:** add Resend's SPF and DKIM records, and a DMARC record (`_dmarc`, for example `v=DMARC1; p=none; rua=mailto:<an inbox you read>`). Wait until Resend says the domain is verified.
+- **`~/.config/news/.env` on the server:** `RESEND_API_KEY` (from Resend), `EMAIL_FROM_ADDRESS` (an address on the verified domain) and `SITE_URL` (the real `https://` address). Without `RESEND_API_KEY`, production sends no login codes at all.
+- **First staff account:** for a new, empty production database, set `FIRST_STAFF_EMAIL` once, start the app, log in, then remove the line.
+- **Cloudflare place headers:** turn on the Managed Transform "Add visitor location headers" (in the Rules section). Without it, Desde dónde leen shows every reader as unknown.
+- **Caddy and Cloudflare addresses:** in the Caddyfile's global options, set `trusted_proxies` to Cloudflare's IP ranges (https://www.cloudflare.com/ips/), and let only Cloudflare reach ports 80 and 443. Then the reader-count rate limit sees each reader's real address, and nobody can fake it by skipping Cloudflare.
