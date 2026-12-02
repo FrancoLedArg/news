@@ -54,4 +54,31 @@ test.describe('Admin', () => {
       await restoreReadings(payload, before)
     }
   })
+
+  test('shows the readers column, with a label for the day under the pointer', async ({ page }) => {
+    await login({ page, user: testStaff })
+    for (const box of ['Hoy', 'De dónde llegan', 'Desde dónde leen']) {
+      await expect(page.getByRole('heading', { name: box })).toBeVisible()
+    }
+    await expect(page.getByText('Visitas hoy')).toBeVisible()
+    await expect(page.getByText('Compartidas hoy')).toBeVisible()
+    const hoy = page.locator('section', {
+      has: page.getByRole('heading', { name: 'Hoy', exact: true }),
+    })
+    await expect(hoy.getByRole('link', { name: 'Estadísticas' })).toHaveAttribute(
+      'href',
+      '/admin/estadisticas',
+    )
+
+    // 14 days on the line, today last; its label shows only under the pointer.
+    const days = page.getByRole('img', { name: /visitas$/ })
+    await expect(days).toHaveCount(14)
+    const today = days.last()
+    await expect(today).toHaveAttribute('aria-label', /^Hoy, hasta ahora: [\d.]+ visitas$/)
+    const label = today.locator('g')
+    await expect(label).toHaveCSS('opacity', '0')
+    await today.locator('rect').first().hover() // the day's slot; the hidden label sits outside it
+    await expect(label).toHaveCSS('opacity', '1')
+    await expect(label).toContainText('Hoy, hasta ahora')
+  })
 })
