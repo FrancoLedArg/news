@@ -434,6 +434,20 @@
     font-size: 28px;
   }
 
+  /* The chart shrinks to half size on a phone: bigger day names and day label (the label may spill past the chart). */
+  .chart {
+    overflow: visible;
+  }
+
+  .chart text {
+    font-size: 15px;
+  }
+
+  .tip {
+    transform-box: fill-box;
+    scale: 2;
+  }
+
   .actions {
     width: 100%;
   }

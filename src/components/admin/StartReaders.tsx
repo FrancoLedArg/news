@@ -76,7 +76,11 @@ function DaysChart({ days }: { days: Readers['days'] }) {
             <rect fill="transparent" height={H - T - B} width={step} x={cx - step / 2} y={T} />
             <line className={styles.guide} x1={cx} x2={cx} y1={T} y2={H - B} />
             <circle className={styles.ring} cx={cx} cy={cy} r={5} />
-            <g className={styles.tip}>
+            <g
+              className={styles.tip}
+              // On a phone the label grows from the point's side, so it stays near the point (CSS scale).
+              style={{ transformOrigin: `${((cx - tx) / tw) * 100}% ${ty > cy ? '0%' : '100%'}` }}
+            >
               <rect height={th} rx={6} width={tw} x={tx} y={ty} />
               <text x={tx + 10} y={ty + 16}>
                 {when}
