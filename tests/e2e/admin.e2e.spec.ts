@@ -1,5 +1,9 @@
 import { test, expect } from '@playwright/test'
+import { getPayload } from 'payload'
+import config from '../../src/payload.config.js'
+import type { Reading } from '../../src/payload-types.js'
 import { login } from '../helpers/login'
+import { restoreReadings } from '../helpers/readings'
 import { seedTestStaff, cleanupTestStaff, testStaff } from '../helpers/seedStaff'
 
 test.describe('Admin', () => {
@@ -17,5 +21,36 @@ test.describe('Admin', () => {
     await page.reload()
     await expect(page).toHaveURL(/\/admin$/)
     await expect(page.locator('span[title="Dashboard"]').first()).toBeVisible()
+  })
+
+  test('opens on the start screen, with a weather service down and the dollar working', async ({
+    page,
+  }) => {
+    const payload = await getPayload({ config })
+    const before: Reading = await payload.findGlobal({ slug: 'readings' })
+    const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString()
+    await payload.updateGlobal({
+      slug: 'readings',
+      data: { weather: { readAt: ago(90) }, dollar: { readAt: ago(10) } },
+    })
+    try {
+      await login({ page, user: testStaff })
+      await expect(page.getByRole('heading', { name: 'Hola, Staff' })).toBeVisible()
+      await expect(page.getByRole('link', { name: 'Nueva nota' })).toHaveAttribute(
+        'href',
+        '/admin/collections/posts/create',
+      )
+      await expect(page.getByRole('link', { name: 'Ver el sitio' })).toHaveAttribute(
+        'target',
+        '_blank',
+      )
+      for (const box of ['Publicidad', 'Borradores']) {
+        await expect(page.getByRole('heading', { name: box })).toBeVisible()
+      }
+      await expect(page.locator('section', { hasText: 'SMN' })).toContainText(/Caído\s*desde/)
+      await expect(page.locator('section', { hasText: 'DolarApi' })).toContainText('Funciona')
+    } finally {
+      await restoreReadings(payload, before)
+    }
   })
 })

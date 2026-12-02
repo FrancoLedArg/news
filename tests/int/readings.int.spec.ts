@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { dollarToShow, weatherToShow } from '@/lib/readings'
+import { dollarToShow, serviceStatus, weatherToShow } from '@/lib/readings'
 
 // Tuesday 24/11/2026, 18:42 in Argentina.
 const now = new Date('2026-11-24T21:42:00Z')
@@ -68,5 +68,24 @@ describe('The dollar widget', () => {
     expect(dollarToShow(dollar(null), now)).toBeNull()
     expect(dollarToShow(dollar(minutesAgo(24 * 60)), now)).not.toBeNull()
     expect(dollarToShow(dollar(minutesAgo(24 * 60 + 1)), now)).toBeNull()
+  })
+})
+
+describe('The start screen’s service status (Clima, Dólar)', () => {
+  it('says "Funciona" with the last good reading’s time while it is at most 1 hour old', () => {
+    expect(serviceStatus(minutesAgo(12), now)).toEqual({ down: false, time: '18:30' })
+    expect(serviceStatus(minutesAgo(60), now)).toEqual({ down: false, time: '17:42' })
+  })
+
+  it('says "Caído" since the last good reading once it is more than 1 hour old (two refreshes in a row failed)', () => {
+    expect(serviceStatus(minutesAgo(61), now)).toEqual({ down: true, time: '17:41' })
+  })
+
+  it('adds the day when the last good reading is from an earlier day, and has no time with no reading', () => {
+    expect(serviceStatus('2026-11-23T10:10:00.000Z', now)).toEqual({
+      down: true,
+      time: '23/11 07:10',
+    })
+    expect(serviceStatus(null, now)).toEqual({ down: true, time: null })
   })
 })

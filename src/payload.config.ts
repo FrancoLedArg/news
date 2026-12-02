@@ -23,6 +23,7 @@ export default buildConfig({
     components: {
       afterNavLinks: ['/components/AdsMap/AdsMapNavLink#AdsMapNavLink'],
       views: {
+        dashboard: { Component: '/components/admin/StartScreen#StartScreen' },
         adsMap: { Component: '/components/AdsMap/AdsMapView#AdsMapView', path: adsMapPath },
       },
     },

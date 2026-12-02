@@ -28,6 +28,48 @@ export function blockStatus(block: Pick<Block, 'active' | 'startDate' | 'endDate
   return onSite
 }
 
+type Run = Pick<Block, 'active' | 'startDate' | 'endDate'>
+
+// Whole days from one YYYY-MM-DD to another.
+const daysBetween = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / 86_400_000
+
+/**
+ * The ads screens' states (#111). "endsSoon" starts 7 days before the last day and includes it; "ended" blocks are
+ * only a record (Terminadas). A switched-off block is "inactive" whatever its dates.
+ */
+export function adState(block: Run, now: Date) {
+  if (!block.active) return 'inactive'
+  const today = argentinaDay(now)
+  if (block.startDate && argentinaDay(new Date(block.startDate)) > today) return 'startsSoon'
+  if (!block.endDate) return 'onSite'
+  const left = daysBetween(today, argentinaDay(new Date(block.endDate)))
+  return left < 0 ? 'ended' : left <= 7 ? 'endsSoon' : 'onSite'
+}
+export type AdState = ReturnType<typeof adState>
+
+/** The counters' names on the ads screens. */
+export const adStateLabels = {
+  onSite: 'En el sitio',
+  endsSoon: 'Vencen pronto',
+  startsSoon: 'Empiezan pronto',
+  inactive: 'Inactivas',
+} as const
+
+/** Whether an active block shows its last day today, in Argentina time. */
+export const endsToday = (block: Run, now: Date) =>
+  adState(block, now) === 'endsSoon' && argentinaDay(new Date(block.endDate!)) === argentinaDay(now)
+
+/** Ads and promos per state, and whether one ends today. Widgets never count. */
+export function adCounts(blocks: (Run & Pick<Block, 'type'>)[], now: Date) {
+  const counts = { onSite: 0, endsSoon: 0, startsSoon: 0, inactive: 0, ended: 0, endsToday: false }
+  for (const block of blocks) {
+    if (block.type === 'widget') continue
+    counts[adState(block, now)]++
+    counts.endsToday ||= endsToday(block, now)
+  }
+  return counts
+}
+
 /** The blocks readers see in a location at a moment, in staff's order. */
 export async function blocksOnSite(payload: Payload, location: Block['location'], now: Date) {
   const { docs } = await payload.find({
