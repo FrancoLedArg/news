@@ -1,3 +1,8 @@
+import { CharCount as CharCount_d49c3a81744959ad98a8995493f6b975 } from '../../../components/admin/CharCount'
+import { CategoryPostsCell as CategoryPostsCell_efa89ac68d5a1150dd438454b33572e6 } from '../../../components/admin/CategoryPosts'
+import { CategoryPostsField as CategoryPostsField_efa89ac68d5a1150dd438454b33572e6 } from '../../../components/admin/CategoryPosts'
+import { CategoryListHint as CategoryListHint_1c29970503c35c1e6ab5544f6a2f25a1 } from '../../../components/admin/CategoryListHint'
+import { DeleteCategory as DeleteCategory_bb85d86da5024773381f7768eb7ee5a7 } from '../../../components/admin/DeleteCategory'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { LexicalDiffComponent as LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -29,6 +34,11 @@ import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } f
 
 /** @type import('payload').ImportMap */
 export const importMap = {
+  "/components/admin/CharCount#CharCount": CharCount_d49c3a81744959ad98a8995493f6b975,
+  "/components/admin/CategoryPosts#CategoryPostsCell": CategoryPostsCell_efa89ac68d5a1150dd438454b33572e6,
+  "/components/admin/CategoryPosts#CategoryPostsField": CategoryPostsField_efa89ac68d5a1150dd438454b33572e6,
+  "/components/admin/CategoryListHint#CategoryListHint": CategoryListHint_1c29970503c35c1e6ab5544f6a2f25a1,
+  "/components/admin/DeleteCategory#DeleteCategory": DeleteCategory_bb85d86da5024773381f7768eb7ee5a7,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#LexicalDiffComponent": LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e,
