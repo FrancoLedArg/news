@@ -15,6 +15,6 @@ Payload 3 has no built-in email login, so this uses Better Auth's email login th
 
 - Each staff member's email inbox becomes the key to the admin, so staff should protect their email account with two-step login.
 - The app needs a service that sends email, and the newspaper's domain needs email records in Cloudflare so the messages don't land in spam.
-- On a shared computer, the next person could find the previous one still logged in. Sessions end after a working day, and the admin has a visible log-out button.
+- On a shared computer, the next person could find the previous one still logged in. Sessions end after a working day, and the log-out button is one click away, under the staff member's name in the admin menu (#103).
 - A staff member who loses access to their email gets it changed to a new address by another staff member, or by the developer, who also holds a staff account.
 - The login screen is the most sensitive part of the site and depends on a third-party plugin, so plugin updates are reviewed like any other dependency, and security review covers every change to login.

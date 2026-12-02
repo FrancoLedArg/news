@@ -6,7 +6,7 @@ React Bits Pro is delivered through the shadcn CLI, so shadcn stays as the insta
 
 The look decided in #48 (look B with quiet colors) is dropped. The site's look now comes from React Bits Pro. The layout from the ads map stays: content plus a side column, and the banner under the menu (#46, #50).
 
-The admin is left alone: Payload draws it and has its own look.
+The admin uses Payload's own look and parts (`@payloadcms/ui`), styled by our `custom.scss`. No shadcn or React Bits Pro there (#102).
 
 ## Consequences
 
