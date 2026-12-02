@@ -13,6 +13,7 @@ import { Staff } from './collections/Staff'
 import { Readings } from './globals/Readings'
 import { adsMapPath } from './lib/adsMap'
 import { readerTables } from './lib/readerCounts'
+import { statsPath } from './lib/stats'
 import { migrations } from './migrations'
 
 const filename = fileURLToPath(import.meta.url)
@@ -25,6 +26,7 @@ export default buildConfig({
       Nav: '/components/admin/AdminNav#AdminNav',
       views: {
         adsMap: { Component: '/components/AdsMap/AdsMapView#AdsMapView', path: adsMapPath },
+        stats: { Component: '/components/admin/Stats/StatsView#StatsView', path: statsPath },
       },
     },
     importMap: {
