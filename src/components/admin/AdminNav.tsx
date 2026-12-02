@@ -4,6 +4,7 @@ import { formatAdminURL } from 'payload/shared'
 import { adsMapPath } from '@/lib/adsMap'
 import { endingTodayCount } from '@/lib/blockStatus'
 import { openPostsCount } from '@/lib/postStatus'
+import { statsPath } from '@/lib/stats'
 
 import { AdminNavClient, type NavGroup } from './AdminNavClient'
 
@@ -45,8 +46,7 @@ export async function AdminNav({ payload, user }: ServerProps) {
           href: url(adsMapPath),
           count: { value: endingToday, label: 'terminan hoy', alert: true },
         },
-        // The statistics page arrives with #138, at this address.
-        { label: 'Estadísticas', icon: 'chart', href: url('/estadisticas') },
+        { label: 'Estadísticas', icon: 'chart', href: url(statsPath) },
       ],
     },
     {

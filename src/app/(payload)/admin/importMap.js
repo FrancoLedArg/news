@@ -1,5 +1,10 @@
 import { AccessCell as AccessCell_2c5268f7187976a849e7970b659d30cc } from '../../../components/admin/AccessCell'
 import { StaffDelete as StaffDelete_3d885c46ebc76fe788f5b87d29b496e9 } from '../../../components/admin/StaffDelete'
+import { CharCount as CharCount_d49c3a81744959ad98a8995493f6b975 } from '../../../components/admin/CharCount'
+import { CategoryPostsCell as CategoryPostsCell_efa89ac68d5a1150dd438454b33572e6 } from '../../../components/admin/CategoryPosts'
+import { CategoryPostsField as CategoryPostsField_efa89ac68d5a1150dd438454b33572e6 } from '../../../components/admin/CategoryPosts'
+import { CategoryListHint as CategoryListHint_1c29970503c35c1e6ab5544f6a2f25a1 } from '../../../components/admin/CategoryListHint'
+import { DeleteCategory as DeleteCategory_bb85d86da5024773381f7768eb7ee5a7 } from '../../../components/admin/DeleteCategory'
 import { PostTitleCell as PostTitleCell_2691d2646389cc56f2d0a43495a3737f } from '../../../components/admin/PostTitleCell'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -33,12 +38,18 @@ import { BlockStatusCell as BlockStatusCell_a6272441529d183940bb74a72cace117 } f
 import { AdminNav as AdminNav_231477f0faa4368be46fd47ffb9da4d9 } from '../../../components/admin/AdminNav'
 import { StartScreen as StartScreen_c4a7200dfa19a938f1f73373f351a050 } from '../../../components/admin/StartScreen'
 import { AdsMapView as AdsMapView_42df3670b4efd4639c19acfbc51f7109 } from '../../../components/AdsMap/AdsMapView'
+import { StatsView as StatsView_5f277e11bfe07548d0f37e1a2e190336 } from '../../../components/admin/Stats/StatsView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
 export const importMap = {
   "/components/admin/AccessCell#AccessCell": AccessCell_2c5268f7187976a849e7970b659d30cc,
   "/components/admin/StaffDelete#StaffDelete": StaffDelete_3d885c46ebc76fe788f5b87d29b496e9,
+  "/components/admin/CharCount#CharCount": CharCount_d49c3a81744959ad98a8995493f6b975,
+  "/components/admin/CategoryPosts#CategoryPostsCell": CategoryPostsCell_efa89ac68d5a1150dd438454b33572e6,
+  "/components/admin/CategoryPosts#CategoryPostsField": CategoryPostsField_efa89ac68d5a1150dd438454b33572e6,
+  "/components/admin/CategoryListHint#CategoryListHint": CategoryListHint_1c29970503c35c1e6ab5544f6a2f25a1,
+  "/components/admin/DeleteCategory#DeleteCategory": DeleteCategory_bb85d86da5024773381f7768eb7ee5a7,
   "/components/admin/PostTitleCell#PostTitleCell": PostTitleCell_2691d2646389cc56f2d0a43495a3737f,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,
@@ -72,5 +83,6 @@ export const importMap = {
   "/components/admin/AdminNav#AdminNav": AdminNav_231477f0faa4368be46fd47ffb9da4d9,
   "/components/admin/StartScreen#StartScreen": StartScreen_c4a7200dfa19a938f1f73373f351a050,
   "/components/AdsMap/AdsMapView#AdsMapView": AdsMapView_42df3670b4efd4639c19acfbc51f7109,
+  "/components/admin/Stats/StatsView#StatsView": StatsView_5f277e11bfe07548d0f37e1a2e190336,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }
