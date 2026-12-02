@@ -28,6 +28,31 @@ export function blockStatus(block: Pick<Block, 'active' | 'startDate' | 'endDate
   return onSite
 }
 
+/** Whether an active block's run ends on the Argentina day of `now`: its last day on the site. */
+export const endsToday = (block: Pick<Block, 'active' | 'endDate'>, now: Date) =>
+  Boolean(
+    block.active && block.endDate && argentinaDay(new Date(block.endDate)) === argentinaDay(now),
+  )
+
+/** How many active blocks end today, for the red count next to Publicidad in the admin menu. */
+export async function endingTodayCount(payload: Payload, now: Date) {
+  const { docs } = await payload.find({
+    collection: 'blocks',
+    // Two days either side of now cover today's Argentina day wherever the run date's hour falls.
+    where: {
+      active: { equals: true },
+      endDate: {
+        greater_than: new Date(now.getTime() - 86_400_000 * 2).toISOString(),
+        less_than: new Date(now.getTime() + 86_400_000 * 2).toISOString(),
+      },
+    },
+    select: { active: true, endDate: true },
+    pagination: false,
+    depth: 0,
+  })
+  return docs.filter((block) => endsToday(block, now)).length
+}
+
 /** The blocks readers see in a location at a moment, in staff's order. */
 export async function blocksOnSite(payload: Payload, location: Block['location'], now: Date) {
   const { docs } = await payload.find({

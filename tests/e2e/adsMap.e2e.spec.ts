@@ -118,7 +118,7 @@ test.describe('The ads map', () => {
     const reader = await (await browser.newContext()).newPage()
 
     await login({ page, user: testStaff })
-    await page.getByRole('link', { name: 'Mapa de publicidad' }).click()
+    await page.getByRole('link', { name: /^Publicidad/ }).click()
     await expect(page).toHaveURL(mapURL)
     const side = zone(page, 'Columna lateral')
     expect(await ourBlocks(side)).toEqual(['Primera', 'Apagada', 'Segunda'])
@@ -298,7 +298,7 @@ test.describe('The ads map', () => {
       warning = dialog.message()
       return dialog.dismiss()
     })
-    await page.getByRole('link', { name: 'Bloques' }).first().click()
+    await page.getByRole('link', { name: 'Categorías' }).click()
     await expect.poll(() => warning).toContain('cambios sin guardar')
     await expect(page).toHaveURL(mapURL)
 
