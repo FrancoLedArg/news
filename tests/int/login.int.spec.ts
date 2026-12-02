@@ -59,7 +59,9 @@ describe('Email login', () => {
 
   it('in production without an email service, refuses to send and never logs the code', async () => {
     vi.stubEnv('NODE_ENV', 'production')
-    const logs = (['info', 'warn', 'error'] as const).map((level) => vi.spyOn(payload.logger, level))
+    const logs = (['info', 'warn', 'error'] as const).map((level) =>
+      vi.spyOn(payload.logger, level),
+    )
     const sent = vi.spyOn(payload, 'sendEmail')
     try {
       await auth.sendVerificationOTP({ body: { email: staff.email, type: 'sign-in' } })

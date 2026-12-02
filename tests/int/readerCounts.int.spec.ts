@@ -151,7 +151,8 @@ describe('Reader counts', () => {
 
   it('answers 429 after 60 reports in a minute from one reader, by CF-Connecting-IP or else X-Forwarded-For', async () => {
     const statuses = []
-    for (let i = 0; i < 60; i++) statuses.push((await count({}, { 'cf-connecting-ip': '203.0.113.9' })).status)
+    for (let i = 0; i < 60; i++)
+      statuses.push((await count({}, { 'cf-connecting-ip': '203.0.113.9' })).status)
     expect(new Set(statuses)).toEqual(new Set([400]))
 
     expect((await count({}, { 'cf-connecting-ip': '203.0.113.9' })).status).toBe(429)
