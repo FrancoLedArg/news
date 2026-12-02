@@ -1,7 +1,7 @@
 import Link from 'next/link'
 
 import type { readersToday } from '@/lib/readersToday'
-import { dayWeekday, dm } from '@/lib/stats'
+import { dayWeekday, dayAndMonth } from '@/lib/stats'
 
 import { Icon } from './icons'
 import styles from './StartScreen.module.css'
@@ -60,7 +60,7 @@ function DaysChart({ days }: { days: Readers['days'] }) {
         const [cx, cy] = [x(i), y(d.count)]
         const tx = Math.min(Math.max(cx - tw / 2, 0), W - tw)
         const ty = cy - th - 12 < 0 ? cy + 12 : cy - th - 12 // below the point when there's no room above
-        const when = i === n ? 'Hoy, hasta ahora' : `${dayWeekday(d.day)} ${dm(d.day)}`
+        const when = i === n ? 'Hoy, hasta ahora' : `${dayWeekday(d.day)} ${dayAndMonth(d.day)}`
         return (
           <g
             aria-label={`${when}: ${number(d.count)} visitas`}

@@ -1,7 +1,7 @@
 import { Button } from '@payloadcms/ui'
 import Link from 'next/link'
 
-import { dayWeekday, dm, type PostStats as Stats } from '@/lib/stats'
+import { dayWeekday, dayAndMonth, type PostStats as Stats } from '@/lib/stats'
 
 import { LineChart } from './LineChart'
 import { Bars, Card, decimal, Kpi, Note, number, when } from './parts'
@@ -9,7 +9,10 @@ import styles from './Stats.module.css'
 
 /** Una nota: one post's numbers since it went up, opened from a title on the statistics page. */
 export function PostStats({ stats: s, back, edit }: { stats: Stats; back: string; edit: string }) {
-  const change = s.f7 !== null && s.averageF7 ? (s.f7 / s.averageF7 - 1) * 100 : null
+  const change =
+    s.firstWeekVisits !== null && s.averageFirstWeek
+      ? (s.firstWeekVisits / s.averageFirstWeek - 1) * 100
+      : null
   return (
     <>
       <div>
@@ -46,8 +49,11 @@ export function PostStats({ stats: s, back, edit }: { stats: Stats; back: string
       <Card title={s.olderThan30 ? 'Visitas por día, últimos 30 días' : 'Visitas por día'}>
         <div className={styles.kpis}>
           <Kpi label="Visitas" value={number(s.visits)} />
-          <Kpi label="En sus primeros 7 días" value={s.f7 === null ? '—' : number(s.f7)}>
-            {s.f7 === null ? (
+          <Kpi
+            label="En sus primeros 7 días"
+            value={s.firstWeekVisits === null ? '—' : number(s.firstWeekVisits)}
+          >
+            {s.firstWeekVisits === null ? (
               <span className={styles.change}>todavía cuenta</span>
             ) : (
               change !== null && (
@@ -63,14 +69,14 @@ export function PostStats({ stats: s, back, edit }: { stats: Stats; back: string
         </div>
         <LineChart
           axis={s.line.map((d, i) =>
-            d.partial ? 'Hoy' : s.line.length <= 10 || i % 3 === 0 ? dm(d.day) : '',
+            d.partial ? 'Hoy' : s.line.length <= 10 || i % 3 === 0 ? dayAndMonth(d.day) : '',
           )}
           height={220}
           label="Visitas por día"
           points={s.line.map((d) => ({
             count: d.count,
             partial: d.partial,
-            tip: d.partial ? 'Hoy, hasta ahora' : `${dayWeekday(d.day)} ${dm(d.day)}`,
+            tip: d.partial ? 'Hoy, hasta ahora' : `${dayWeekday(d.day)} ${dayAndMonth(d.day)}`,
           }))}
         />
       </Card>

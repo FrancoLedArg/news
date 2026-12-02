@@ -58,9 +58,9 @@ describe("firstWeek: a post's first 7 days", () => {
 
 describe('publishSlots: average first-7-days visits by publish hour or weekday', () => {
   // Argentina time is UTC−3: 09:00 there is 12:00 UTC.
-  const at = (day: string, time: string, f7: number) => ({
+  const at = (day: string, time: string, firstWeekVisits: number) => ({
     publishedAt: new Date(`${day}T${time}-03:00`).toISOString(),
-    f7,
+    firstWeekVisits,
   })
 
   it('marks slots with fewer than 5 posts and picks the best among the rest', () => {

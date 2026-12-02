@@ -3,7 +3,7 @@ import type { Payload } from 'payload'
 
 import type { Category, Post } from '@/payload-types'
 
-import { argentinaDay, timeZone } from './blockStatus'
+import { argentinaDay, dayMonth, oneDay, timeZone } from './blockStatus'
 import {
   networks,
   postCounts,
@@ -44,10 +44,13 @@ const months =
   )
 const day = (d: string) => new Date(`${d}T00:00:00Z`)
 const iso = (d: Date) => d.toISOString().slice(0, 10)
-export const addDays = (d: string, n: number) => iso(new Date(day(d).getTime() + n * 86_400_000))
+export const addDays = (d: string, n: number) => iso(new Date(day(d).getTime() + n * oneDay))
 export const daysBetween = (a: string, b: string) =>
-  Math.round((day(b).getTime() - day(a).getTime()) / 86_400_000)
-export const dm = (d: string) => `${+d.slice(8)}/${+d.slice(5, 7)}`
+  Math.round((day(b).getTime() - day(a).getTime()) / oneDay)
+// Noon, so the Argentina day never slips to its neighbour.
+const noon = (d: string) => new Date(`${d}T12:00:00-03:00`)
+/** "24/11" for an Argentina day string. */
+export const dayAndMonth = (d: string) => dayMonth(noon(d))
 const min = (a: string, b: string) => (a < b ? a : b)
 
 /**
@@ -80,7 +83,7 @@ export function period(kind: PeriodKind, on: string, today: string, start: strin
   const prevMonth = months[day(prevFrom).getUTCMonth()]
   const label =
     kind === 'semana'
-      ? `${dm(from)} al ${dm(end)}`
+      ? `${dayAndMonth(from)} al ${dayAndMonth(end)}`
       : kind === 'mes'
         ? `${months[m][0].toUpperCase()}${months[m].slice(1)} ${y}`
         : String(y)
@@ -138,7 +141,7 @@ const weekdays = [
 /** "Lun", "Mar"… for a moment, in Argentina time. */
 export const weekdayLabel = (d: Date) => weekdays.find(([en]) => en === weekdayOf.format(d))![1]
 /** The weekday of an Argentina day string. */
-export const dayWeekday = (d: string) => weekdayLabel(new Date(`${d}T12:00:00-03:00`))
+export const dayWeekday = (d: string) => weekdayLabel(noon(d))
 
 /** Fewer posts than this in a slot is not enough to learn from. */
 export const fewPosts = 5
@@ -147,19 +150,24 @@ export const fewPosts = 5
  * Average first-7-days visits by publish hour (2-hour slots, Argentina time) or weekday. A slot with fewer than 5
  * posts is `few`; the best slot is picked only among the others.
  */
-export function publishSlots(posts: { publishedAt: string; f7: number }[], by: 'hour' | 'weekday') {
+export function publishSlots(
+  posts: { publishedAt: string; firstWeekVisits: number }[],
+  by: 'hour' | 'weekday',
+) {
   // shortcut: posts put up between 00:00 and 06:00 are left out of the hour slots; add a slot if staff publish then.
   const slots =
     by === 'hour'
       ? hourSlots.slice(0, -1).map((a, i) => ({
           label: `${a}–${hourSlots[i + 1]}`,
-          has: (p: Date) => +hourOf.format(p) >= a && +hourOf.format(p) < hourSlots[i + 1],
+          has: (at: Date) => +hourOf.format(at) >= a && +hourOf.format(at) < hourSlots[i + 1],
         }))
-      : weekdays.map(([en, label]) => ({ label, has: (p: Date) => weekdayOf.format(p) === en }))
+      : weekdays.map(([en, label]) => ({ label, has: (at: Date) => weekdayOf.format(at) === en }))
   const rows = slots.map(({ label, has }) => {
-    const ps = posts.filter((p) => has(new Date(p.publishedAt)))
-    const average = ps.length ? ps.reduce((s, p) => s + p.f7, 0) / ps.length : 0
-    return { label, posts: ps.length, average, few: ps.length < fewPosts, best: false }
+    const inSlot = posts.filter((post) => has(new Date(post.publishedAt)))
+    const average = inSlot.length
+      ? inSlot.reduce((sum, post) => sum + post.firstWeekVisits, 0) / inSlot.length
+      : 0
+    return { label, posts: inSlot.length, average, few: inSlot.length < fewPosts, best: false }
   })
   const best = rows.filter((r) => !r.few).sort((a, b) => b.average - a.average)[0]
   if (best) best.best = true
@@ -186,8 +194,8 @@ export type StatsPost = {
   slug: string
   publishedAt: string
   categories: string[]
-  f7: number
-  shares7: number
+  firstWeekVisits: number
+  firstWeekShares: number
   done: boolean
 }
 
@@ -227,24 +235,29 @@ async function postsWithFirstWeek(payload: Payload, from: string, to: string, to
       slug: doc.slug ?? '',
       publishedAt: doc.publishedAt as string,
       categories: categoryNames(doc.categories),
-      f7: inWeek(visitsOn),
-      shares7: inWeek(sharesOn),
+      firstWeekVisits: inWeek(visitsOn),
+      firstWeekShares: inWeek(sharesOn),
       done: week.to < today,
     }
   })
 }
 
 const total = (rows: { count: number }[]) => rows.reduce((s, r) => s + r.count, 0)
+/** Whole percent of `all`; 0 when there is nothing to divide. */
+export const percentOf = (all: number) => (n: number) => (all ? Math.round((100 * n) / all) : 0)
+/** Every day from `from` to `to`, with the rows' total on each day (0 on days with no rows). */
+export const countsByDay = (rows: { day?: string; count: number }[], from: string, to: string) =>
+  Array.from({ length: daysBetween(from, to) + 1 }, (_, i) => {
+    const d = addDays(from, i)
+    return { day: d, count: total(rows.filter((r) => r.day === d)) }
+  })
 const average = (posts: StatsPost[]) =>
-  posts.length ? total(posts.map((p) => ({ count: p.f7 }))) / posts.length : 0
+  posts.length ? total(posts.map((post) => ({ count: post.firstWeekVisits }))) / posts.length : 0
 const between = (d: string | undefined, r: { from: string; to: string }) =>
   !!d && d >= r.from && d <= r.to
 const shareOf = <K extends string>(keys: readonly K[], rows: { key?: string; count: number }[]) => {
-  const all = total(rows)
-  return keys.map((key) => ({
-    key,
-    percent: all ? Math.round((100 * total(rows.filter((r) => r.key === key))) / all) : 0,
-  }))
+  const percent = percentOf(total(rows))
+  return keys.map((key) => ({ key, percent: percent(total(rows.filter((r) => r.key === key))) }))
 }
 
 /** Everything the statistics page shows for one period. */
@@ -256,54 +269,55 @@ export async function readStats(
 ) {
   const today = argentinaDay(now)
   const start = (await countingStart(payload)) ?? today
-  const p = period(kind, on ?? openingDay(kind, today), today, start)
-  const first = p.prev?.from ?? p.from
+  const shown = period(kind, on ?? openingDay(kind, today), today, start)
+  const first = shown.prev?.from ?? shown.from
   const [siteSource, shareRows, places, posts, readOn] = await Promise.all([
-    siteCounts(payload, { kind: 'source', from: first, to: p.to }, ['day', 'key']),
-    postCounts(payload, { kind: 'share', from: first, to: p.to }, ['day', 'key']),
-    siteCounts(payload, { kind: 'place', from: p.from, to: p.to }, ['key']),
-    postsWithFirstWeek(payload, first, p.to, today),
-    postCounts(payload, { kind: 'source', from: p.from, to: p.to }, ['post', 'key']),
+    siteCounts(payload, { kind: 'source', from: first, to: shown.to }, ['day', 'key']),
+    postCounts(payload, { kind: 'share', from: first, to: shown.to }, ['day', 'key']),
+    siteCounts(payload, { kind: 'place', from: shown.from, to: shown.to }, ['key']),
+    postsWithFirstWeek(payload, first, shown.to, today),
+    postCounts(payload, { kind: 'source', from: shown.from, to: shown.to }, ['post', 'key']),
   ])
 
-  const now_ = { from: p.from, to: p.to }
+  const shownRange = { from: shown.from, to: shown.to }
   const inPeriod = <T extends { day?: string }>(
     rows: T[],
     r: { from: string; to: string } | null,
   ) => (r ? rows.filter((row) => between(row.day, r)) : [])
-  const thisPosts = posts.filter((x) => between(argentinaDay(new Date(x.publishedAt)), now_))
-  const prevPosts = p.prev
-    ? posts.filter((x) => between(argentinaDay(new Date(x.publishedAt)), p.prev!))
+  const thisPosts = posts.filter((post) =>
+    between(argentinaDay(new Date(post.publishedAt)), shownRange),
+  )
+  const prevPosts = shown.prev
+    ? posts.filter((post) => between(argentinaDay(new Date(post.publishedAt)), shown.prev!))
     : []
-  const done = thisPosts.filter((x) => x.done)
-  const prevDone = prevPosts.filter((x) => x.done)
+  const done = thisPosts.filter((post) => post.done)
+  const prevDone = prevPosts.filter((post) => post.done)
 
   // Visits per day (per 7 days for Año), and the period before on the same slots.
-  const perDay = (from: string, to: string) =>
-    Array.from({ length: daysBetween(from, to) + 1 }, (_, i) => {
-      const d = addDays(from, i)
-      return { day: d, count: total(siteSource.filter((r) => r.day === d)) }
-    })
   const line =
     kind === 'ano'
-      ? Array.from({ length: Math.ceil((daysBetween(p.from, p.to) + 1) / 7) }, (_, i) => {
-          const from = addDays(p.from, 7 * i)
-          const to = min(addDays(from, 6), p.to)
+      ? Array.from({ length: Math.ceil((daysBetween(shown.from, shown.to) + 1) / 7) }, (_, i) => {
+          const from = addDays(shown.from, 7 * i)
+          const to = min(addDays(from, 6), shown.to)
           return {
             day: from,
             count: total(inPeriod(siteSource, { from, to })),
             partial: to === today,
           }
         })
-      : perDay(p.from, p.to).map((r) => ({ ...r, partial: r.day === today }))
-  const ghost = p.prev && kind !== 'ano' ? perDay(p.prev.from, p.prev.end) : []
+      : countsByDay(siteSource, shown.from, shown.to).map((r) => ({
+          ...r,
+          partial: r.day === today,
+        }))
+  const ghost =
+    shown.prev && kind !== 'ano' ? countsByDay(siteSource, shown.prev.from, shown.prev.end) : []
 
-  const nowSources = shareOf(sources, inPeriod(siteSource, now_))
-  const prevSources = p.prev ? shareOf(sources, inPeriod(siteSource, p.prev)) : null
+  const nowSources = shareOf(sources, inPeriod(siteSource, shownRange))
+  const prevSources = shown.prev ? shareOf(sources, inPeriod(siteSource, shown.prev)) : null
 
   // Posts from before the period that are still read in it, with how much of that comes from Google.
   const readBefore = new Map<number, { visits: number; google: number }>()
-  const thisIds = new Set(thisPosts.map((x) => x.id))
+  const thisIds = new Set(thisPosts.map((post) => post.id))
   for (const r of readOn) {
     if (thisIds.has(r.post!)) continue
     const row = readBefore.get(r.post!) ?? { visits: 0, google: 0 }
@@ -317,7 +331,7 @@ export async function readStats(
         collection: 'posts',
         where: {
           id: { in: topOld.slice(0, 20).map(([id]) => id) },
-          publishedAt: { less_than: dayStart(p.from) },
+          publishedAt: { less_than: dayStart(shown.from) },
         },
         select: { title: true, publishedAt: true },
         pagination: false,
@@ -331,40 +345,42 @@ export async function readStats(
     })
     .slice(0, 5)
 
-  const byCategory = [...new Set(done.flatMap((x) => x.categories))]
+  const byCategory = [...new Set(done.flatMap((post) => post.categories))]
     .map((name) => {
-      const ps = done.filter((x) => x.categories.includes(name))
-      const visits = total(ps.map((x) => ({ count: x.f7 })))
+      const inCategory = done.filter((post) => post.categories.includes(name))
+      const visits = total(inCategory.map((post) => ({ count: post.firstWeekVisits })))
       return {
         name,
-        posts: ps.length,
+        posts: inCategory.length,
         visits,
-        average: average(ps),
-        sharesPer100: visits ? (100 * total(ps.map((x) => ({ count: x.shares7 })))) / visits : 0,
+        average: average(inCategory),
+        sharesPer100: visits
+          ? (100 * total(inCategory.map((post) => ({ count: post.firstWeekShares })))) / visits
+          : 0,
       }
     })
     .sort((a, b) => b.average - a.average)
 
-  const visits = total(inPeriod(siteSource, now_))
-  const shares = total(inPeriod(shareRows, now_))
+  const visits = total(inPeriod(siteSource, shownRange))
+  const shares = total(inPeriod(shareRows, shownRange))
   return {
-    period: p,
+    period: shown,
     visits,
-    prevVisits: p.prev ? total(inPeriod(siteSource, p.prev)) : null,
+    prevVisits: shown.prev ? total(inPeriod(siteSource, shown.prev)) : null,
     shares,
-    prevShares: p.prev ? total(inPeriod(shareRows, p.prev)) : null,
+    prevShares: shown.prev ? total(inPeriod(shareRows, shown.prev)) : null,
     published: thisPosts.length,
-    prevPublished: p.prev ? prevPosts.length : null,
-    averageF7: done.length ? average(done) : null,
-    prevAverageF7: p.prev && prevDone.length ? average(prevDone) : null,
+    prevPublished: shown.prev ? prevPosts.length : null,
+    averageFirstWeek: done.length ? average(done) : null,
+    prevAverageFirstWeek: shown.prev && prevDone.length ? average(prevDone) : null,
     line,
     ghost,
     counting: thisPosts.length - done.length,
-    best: [...done].sort((a, b) => b.f7 - a.f7).slice(0, 5),
-    worst: [...done].sort((a, b) => a.f7 - b.f7).slice(0, 5),
+    best: [...done].sort((a, b) => b.firstWeekVisits - a.firstWeekVisits).slice(0, 5),
+    worst: [...done].sort((a, b) => a.firstWeekVisits - b.firstWeekVisits).slice(0, 5),
     mostShared: done
-      .filter((x) => x.f7 > 1000)
-      .sort((a, b) => b.shares7 / b.f7 - a.shares7 / a.f7)
+      .filter((post) => post.firstWeekVisits > 1000)
+      .sort((a, b) => b.firstWeekShares / b.firstWeekVisits - a.firstWeekShares / a.firstWeekVisits)
       .slice(0, 5),
     stillRead,
     averageAll: average(done),
@@ -377,7 +393,7 @@ export async function readStats(
       change: prevSources ? s.percent - prevSources[i].percent : null,
     })),
     places: placeShares(places),
-    networks: shareOf(networks, inPeriod(shareRows, now_)).map((s) => ({
+    networks: shareOf(networks, inPeriod(shareRows, shownRange)).map((s) => ({
       ...s,
       label: networkLabels[s.key],
     })),
@@ -391,8 +407,7 @@ export type Stats = Awaited<ReturnType<typeof readStats>>
  */
 export function placeShares(rows: { key?: string; count: number }[]) {
   const known = rows.filter((r) => r.key !== 'XX')
-  const all = total(known)
-  const pct = (n: number) => (all ? Math.round((100 * n) / all) : 0)
+  const pct = percentOf(total(known))
   const abroad = known.filter((r) => /^[A-Z][A-Z0-9]$/.test(r.key!) && r.key !== 'AR')
   const argentina = known.filter((r) => !abroad.includes(r))
   const provinces = argentina.filter((r) => r.key !== 'AR').sort((a, b) => b.count - a.count)
@@ -427,7 +442,7 @@ export async function readPostStats(payload: Payload, id: number, now: Date) {
   const shares = total(shareRows)
   const done = week.to < today
   const lineFrom = daysBetween(week.from, today) > 29 ? addDays(today, -29) : week.from
-  const others = recent.filter((x) => x.done)
+  const others = recent.filter((post) => post.done)
   return {
     id,
     title: post.title,
@@ -436,15 +451,12 @@ export async function readPostStats(payload: Payload, id: number, now: Date) {
     publishedAt: post.publishedAt,
     categories: categoryNames(post.categories),
     visits,
-    f7: done ? total(visitRows.filter((r) => between(r.day, week))) : null,
-    averageF7: others.length ? average(others) : null,
+    firstWeekVisits: done ? total(visitRows.filter((r) => between(r.day, week))) : null,
+    averageFirstWeek: others.length ? average(others) : null,
     shares,
     sharesPer100: visits ? (100 * shares) / visits : 0,
     olderThan30: lineFrom !== week.from,
-    line: Array.from({ length: daysBetween(lineFrom, today) + 1 }, (_, i) => {
-      const d = addDays(lineFrom, i)
-      return { day: d, count: total(visitRows.filter((r) => r.day === d)), partial: d === today }
-    }),
+    line: countsByDay(visitRows, lineFrom, today).map((r) => ({ ...r, partial: r.day === today })),
     sources: shareOf(sources, visitRows).map((s) => ({ ...s, label: sourceLabels[s.key] })),
     networks: shareOf(networks, shareRows).map((s) => ({ ...s, label: networkLabels[s.key] })),
   }

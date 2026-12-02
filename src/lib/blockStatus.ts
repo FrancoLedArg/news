@@ -7,6 +7,8 @@ export const onSite = 'En el sitio'
 export const timeZone = 'America/Argentina/Buenos_Aires'
 // en-CA writes YYYY-MM-DD, so days compare as strings.
 export const argentinaDay = new Intl.DateTimeFormat('en-CA', { timeZone }).format
+/** One day in milliseconds. Argentina has no summer time, so its days are always this long. */
+export const oneDay = 86_400_000
 export const dayMonth = new Intl.DateTimeFormat('es-AR', {
   day: 'numeric',
   month: 'numeric',
@@ -68,7 +70,7 @@ export function adState(
   if (status !== onSite) return { group: 'startingSoon', label: status, tone: 'info' }
   if (end === today) return { group: 'endingSoon', label: 'Termina hoy', tone: 'bad' }
   // Both are YYYY-MM-DD, read as UTC midnights.
-  const left = end && (Date.parse(end) - Date.parse(today)) / 86_400_000
+  const left = end && (Date.parse(end) - Date.parse(today)) / oneDay
   if (left && left <= 7) {
     return {
       group: 'endingSoon',
@@ -91,8 +93,8 @@ export async function endingTodayCount(payload: Payload, now: Date) {
     where: {
       active: { equals: true },
       endDate: {
-        greater_than: new Date(now.getTime() - 86_400_000 * 2).toISOString(),
-        less_than: new Date(now.getTime() + 86_400_000 * 2).toISOString(),
+        greater_than: new Date(now.getTime() - oneDay * 2).toISOString(),
+        less_than: new Date(now.getTime() + oneDay * 2).toISOString(),
       },
     },
     select: { active: true, endDate: true },

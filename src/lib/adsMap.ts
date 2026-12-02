@@ -8,7 +8,8 @@ import type { Block } from '@/payload-types'
 export const adsMapPath = '/mapa-publicidad'
 export const endedAdsPath = `${adsMapPath}/terminadas`
 
-export const changedByOthers = 'Otra persona cambió el mapa. Recargue la página para ver los cambios.'
+export const changedByOthers =
+  'Otra persona cambió el mapa. Recargue la página para ver los cambios.'
 
 // Any create, edit or delete changes this; the map starts again from the server's copy when it does.
 const versionOf = (blocks: Pick<Block, 'id' | 'updatedAt'>[]) =>

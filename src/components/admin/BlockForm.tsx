@@ -17,7 +17,7 @@ import { useEffect, useState } from 'react'
 
 import { UploadedImage } from '@/components/UploadedImage'
 import { adsMapPath } from '@/lib/adsMap'
-import { adState, argentinaDay } from '@/lib/blockStatus'
+import { adState, argentinaDay, oneDay } from '@/lib/blockStatus'
 import type { Block, Image } from '@/payload-types'
 
 import tones from './tones.module.css'
@@ -25,7 +25,7 @@ import styles from './BlockForm.module.css'
 
 // The block form's own pieces (#111, layout C). They read the form's values, so they follow what staff type.
 
-const dayIndex = (iso: string) => Date.parse(argentinaDay(new Date(iso))) / 86_400_000
+const dayIndex = (iso: string) => Date.parse(argentinaDay(new Date(iso))) / oneDay
 /** Days from the first to the last, both counted. */
 const runDays = (start: string, end: string) => dayIndex(end) - dayIndex(start) + 1
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
@@ -57,7 +57,7 @@ export function BlockState() {
   let done = 0
   if (startDate && endDate && runDays(startDate, endDate) > 0) {
     const total = runDays(startDate, endDate)
-    const today = Date.parse(argentinaDay(new Date())) / 86_400_000
+    const today = Date.parse(argentinaDay(new Date())) / oneDay
     const day = today - dayIndex(startDate) + 1
     done = Math.min(1, Math.max(0, day / total))
     run =

@@ -1,7 +1,7 @@
 import { sql, type PostgresAdapterArgs } from '@payloadcms/db-postgres'
 import type { Payload } from 'payload'
 
-import { argentinaDay } from './blockStatus'
+import { argentinaDay, oneDay } from './blockStatus'
 
 /**
  * Reader statistics (ADR 0010): running totals per Argentina day, never one row per visit, no IPs, no cookies.
@@ -192,7 +192,7 @@ export function postCounts(
  * read first, posts in the Papelera left out. The caller keeps the first 5 that are still published.
  */
 export async function mostRead(payload: Payload, now: Date) {
-  const from = argentinaDay(new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000)) // Argentina has no summer time
+  const from = argentinaDay(new Date(now.getTime() - 6 * oneDay))
   // Raw SQL doesn't skip posts in the Papelera the way payload.find does.
   const rows = await sum(
     payload,

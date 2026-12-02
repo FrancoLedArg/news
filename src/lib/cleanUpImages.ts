@@ -1,6 +1,7 @@
 import type { Payload, Where } from 'payload'
 
-const day = 24 * 60 * 60 * 1000
+import { oneDay } from './blockStatus'
+
 const batch = 200
 
 /** An upload value is an image id, or the image itself when something populated it. */
@@ -40,7 +41,7 @@ async function eachRow<T extends { id: number | string }>(
 export async function cleanUpImages(payload: Payload, now = new Date()): Promise<number> {
   const { docs: old } = await payload.find({
     collection: 'images',
-    where: { createdAt: { less_than: new Date(now.getTime() - day).toISOString() } },
+    where: { createdAt: { less_than: new Date(now.getTime() - oneDay).toISOString() } },
     pagination: false,
     depth: 0,
     select: { createdAt: true },

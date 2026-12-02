@@ -74,7 +74,9 @@ describe('Statistics page data', () => {
     expect(s.visits).toBe(200)
     expect(s.prevVisits).toBe(100)
     expect(s.published).toBe(2)
-    expect(s.best.map((x) => [x.title, x.f7, x.shares7])).toEqual([[`${marker} A`, 15, 3]])
+    expect(s.best.map((x) => [x.title, x.firstWeekVisits, x.firstWeekShares])).toEqual([
+      [`${marker} A`, 15, 3],
+    ])
     expect(s.counting).toBe(1) // B went up 2 days ago
     expect(s.stillRead).toMatchObject([{ title: `${marker} Old`, visits: 50, google: 40 }])
     expect(s.byCategory).toMatchObject([{ name: categoryName, posts: 1, average: 15 }])
@@ -84,8 +86,8 @@ describe('Statistics page data', () => {
   it("shows one post's numbers since it went up", async () => {
     const s = await readPostStats(payload, ids.A, now)
 
-    expect(s).toMatchObject({ visits: 1015, f7: 15, shares: 3 })
+    expect(s).toMatchObject({ visits: 1015, firstWeekVisits: 15, shares: 3 })
     expect(s?.line[0]).toMatchObject({ day: '2000-03-02', count: 10 })
-    expect(await readPostStats(payload, ids.B, now)).toMatchObject({ f7: null })
+    expect(await readPostStats(payload, ids.B, now)).toMatchObject({ firstWeekVisits: null })
   })
 })

@@ -9,7 +9,7 @@ import {
   addDays,
   daysBetween,
   dayWeekday,
-  dm,
+  dayAndMonth,
   periodKinds,
   readPostStats,
   readStats,
@@ -160,9 +160,9 @@ function PeriodPage({ stats: s, page }: { stats: Stats; page: string }) {
             </Kpi>
             <Kpi
               label="Visitas por nota, primeros 7 días"
-              value={s.averageF7 === null ? '—' : number(s.averageF7)}
+              value={s.averageFirstWeek === null ? '—' : number(s.averageFirstWeek)}
             >
-              <Change before={s.prevAverageF7} now={s.averageF7} vs={vs} />
+              <Change before={s.prevAverageFirstWeek} now={s.averageFirstWeek} vs={vs} />
             </Kpi>
           </div>
           <LineChart
@@ -177,7 +177,7 @@ function PeriodPage({ stats: s, page }: { stats: Stats; page: string }) {
             }
             ghost={s.ghost.map((g) => ({
               count: g.count,
-              tip: `${dayWeekday(g.day)} ${dm(g.day)}`,
+              tip: `${dayWeekday(g.day)} ${dayAndMonth(g.day)}`,
             }))}
             label={year ? 'Visitas por semana' : 'Visitas por día'}
             points={s.line.map((d) => ({
@@ -188,8 +188,8 @@ function PeriodPage({ stats: s, page }: { stats: Stats; page: string }) {
                   ? 'Esta semana, hasta ahora'
                   : 'Hoy, hasta ahora'
                 : year
-                  ? `Semana del ${dm(d.day)}`
-                  : `${dayWeekday(d.day)} ${dm(d.day)}`,
+                  ? `Semana del ${dayAndMonth(d.day)}`
+                  : `${dayWeekday(d.day)} ${dayAndMonth(d.day)}`,
             }))}
           />
           {s.ghost.length > 0 && (
@@ -220,7 +220,7 @@ function PeriodPage({ stats: s, page }: { stats: Stats; page: string }) {
                     meta={meta(x)}
                     title={x.title}
                     unit="en 7 días"
-                    value={number(x.f7)}
+                    value={number(x.firstWeekVisits)}
                   />
                 ))}
               </ol>
@@ -245,7 +245,7 @@ function PeriodPage({ stats: s, page }: { stats: Stats; page: string }) {
                     meta={meta(x)}
                     title={x.title}
                     unit="en 7 días"
-                    value={number(x.f7)}
+                    value={number(x.firstWeekVisits)}
                   />
                 ))}
               </ol>
@@ -264,8 +264,8 @@ function PeriodPage({ stats: s, page }: { stats: Stats; page: string }) {
                     key={x.id}
                     meta={meta(x)}
                     title={x.title}
-                    unit={`${number(x.shares7)} de ${number(x.f7)}`}
-                    value={`${decimal((100 * x.shares7) / x.f7)} %`}
+                    unit={`${number(x.firstWeekShares)} de ${number(x.firstWeekVisits)}`}
+                    value={`${decimal((100 * x.firstWeekShares) / x.firstWeekVisits)} %`}
                   />
                 ))}
               </ol>
