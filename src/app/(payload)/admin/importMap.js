@@ -1,5 +1,6 @@
 import { AccessCell as AccessCell_2c5268f7187976a849e7970b659d30cc } from '../../../components/admin/AccessCell'
 import { StaffDelete as StaffDelete_3d885c46ebc76fe788f5b87d29b496e9 } from '../../../components/admin/StaffDelete'
+import { StaffListDescription as StaffListDescription_d051c05f8b188826a6139ab7a903de66 } from '../../../components/admin/StaffListDescription'
 import { GenerateUuidButton as GenerateUuidButton_ce3a59fe00f4e2209a6e5804babc005e } from 'payload-auth/shared/payload/fields'
 import { FieldCopyButton as FieldCopyButton_ce3a59fe00f4e2209a6e5804babc005e } from 'payload-auth/shared/payload/fields'
 import { CharCount as CharCount_d49c3a81744959ad98a8995493f6b975 } from '../../../components/admin/CharCount'
@@ -40,6 +41,7 @@ import { BlockRemove as BlockRemove_043b607649a407f93fe496036acef670 } from '../
 import { BlockStatusCell as BlockStatusCell_a6272441529d183940bb74a72cace117 } from '../../../components/BlockStatusCell'
 import { AdminNav as AdminNav_231477f0faa4368be46fd47ffb9da4d9 } from '../../../components/admin/AdminNav'
 import { LogoutButton as LogoutButton_5a568d0e24198ca3140489e0d330f424 } from 'payload-auth/better-auth/plugin/client'
+import { BoticaMark as BoticaMark_fa012206db2db258c14ceb9a17764cc6 } from '../../../components/admin/BoticaMark'
 import { RSCRedirect as RSCRedirect_5afe2312a68aef77a0242fe42f239ed0 } from 'payload-auth/better-auth/plugin/rsc'
 import { StartScreen as StartScreen_c4a7200dfa19a938f1f73373f351a050 } from '../../../components/admin/StartScreen'
 import { AdsMapView as AdsMapView_42df3670b4efd4639c19acfbc51f7109 } from '../../../components/AdsMap/AdsMapView'
@@ -52,6 +54,7 @@ import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } f
 export const importMap = {
   "/components/admin/AccessCell#AccessCell": AccessCell_2c5268f7187976a849e7970b659d30cc,
   "/components/admin/StaffDelete#StaffDelete": StaffDelete_3d885c46ebc76fe788f5b87d29b496e9,
+  "/components/admin/StaffListDescription#StaffListDescription": StaffListDescription_d051c05f8b188826a6139ab7a903de66,
   "payload-auth/shared/payload/fields#GenerateUuidButton": GenerateUuidButton_ce3a59fe00f4e2209a6e5804babc005e,
   "payload-auth/shared/payload/fields#FieldCopyButton": FieldCopyButton_ce3a59fe00f4e2209a6e5804babc005e,
   "/components/admin/CharCount#CharCount": CharCount_d49c3a81744959ad98a8995493f6b975,
@@ -92,6 +95,7 @@ export const importMap = {
   "/components/BlockStatusCell#BlockStatusCell": BlockStatusCell_a6272441529d183940bb74a72cace117,
   "/components/admin/AdminNav#AdminNav": AdminNav_231477f0faa4368be46fd47ffb9da4d9,
   "payload-auth/better-auth/plugin/client#LogoutButton": LogoutButton_5a568d0e24198ca3140489e0d330f424,
+  "/components/admin/BoticaMark#BoticaMark": BoticaMark_fa012206db2db258c14ceb9a17764cc6,
   "payload-auth/better-auth/plugin/rsc#RSCRedirect": RSCRedirect_5afe2312a68aef77a0242fe42f239ed0,
   "/components/admin/StartScreen#StartScreen": StartScreen_c4a7200dfa19a938f1f73373f351a050,
   "/components/AdsMap/AdsMapView#AdsMapView": AdsMapView_42df3670b4efd4639c19acfbc51f7109,

@@ -17,6 +17,8 @@ export const Staff: CollectionConfig = {
   admin: {
     useAsTitle: 'name',
     defaultColumns: ['name', 'email', 'access'],
+    description: 'Las personas que pueden entrar al panel.',
+    components: { Description: '/components/admin/StaffListDescription#StaffListDescription' },
   },
   auth: true,
   access: {

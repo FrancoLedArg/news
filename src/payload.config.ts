@@ -27,6 +27,7 @@ export default buildConfig({
     user: Staff.slug,
     components: {
       Nav: '/components/admin/AdminNav#AdminNav',
+      graphics: { Icon: '/components/admin/BoticaMark#BoticaMark' },
       views: {
         dashboard: { Component: '/components/admin/StartScreen#StartScreen' },
         adsMap: {

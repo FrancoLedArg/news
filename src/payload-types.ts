@@ -141,6 +141,8 @@ export interface StaffAuthOperations {
   };
 }
 /**
+ * Las personas que pueden entrar al panel.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "staff".
  */
