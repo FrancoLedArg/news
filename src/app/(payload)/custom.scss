@@ -922,6 +922,161 @@ body:has(.collection-edit--posts) #action-create {
   .list-create-new-doc__create-new-button {
     display: none;
   }
+
+  .staff-list-description__new {
+    align-self: start;
+  }
+
+  .list-header__title {
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+  }
+
+  .staff-list-description .custom-view-description {
+    padding-top: 6px;
+    color: var(--theme-elevation-600);
+    font-size: 15px;
+  }
+
+  // 1A: a bordered search box, then Columnas and Filtros as plain outlined buttons beside it.
+  .search-bar {
+    --icon-width: 38px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    min-height: 0;
+    background: none;
+
+    .icon--search {
+      position: absolute;
+      top: 20px;
+      left: 0;
+      transform: translateY(-50%);
+      color: var(--theme-elevation-500);
+    }
+
+    .search-filter {
+      flex: 1 1 280px;
+      background: none;
+
+      input {
+        height: 40px;
+        border: 1px solid var(--theme-elevation-200);
+        border-radius: 6px;
+        background: var(--theme-input-bg);
+        box-shadow: none;
+      }
+    }
+  }
+
+  .search-bar__actions {
+    gap: 10px;
+    padding: 0;
+  }
+
+  .list-controls__toggle-columns,
+  .list-controls__toggle-where {
+    height: 40px;
+    padding: 0 16px;
+    border: 1px solid var(--theme-elevation-200);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--theme-text);
+    flex-shrink: 0;
+    font-size: 14px;
+    font-weight: 600;
+
+    &:hover {
+      background: var(--theme-elevation-50);
+    }
+
+    .pill__label {
+      overflow: visible;
+    }
+  }
+
+  // The prototype has no row checkboxes, sort arrows or "Por página": a handful of people needs none of them.
+  .pill__icon,
+  #heading-_select,
+  .cell-_select,
+  .sort-column__buttons,
+  .per-page {
+    display: none;
+  }
+
+  // The table sits in a bordered box with a light header row, and no striped rows.
+  .table {
+    margin-inline: 0;
+    border: 1px solid var(--theme-elevation-100);
+    border-radius: var(--style-radius-m);
+
+    table {
+      border-collapse: collapse;
+    }
+
+    th {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--theme-elevation-100);
+      background: var(--theme-elevation-50);
+      color: var(--theme-elevation-600);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    td {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--theme-elevation-100);
+      vertical-align: middle;
+    }
+
+    tbody tr:nth-child(odd) {
+      background: none;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .cell-name a {
+      font-weight: 600;
+      text-decoration: none;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+  }
+
+  // Acceso: a small green "Sí" (the shared --ok green; Payload's "success" is blue) or a grey "No".
+  .cell-access .pill {
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+
+  .cell-access .pill--style-success {
+    background: var(--ok-bg);
+    color: var(--ok-fg);
+  }
+
+  .cell-access .pill--style-light-gray {
+    background: var(--theme-elevation-100);
+    color: var(--theme-text);
+  }
+
+  .page-controls {
+    justify-content: flex-start;
+  }
+
+  .page-controls__page-info {
+    margin-inline: 0;
+    color: var(--theme-elevation-500);
+    font-size: 13px;
+  }
 }
 
 // ===== The Staff cards (#156), src/components/admin/StaffAccessCard.tsx and StaffDeleteButton.tsx =====
@@ -1055,6 +1210,70 @@ body:has(.collection-edit--staff) .doc-tabs {
   margin: 0 auto 0 0;
   color: var(--theme-elevation-500);
   white-space: nowrap;
+}
+
+// 2B: the name in the list's size; Guardar rises to sit beside the name and "Modificado" as one block.
+.doc-header:has(.staff-back) h1 {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+.collection-edit--staff {
+  // The ⋮ menu only repeats Eliminar (and Duplicar, which nobody needs), and the bar's full-width line is not in 2B.
+  .doc-controls__popup,
+  .doc-controls__divider {
+    display: none;
+  }
+
+  // "Modificado" right under the name (6px, as in 2B), and Guardar centred on the name and that line.
+  &:has(.staff-modified) {
+    .doc-controls__wrapper {
+      height: auto;
+      padding: 6px 0 0;
+    }
+
+    // On a phone the bar sticks at the top, so Guardar stays on the "Modificado" line there.
+    @media (min-width: 1025px) {
+      .form-submit {
+        margin-top: -36px;
+      }
+    }
+  }
+
+  // Guardar keeps its black look while there is nothing to save, only fainter.
+  #action-save.btn--disabled {
+    --bg-color: var(--theme-elevation-800);
+    --color: var(--theme-elevation-0);
+    --hover-bg: var(--theme-elevation-800);
+    --hover-color: var(--theme-elevation-0);
+    opacity: 0.45;
+  }
+
+  // One 760px column: Nombre, Correo, then the two cards.
+  .document-fields__fields {
+    --spacing-field: 22px;
+    max-width: 760px;
+  }
+
+  .field-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--theme-text);
+
+    .required {
+      display: none;
+    }
+  }
+
+  .field-type input {
+    height: 42px;
+    border: 1px solid var(--theme-elevation-200);
+    border-radius: 6px;
+    box-shadow: none;
+    font-size: 14px;
+  }
 }
 
 // On a phone Payload sticks the bar by the height of its meta row, which is gone here: stick it at the top.

@@ -33,6 +33,20 @@ test.describe('Staff list header', () => {
     await expect(page.locator(pill)).toBeVisible()
   })
 
+  test('1A: no row checkboxes, sort arrows, "Por página" or chevrons', async ({ page }) => {
+    await login({ page, user: testStaff })
+    // custom.scss hides each of these on the Staff list only: each check fails if it comes back.
+    const hidden = [
+      page.getByRole('checkbox').first(),
+      page.getByRole('button', { name: /^Ordenar por .* Ascendente$/ }).first(),
+      page.getByText(/^Por página/),
+      page.locator('#toggle-list-columns .pill__icon'), // an icon: no role or text finds it
+    ]
+    await page.goto('/admin/collections/staff')
+    await expect(page.getByRole('button', { name: 'Columnas' })).toBeVisible()
+    for (const part of hidden) await expect(part).toBeHidden()
+  })
+
   test('the breadcrumb starts with the BOTICA mark, linking to Inicio', async ({ page }) => {
     await login({ page, user: testStaff })
     await page.goto('/admin/collections/staff')

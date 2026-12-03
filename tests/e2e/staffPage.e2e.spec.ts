@@ -80,6 +80,22 @@ test.describe("A staff member's page header", () => {
     expect(line).toBe('none')
   })
 
+  test('2B: Guardar beside the name, no ⋮ menu, no bar line, no asterisks', async ({ page }) => {
+    await login({ page, user: testStaff })
+    await page.goto(`/admin/collections/staff/${personId}`)
+    const name = await page.getByRole('heading', { level: 1, name: person.name }).boundingBox()
+    const modified = await page.getByText(/^Modificado hace /).boundingBox()
+    const save = await page.getByRole('button', { name: 'Guardar' }).boundingBox()
+    // Centred on the block of the name and "Modificado", not sitting on the "Modificado" line.
+    const middle = (name!.y + modified!.y + modified!.height) / 2
+    expect(Math.abs(save!.y + save!.height / 2 - middle)).toBeLessThan(10)
+
+    await expect(page.getByLabel('Nombre')).toBeVisible()
+    // custom.scss hides these Payload parts; no role or text finds them, so they go by class.
+    for (const part of ['.doc-controls__popup', '.doc-controls__divider', '.field-label .required'])
+      await expect(page.locator(part).first()).toBeHidden()
+  })
+
   test('a new person has the way back but no "Modificado" line', async ({ page }) => {
     await login({ page, user: testStaff })
     await page.goto('/admin/collections/staff/create')
