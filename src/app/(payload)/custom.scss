@@ -874,3 +874,70 @@ body:has(.collection-edit--posts) #action-create {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Staff page header (#155) */
+// A person's page has no tabs (Staff.ts), so Payload's empty tab row goes too.
+body:has(.collection-edit--staff) .doc-tabs {
+  display: none;
+}
+
+// "← Volver a Staff" (StaffPageHeader.tsx) sits in Payload's description slot, under the name: it moves above it, and
+// the line under the header goes so the name and its controls bar read as one block. Mi cuenta has no link and stays.
+.doc-header:has(.staff-back) {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+
+  &::after {
+    display: none;
+  }
+
+  .doc-header__after-header {
+    display: contents;
+  }
+}
+
+.staff-back {
+  order: -1;
+  align-self: flex-start;
+  margin-bottom: calc(var(--base) / 2);
+  color: var(--theme-elevation-500);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--theme-text);
+  }
+}
+
+// Payload's "Última modificación" and "Creado" give way to "Modificado hace …" on the left of the controls bar,
+// with Guardar on the right. A new person has no such line and keeps Payload's "Creando Staff".
+.collection-edit--staff:has(.staff-modified) {
+  .doc-controls__meta {
+    display: none;
+  }
+
+  // Empty once the meta goes (unless Payload shows its lock icon), so it would only add a gap.
+  .doc-controls__content:not(:has(.doc-controls__meta-icons)) {
+    display: none;
+  }
+
+  .doc-controls__controls-wrapper,
+  .doc-controls__controls {
+    flex-grow: 1;
+  }
+}
+
+.staff-modified {
+  margin: 0 auto 0 0;
+  color: var(--theme-elevation-500);
+  white-space: nowrap;
+}
+
+// On a phone Payload sticks the bar by the height of its meta row, which is gone here: stick it at the top.
+@media (max-width: 1024px) {
+  .collection-edit--staff:has(.staff-modified) .doc-controls.gutter {
+    top: 0;
+  }
+}

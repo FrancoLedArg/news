@@ -17,6 +17,13 @@ export const Staff: CollectionConfig = {
   admin: {
     useAsTitle: 'name',
     defaultColumns: ['name', 'email', 'access'],
+    // A person's page has no tab row: no "API", no "Editar" (#152).
+    hideAPIURL: true,
+    components: {
+      Description: '/components/admin/StaffPageHeader#StaffBackLink',
+      edit: { beforeDocumentControls: ['/components/admin/StaffPageHeader#StaffModified'] },
+      views: { edit: { default: { tab: { condition: () => false } } } },
+    },
   },
   auth: true,
   access: {
