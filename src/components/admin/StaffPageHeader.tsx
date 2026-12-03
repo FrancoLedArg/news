@@ -3,11 +3,10 @@
 import { formatTimeToNow, Link, useConfig, useDocumentInfo, useTranslation } from '@payloadcms/ui'
 import { formatAdminURL } from 'payload/shared'
 
-/** "← Volver a Staff" above a person's name (#152). The list shares this slot, so it shows only inside a document. */
+/** "← Volver a Staff" above a person's name (#152), from the description slot (StaffListDescription). */
 export function StaffBackLink() {
   const { collectionSlug } = useDocumentInfo()
   const { config } = useConfig()
-  if (!collectionSlug) return null
   return (
     <Link
       className="staff-back"

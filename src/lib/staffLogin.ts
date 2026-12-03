@@ -3,7 +3,7 @@ import { emailOTP } from 'better-auth/plugins'
 import { betterAuthPlugin } from 'payload-auth/better-auth'
 import type { Config, Field } from 'payload'
 
-import { Staff } from '../collections/Staff'
+import { Staff } from '@/collections/Staff'
 
 /** Minutes a login link and code stay valid (they also work only once). */
 export const codeMinutes = 5
@@ -60,8 +60,8 @@ const loginOptions = betterAuthPlugin({
     slug: 'staff',
     collectionOverrides: ({ collection }) => ({
       ...collection,
-      // No roles (GLOSSARY) and no invitations: the plugin's invite button and buttons tab go, Staff.ts's own parts stay.
-      admin: { ...collection.admin, components: Staff.admin?.components ?? {} },
+      // No roles (GLOSSARY) and no invitations: the plugin's invite button goes, and Staff.ts's own components stay.
+      admin: { ...collection.admin, components: Staff.admin?.components },
       fields: collection.fields
         // Staff.ts comes first, so its Nombre and Correo win over the plugin's same-named fields.
         .filter(

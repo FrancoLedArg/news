@@ -17,10 +17,11 @@ export const Staff: CollectionConfig = {
   admin: {
     useAsTitle: 'name',
     defaultColumns: ['name', 'email', 'access'],
+    description: 'Las personas que pueden entrar al panel.',
     // A person's page has no tab row: no "API", no "Editar" (#152).
     hideAPIURL: true,
     components: {
-      Description: '/components/admin/StaffPageHeader#StaffBackLink',
+      Description: '/components/admin/StaffListDescription#StaffListDescription',
       edit: { beforeDocumentControls: ['/components/admin/StaffPageHeader#StaffModified'] },
       views: { edit: { default: { tab: { condition: () => false } } } },
     },
@@ -94,17 +95,17 @@ export const Staff: CollectionConfig = {
       // Nobody can lock themselves out (#113).
       access: { update: ({ req, id }) => !isSelf(req.user, id) },
       admin: {
-        position: 'sidebar',
-        description: 'Apagado: no puede entrar al panel. Su nombre sigue en sus notas.',
         condition: (data, _, { user }) => !isSelf(user, data?.id),
-        components: { Cell: '/components/admin/AccessCell#AccessCell' },
+        components: {
+          Cell: '/components/admin/AccessCell#AccessCell',
+          Field: '/components/admin/StaffAccessCard#StaffAccessCard',
+        },
       },
     },
     {
       name: 'deleteButton',
       type: 'ui',
       admin: {
-        position: 'sidebar',
         components: { Field: '/components/admin/StaffDelete#StaffDelete' },
       },
     },

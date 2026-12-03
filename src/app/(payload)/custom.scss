@@ -875,6 +875,125 @@ body:has(.collection-edit--posts) #action-create {
   }
 }
 
+/* Staff list (#154) */
+
+// The breadcrumb's first step, every screen: the ink box of .admin-nav__logo, small (src/components/admin/BoticaMark.tsx).
+.botica-mark {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  background: var(--theme-elevation-1000);
+  color: var(--theme-elevation-0);
+  font-family: 'Archivo Black', 'Arial Black', sans-serif;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+// "Nuevo Staff" lives in the description slot (src/components/admin/StaffListDescription.tsx); the header becomes
+// a grid and the wrappers step aside, so the button sits at the far right of the title's line.
+.collection-list--staff {
+  .list-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--base);
+  }
+
+  .list-header__after-header-content,
+  .collection-list__sub-header,
+  .staff-list-description {
+    display: contents;
+  }
+
+  .staff-list-description .custom-view-description {
+    grid-column: 1 / -1;
+    padding-top: calc(var(--base) * 0.25);
+  }
+
+  .staff-list-description__new {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  // Payload's pill says the global "Crear nuevo"; "Nuevo Staff" replaces it here only.
+  .list-create-new-doc__create-new-button {
+    display: none;
+  }
+}
+
+/* Staff cards (#156) */
+// Each card's colour lives in its modifier, so the confirm box can take the same one.
+// Spaced from above: Payload's `.field-type:last-of-type` takes Correo's bottom margin away.
+.staff-card {
+  margin-top: var(--spacing-field);
+  overflow: hidden;
+  border: 1px solid var(--card-line);
+  border-radius: var(--style-radius-m);
+}
+
+.staff-card--warning {
+  --card-line: var(--theme-warning-300);
+  --card-soft: var(--theme-warning-50);
+  --card-text: var(--theme-warning-800);
+  --card-button: var(--theme-warning-400);
+  --card-button-text: var(--theme-warning-950);
+  --card-button-hover: var(--theme-warning-300);
+}
+
+.staff-card--danger {
+  --card-line: var(--theme-error-300);
+  --card-soft: var(--theme-error-50);
+  --card-text: var(--theme-error-800);
+  --card-button: var(--theme-error-600);
+  --card-button-text: var(--theme-elevation-0);
+  --card-button-hover: var(--theme-error-700);
+}
+
+.staff-card__body {
+  padding: 20px 22px 18px;
+
+  p {
+    margin: 0;
+    color: var(--theme-elevation-600);
+  }
+}
+
+.staff-card__title {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.staff-card__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 16px 12px 22px;
+  border-top: 1px solid var(--card-line);
+  background: var(--card-soft);
+  color: var(--card-text);
+  font-size: 13.5px;
+}
+
+.staff-card__button,
+.staff-card--warning #confirm-action {
+  --bg-color: var(--card-button);
+  --color: var(--card-button-text);
+  --hover-bg: var(--card-button-hover);
+  --hover-color: var(--card-button-text);
+  font-weight: 600;
+
+  &.btn--disabled {
+    --hover-bg: var(--card-button);
+    opacity: 0.5;
+  }
+}
+
 /* Staff page header (#155) */
 // A person's page has no tabs (Staff.ts), so Payload's empty tab row goes too.
 body:has(.collection-edit--staff) .doc-tabs {
