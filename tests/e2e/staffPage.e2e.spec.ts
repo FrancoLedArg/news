@@ -60,6 +60,26 @@ test.describe("A staff member's page header", () => {
     await expect(page).toHaveURL(/\/admin\/collections\/staff(\?|$)/)
   })
 
+  test('"Modificado hace …" starts at the left edge, under the name', async ({ page }) => {
+    await login({ page, user: testStaff })
+    await page.goto(`/admin/collections/staff/${personId}`)
+    const name = await page.getByRole('heading', { level: 1, name: person.name }).boundingBox()
+    const modified = await page.getByText(/^Modificado hace /).boundingBox()
+    // custom.scss hides Payload's emptied meta box: if it comes back it takes the bar's left half and pushes this right.
+    expect(Math.abs(modified!.x - name!.x)).toBeLessThanOrEqual(2)
+  })
+
+  test('no line between the name and its controls bar', async ({ page }) => {
+    await login({ page, user: testStaff })
+    await page.goto(`/admin/collections/staff/${personId}`)
+    const name = page.getByRole('heading', { level: 1, name: person.name })
+    // Payload draws the line as the header's ::after, which no role or text can find; custom.scss hides it.
+    const line = await name.evaluate(
+      (h1) => getComputedStyle(h1.closest('.doc-header')!, '::after').display,
+    )
+    expect(line).toBe('none')
+  })
+
   test('a new person has the way back but no "Modificado" line', async ({ page }) => {
     await login({ page, user: testStaff })
     await page.goto('/admin/collections/staff/create')

@@ -3,7 +3,7 @@ import { Button } from '@payloadcms/ui'
 import type { ListViewServerPropsOnly, ViewDescriptionServerProps } from 'payload'
 import { formatAdminURL } from 'payload/shared'
 
-import { StaffBackLink } from './StaffPageHeader'
+import { StaffBackLink } from './StaffBackLink'
 
 type Props = ViewDescriptionServerProps & Partial<Pick<ListViewServerPropsOnly, 'collectionConfig'>>
 

@@ -21,6 +21,13 @@ async function openGuest(page: Page, access: boolean) {
   await page.goto(`/admin/collections/staff/${guestId}`)
 }
 
+/** Clicks the card's Quitar acceso, then confirms it in the dialog. */
+async function removeAccess(page: Page) {
+  await page.getByRole('button', { name: 'Quitar acceso' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Quitar acceso' }).click()
+  await expect(page.getByRole('button', { name: 'Devolver acceso' })).toBeVisible()
+}
+
 const savedGuest = async () =>
   (await getPayload({ config })).findByID({ collection: 'staff', id: guestId })
 
@@ -67,22 +74,19 @@ test.describe('Staff', () => {
     await login({ page: theirs, user: guest })
     await login({ page, user: testStaff })
     await openGuest(page, true)
-    const card = page.locator('.staff-card', { hasText: 'Acceso al panel' })
-    const dialog = page.locator('.confirmation-modal')
+    const dialog = page.getByRole('dialog')
 
-    await card.getByRole('button', { name: 'Quitar acceso' }).click()
+    await page.getByRole('button', { name: 'Quitar acceso' }).click()
     await expect(dialog).toContainText(`¿Quitar el acceso a ${guest.name}?`)
     await expect(dialog).toContainText('Su sesión se cierra y no puede volver a entrar al panel.')
     await dialog.getByRole('button', { name: 'Cancelar' }).click()
     await expect(dialog).toHaveCount(0)
     expect((await savedGuest()).access).toBe(true)
 
-    await card.getByRole('button', { name: 'Quitar acceso' }).click()
-    await dialog.getByRole('button', { name: 'Quitar acceso' }).click()
-    await expect(card.getByRole('button', { name: 'Devolver acceso' })).toBeVisible()
+    await removeAccess(page)
     expect((await savedGuest()).access).toBe(false)
     // The form holds the new value: nothing is left to save.
-    await expect(page.locator('#action-save')).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Guardar' })).toBeDisabled()
 
     await theirs.goto('/admin')
     await expect(theirs).toHaveURL(/\/admin\/login/)
@@ -92,9 +96,7 @@ test.describe('Staff', () => {
     await login({ page, user: testStaff })
     await openGuest(page, true)
     await page.locator('#field-name').fill(`${guest.name} cambiado`)
-    await page.locator('.staff-card').getByRole('button', { name: 'Quitar acceso' }).click()
-    await page.locator('.confirmation-modal').getByRole('button', { name: 'Quitar acceso' }).click()
-    await expect(page.getByRole('button', { name: 'Devolver acceso' })).toBeVisible()
+    await removeAccess(page)
     const saved = await savedGuest()
     expect(saved.access).toBe(false)
     expect(saved.name).toBe(guest.name)
@@ -103,11 +105,9 @@ test.describe('Staff', () => {
   test('Guardar after Quitar acceso keeps Acceso off', async ({ page }) => {
     await login({ page, user: testStaff })
     await openGuest(page, true)
-    await page.locator('.staff-card').getByRole('button', { name: 'Quitar acceso' }).click()
-    await page.locator('.confirmation-modal').getByRole('button', { name: 'Quitar acceso' }).click()
-    await expect(page.getByRole('button', { name: 'Devolver acceso' })).toBeVisible()
+    await removeAccess(page)
     await page.locator('#field-name').fill(`${guest.name} guardado`)
-    await page.locator('#action-save').click()
+    await page.getByRole('button', { name: 'Guardar' }).click()
     await expect.poll(async () => (await savedGuest()).name).toBe(`${guest.name} guardado`)
     expect((await savedGuest()).access).toBe(false)
     await page.reload()
@@ -119,9 +119,9 @@ test.describe('Staff', () => {
     await openGuest(page, false)
     await page.getByRole('button', { name: 'Devolver acceso' }).click()
     await expect(page.getByRole('button', { name: 'Quitar acceso' })).toBeVisible()
-    await expect(page.locator('.confirmation-modal')).toHaveCount(0)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
     expect((await savedGuest()).access).toBe(true)
-    await expect(page.locator('#action-save')).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Guardar' })).toBeDisabled()
   })
 
   test('Eliminar is greyed out, with the reason, for someone with posts', async ({ page }) => {
@@ -152,7 +152,9 @@ test.describe('Staff', () => {
       await page.goto(path)
       await expect(page.locator('#field-name')).toHaveValue(testStaff.name)
       await expect(page.locator('#field-email')).toHaveValue(testStaff.email)
-      await expect(page.locator('.staff-card')).toHaveCount(0)
+      await expect(
+        page.getByRole('heading', { name: /Acceso al panel|Eliminar persona/ }),
+      ).toHaveCount(0)
     }
   })
 
@@ -160,10 +162,12 @@ test.describe('Staff', () => {
     await login({ page, user: testStaff })
     await page.goto('/admin/collections/staff/create')
     await expect(page.locator('#field-name')).toBeVisible()
-    await expect(page.locator('.staff-card')).toHaveCount(0)
+    await expect(
+      page.getByRole('heading', { name: /Acceso al panel|Eliminar persona/ }),
+    ).toHaveCount(0)
     await page.locator('#field-name').fill(newcomer.name)
     await page.locator('#field-email').fill(newcomer.email)
-    await page.locator('#action-save').click()
+    await page.getByRole('button', { name: 'Guardar' }).click()
     await expect(page).toHaveURL(/\/admin\/collections\/staff\/\d+/)
     await expect(page.getByRole('button', { name: 'Quitar acceso' })).toBeVisible()
   })

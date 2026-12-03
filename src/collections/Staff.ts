@@ -22,7 +22,7 @@ export const Staff: CollectionConfig = {
     hideAPIURL: true,
     components: {
       Description: '/components/admin/StaffListDescription#StaffListDescription',
-      edit: { beforeDocumentControls: ['/components/admin/StaffPageHeader#StaffModified'] },
+      edit: { beforeDocumentControls: ['/components/admin/StaffModified#StaffModified'] },
       views: { edit: { default: { tab: { condition: () => false } } } },
     },
   },
@@ -46,7 +46,7 @@ export const Staff: CollectionConfig = {
       async ({ req, id }) => {
         if (await countPostsBy(req.payload, id)) {
           throw new APIError(
-            'No se puede eliminar: tiene notas. Puede apagar su Acceso.',
+            'No se puede eliminar: tiene notas. Para quitarle la entrada, quite su acceso.',
             403,
             null,
             true,
