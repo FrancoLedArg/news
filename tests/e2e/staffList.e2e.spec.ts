@@ -33,17 +33,20 @@ test.describe('Staff list header', () => {
     await expect(page.locator(pill)).toBeVisible()
   })
 
-  test('1A: no row checkboxes, sort arrows, "Por página" or chevrons', async ({ page }) => {
+  test('1A: only the search box, no Columnas, Filtros, row checkboxes, sort arrows or "Por página"', async ({
+    page,
+  }) => {
     await login({ page, user: testStaff })
     // custom.scss hides each of these on the Staff list only: each check fails if it comes back.
     const hidden = [
       page.getByRole('checkbox').first(),
       page.getByRole('button', { name: /^Ordenar por .* Ascendente$/ }).first(),
       page.getByText(/^Por página/),
-      page.locator('#toggle-list-columns .pill__icon'), // an icon: no role or text finds it
+      page.getByRole('button', { name: 'Columnas' }),
+      page.getByRole('button', { name: 'Filtros' }),
     ]
     await page.goto('/admin/collections/staff')
-    await expect(page.getByRole('button', { name: 'Columnas' })).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Buscar por Nombre' })).toBeVisible()
     for (const part of hidden) await expect(part).toBeHidden()
   })
 

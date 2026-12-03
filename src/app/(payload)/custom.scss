@@ -940,7 +940,7 @@ body:has(.collection-edit--posts) #action-create {
     font-size: 15px;
   }
 
-  // 1A: a bordered search box, then Columnas and Filtros as plain outlined buttons beside it.
+  // A bordered search box, alone on its line: Columnas and Filtros go (Franco, 2026-12-03).
   .search-bar {
     --icon-width: 38px;
     display: flex;
@@ -971,34 +971,8 @@ body:has(.collection-edit--posts) #action-create {
     }
   }
 
-  .search-bar__actions {
-    gap: 10px;
-    padding: 0;
-  }
-
-  .list-controls__toggle-columns,
-  .list-controls__toggle-where {
-    height: 40px;
-    padding: 0 16px;
-    border: 1px solid var(--theme-elevation-200);
-    border-radius: 6px;
-    background: transparent;
-    color: var(--theme-text);
-    flex-shrink: 0;
-    font-size: 14px;
-    font-weight: 600;
-
-    &:hover {
-      background: var(--theme-elevation-50);
-    }
-
-    .pill__label {
-      overflow: visible;
-    }
-  }
-
-  // The prototype has no row checkboxes, sort arrows or "Por página": a handful of people needs none of them.
-  .pill__icon,
+  // No Columnas, Filtros, row checkboxes, sort arrows or "Por página": a handful of people needs none of them.
+  .search-bar__actions,
   #heading-_select,
   .cell-_select,
   .sort-column__buttons,
