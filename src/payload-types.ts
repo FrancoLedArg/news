@@ -150,9 +150,6 @@ export interface Staff {
   id: number;
   name: string;
   email: string;
-  /**
-   * Apagado: no puede entrar al panel. Su nombre sigue en sus notas.
-   */
   access?: boolean | null;
   /**
    * Whether the email of the user has been verified

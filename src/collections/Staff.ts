@@ -89,17 +89,17 @@ export const Staff: CollectionConfig = {
       // Nobody can lock themselves out (#113).
       access: { update: ({ req, id }) => !isSelf(req.user, id) },
       admin: {
-        position: 'sidebar',
-        description: 'Apagado: no puede entrar al panel. Su nombre sigue en sus notas.',
         condition: (data, _, { user }) => !isSelf(user, data?.id),
-        components: { Cell: '/components/admin/AccessCell#AccessCell' },
+        components: {
+          Cell: '/components/admin/AccessCell#AccessCell',
+          Field: '/components/admin/StaffAccessCard#StaffAccessCard',
+        },
       },
     },
     {
       name: 'deleteButton',
       type: 'ui',
       admin: {
-        position: 'sidebar',
         components: { Field: '/components/admin/StaffDelete#StaffDelete' },
       },
     },
