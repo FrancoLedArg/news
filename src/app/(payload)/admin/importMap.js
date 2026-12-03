@@ -2,7 +2,7 @@ import { AccessCell as AccessCell_2c5268f7187976a849e7970b659d30cc } from '../..
 import { StaffAccessCard as StaffAccessCard_05d6826db78479bc621c8f2eaab08b69 } from '../../../components/admin/StaffAccessCard'
 import { StaffDelete as StaffDelete_3d885c46ebc76fe788f5b87d29b496e9 } from '../../../components/admin/StaffDelete'
 import { StaffListDescription as StaffListDescription_d051c05f8b188826a6139ab7a903de66 } from '../../../components/admin/StaffListDescription'
-import { StaffModified as StaffModified_acb66f6f6c00d45c68939082cbb9816c } from '../../../components/admin/StaffPageHeader'
+import { StaffModified as StaffModified_b116b23a73e4cec91cdd89667312a0d1 } from '../../../components/admin/StaffModified'
 import { GenerateUuidButton as GenerateUuidButton_ce3a59fe00f4e2209a6e5804babc005e } from 'payload-auth/shared/payload/fields'
 import { FieldCopyButton as FieldCopyButton_ce3a59fe00f4e2209a6e5804babc005e } from 'payload-auth/shared/payload/fields'
 import { CharCount as CharCount_d49c3a81744959ad98a8995493f6b975 } from '../../../components/admin/CharCount'
@@ -58,7 +58,7 @@ export const importMap = {
   "/components/admin/StaffAccessCard#StaffAccessCard": StaffAccessCard_05d6826db78479bc621c8f2eaab08b69,
   "/components/admin/StaffDelete#StaffDelete": StaffDelete_3d885c46ebc76fe788f5b87d29b496e9,
   "/components/admin/StaffListDescription#StaffListDescription": StaffListDescription_d051c05f8b188826a6139ab7a903de66,
-  "/components/admin/StaffPageHeader#StaffModified": StaffModified_acb66f6f6c00d45c68939082cbb9816c,
+  "/components/admin/StaffModified#StaffModified": StaffModified_b116b23a73e4cec91cdd89667312a0d1,
   "payload-auth/shared/payload/fields#GenerateUuidButton": GenerateUuidButton_ce3a59fe00f4e2209a6e5804babc005e,
   "payload-auth/shared/payload/fields#FieldCopyButton": FieldCopyButton_ce3a59fe00f4e2209a6e5804babc005e,
   "/components/admin/CharCount#CharCount": CharCount_d49c3a81744959ad98a8995493f6b975,

@@ -50,14 +50,19 @@ html[data-theme='dark'] {
   gap: 18px;
 }
 
-.admin-nav__logo {
-  margin-inline-start: 10px;
-  padding: 5px 10px 4px;
+// The BOTICA ink box: the menu's logo, and small as the breadcrumb's first step (#154, BoticaMark.tsx).
+.admin-nav__logo,
+.botica-mark {
   background: var(--theme-elevation-1000);
   color: var(--theme-elevation-0);
   font-family: 'Archivo Black', 'Arial Black', sans-serif;
-  font-size: 18px;
   font-weight: 900;
+}
+
+.admin-nav__logo {
+  margin-inline-start: 10px;
+  padding: 5px 10px 4px;
+  font-size: 18px;
   letter-spacing: 0.02em;
   line-height: 1.2;
 }
@@ -875,19 +880,15 @@ body:has(.collection-edit--posts) #action-create {
   }
 }
 
-/* Staff list (#154) */
+// ===== The Staff list (#154), src/components/admin/StaffListDescription.tsx =====
 
-// The breadcrumb's first step, every screen: the ink box of .admin-nav__logo, small (src/components/admin/BoticaMark.tsx).
+// The breadcrumb's first step, every screen; its look is shared with .admin-nav__logo above.
 .botica-mark {
   display: grid;
   place-items: center;
   width: 18px;
   height: 18px;
-  background: var(--theme-elevation-1000);
-  color: var(--theme-elevation-0);
-  font-family: 'Archivo Black', 'Arial Black', sans-serif;
   font-size: 12px;
-  font-weight: 900;
   line-height: 1;
 }
 
@@ -923,7 +924,8 @@ body:has(.collection-edit--posts) #action-create {
   }
 }
 
-/* Staff cards (#156) */
+// ===== The Staff cards (#156), src/components/admin/StaffAccessCard.tsx and StaffDeleteButton.tsx =====
+
 // Each card's colour lives in its modifier, so the confirm box can take the same one.
 // Spaced from above: Payload's `.field-type:last-of-type` takes Correo's bottom margin away.
 .staff-card {
@@ -994,13 +996,14 @@ body:has(.collection-edit--posts) #action-create {
   }
 }
 
-/* Staff page header (#155) */
+// ===== A staff member's page header (#155), StaffBackLink.tsx and StaffModified.tsx =====
+
 // A person's page has no tabs (Staff.ts), so Payload's empty tab row goes too.
 body:has(.collection-edit--staff) .doc-tabs {
   display: none;
 }
 
-// "← Volver a Staff" (StaffPageHeader.tsx) sits in Payload's description slot, under the name: it moves above it, and
+// "← Volver a Staff" (StaffBackLink.tsx) sits in Payload's description slot, under the name: it moves above it, and
 // the line under the header goes so the name and its controls bar read as one block. Mi cuenta has no link and stays.
 .doc-header:has(.staff-back) {
   display: flex;
