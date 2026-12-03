@@ -874,3 +874,74 @@ body:has(.collection-edit--posts) #action-create {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Staff cards (#156) */
+// Each card's colour lives in its modifier, so the confirm box can take the same one.
+// Spaced from above: Payload's `.field-type:last-of-type` takes Correo's bottom margin away.
+.staff-card {
+  margin-top: var(--spacing-field);
+  overflow: hidden;
+  border: 1px solid var(--card-line);
+  border-radius: var(--style-radius-m);
+}
+
+.staff-card--warning {
+  --card-line: var(--theme-warning-300);
+  --card-soft: var(--theme-warning-50);
+  --card-text: var(--theme-warning-800);
+  --card-button: var(--theme-warning-400);
+  --card-button-text: var(--theme-warning-950);
+  --card-button-hover: var(--theme-warning-300);
+}
+
+.staff-card--danger {
+  --card-line: var(--theme-error-300);
+  --card-soft: var(--theme-error-50);
+  --card-text: var(--theme-error-800);
+  --card-button: var(--theme-error-600);
+  --card-button-text: var(--theme-elevation-0);
+  --card-button-hover: var(--theme-error-700);
+}
+
+.staff-card__body {
+  padding: 20px 22px 18px;
+
+  p {
+    margin: 0;
+    color: var(--theme-elevation-600);
+  }
+}
+
+.staff-card__title {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.staff-card__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 16px 12px 22px;
+  border-top: 1px solid var(--card-line);
+  background: var(--card-soft);
+  color: var(--card-text);
+  font-size: 13.5px;
+}
+
+.staff-card__button,
+.staff-card--warning #confirm-action {
+  --bg-color: var(--card-button);
+  --color: var(--card-button-text);
+  --hover-bg: var(--card-button-hover);
+  --hover-color: var(--card-button-text);
+  font-weight: 600;
+
+  &.btn--disabled {
+    --hover-bg: var(--card-button);
+    opacity: 0.5;
+  }
+}
