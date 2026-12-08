@@ -21,12 +21,18 @@ const today = new Intl.DateTimeFormat('es-AR', {
 export function AdminPage({
   title,
   crumbs = [],
+  description,
+  back,
   actions,
   children,
 }: {
   title: string
   /** After "Inicio"; the last one is this page (no link). */
   crumbs?: Crumb[]
+  /** One line under the title: what the page is for, or "Modificado hace …" (#152). */
+  description?: ReactNode
+  /** "← Volver a Staff" above the title (#152). */
+  back?: { label: string; href: string }
   actions?: ReactNode
   children?: ReactNode
 }) {
@@ -58,8 +64,22 @@ export function AdminPage({
         <span className="hidden first-letter:uppercase sm:block">{date}</span>
       </div>
       <div className="grid content-start gap-5 px-4 py-[18px] lg:p-7">
-        <div className="flex items-center justify-between gap-4">
-          <h1 className="text-[24px] font-semibold tracking-[-0.01em] lg:text-[28px]">{title}</h1>
+        {back && (
+          <AdminLink
+            href={back.href}
+            className="-mb-1 self-start text-[14px] font-medium text-muted hover:text-fg"
+          >
+            <span aria-hidden="true">← </span>
+            {back.label}
+          </AdminLink>
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="text-[24px] leading-[1.15] font-semibold tracking-[-0.01em] lg:text-[28px]">
+              {title}
+            </h1>
+            {description && <p className="mt-1.5 text-[15px] text-muted">{description}</p>}
+          </div>
           {actions}
         </div>
         {children}
