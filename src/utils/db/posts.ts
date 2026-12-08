@@ -85,15 +85,33 @@ export async function livePost(slug: string) {
   return { ...rest, categories: categories.map((c) => c.category) }
 }
 
-/** Más leídas (#93): the live posts most read in the last 7 days, most read first. */
+/**
+ * Más leídas (#93): the live posts most read in the last 7 days, most read first, each with its main category's
+ * name (null without one) and its first publish time.
+ */
 export async function mostReadPosts(now: Date, limit = 5) {
   const ranked = await mostRead(now)
   if (ranked.length === 0) return []
   // The ranking leaves out the Papelera, not unpublished posts; read a few spare ones.
   const ids = ranked.slice(0, limit * 2).map((r) => r.post)
-  const rows = await livePosts(inArray(posts.id, ids))
-  return ids.flatMap((id) => rows.filter((p) => p.id === id)).slice(0, limit)
+  const rows = await db.query.posts.findMany({
+    where: and(live, inArray(posts.id, ids)),
+    columns: { id: true, title: true, slug: true, publishedAt: true },
+    with: {
+      categories: {
+        orderBy: asc(postCategories.position),
+        limit: 1,
+        with: { category: { columns: { name: true } } },
+      },
+    },
+  })
+  return ids
+    .flatMap((id) => rows.filter((p) => p.id === id))
+    .slice(0, limit)
+    .map(({ categories, ...post }) => ({ ...post, category: categories[0]?.category.name ?? null }))
 }
+
+export type MostReadPost = Awaited<ReturnType<typeof mostReadPosts>>[number]
 
 type NewPost = {
   title: string
@@ -107,6 +125,8 @@ type NewPost = {
   categoryIds: number[]
   /** Set: the post is published, first at this time. */
   publishedAt?: Date
+  /** Set: the post is in the Papelera. */
+  deletedAt?: Date
 }
 
 /**

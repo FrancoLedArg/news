@@ -7,12 +7,13 @@ import { addBlock } from '@/utils/db/blocks'
 import { addCategory } from '@/utils/db/categories'
 import { addImage, mediaDir } from '@/utils/db/images'
 import { addPost } from '@/utils/db/posts'
+import { addVisit } from '@/utils/db/readerCounts'
 import { setSocialLink } from '@/utils/db/socialLinks'
 import { addWidgetCheck } from '@/utils/db/widgetChecks'
 
 /**
  * Fake data for `pnpm seed` and the browser tests (#171): 6 categories, 30 posts (so the Home page has a page 2),
- * ads in each place, social links and one good check per widget. Everything goes in through src/utils/db/.
+ * ads in each place, social links, one good check per widget and yesterday's visits for Más leídas. Everything goes in through src/utils/db/.
  */
 
 export const categoryNames = [
@@ -129,10 +130,11 @@ export async function seedDemo(now = new Date()) {
   }
 
   // Newest first: post 1 an hour ago, each next one 5 hours older.
+  const posts = []
   for (const [i, title] of headlines.entries()) {
     const main = categories[i % categories.length]
     const second = categories[(i + 2) % categories.length]
-    await addPost({
+    const post = await addPost({
       title,
       summary: 'Una bajada corta que cuenta lo principal de la nota en una o dos líneas.',
       coverImageId: i % 5 === 4 ? null : covers[i % covers.length].id,
@@ -143,6 +145,20 @@ export async function seedDemo(now = new Date()) {
       categoryIds: i % 3 === 0 ? [main.id, second.id] : [main.id],
       publishedAt: new Date(now.getTime() - (1 + 5 * i) * 3_600_000),
     })
+    posts.push(post)
+  }
+
+  // Más leídas: 6 posts with visits, most read first. Yesterday's, so today's counts start empty for the tests; older
+  // posts, so tests that click a title on Home's first page find one link.
+  const yesterday = new Date(now.getTime() - 24 * 3_600_000)
+  const mostRead = [24, 21, 27, 22, 25, 28]
+  for (const [rank, i] of mostRead.entries()) {
+    for (let v = 0; v < 2 * (mostRead.length - rank); v++) {
+      await addVisit(
+        { post: posts[i].id, source: 'direct', device: 'phone', place: 'SE' },
+        yesterday,
+      )
+    }
   }
 
   const banner = await makeImage('banner', 'Publicidad 970×250', 970, 250, '#b8860b')
@@ -155,7 +171,6 @@ export async function seedDemo(now = new Date()) {
     imageId: banner.id,
     phoneImageId: bannerPhone.id,
   })
-  await addBlock({ type: 'widget', location: 'side', widget: 'weather' })
   const sideAd = await makeImage('lateral', 'Publicidad', 600, 600, '#8b3a62')
   await addBlock({
     type: 'ad',
@@ -164,6 +179,8 @@ export async function seedDemo(now = new Date()) {
     link: 'https://example.com/corralon',
     imageId: sideAd.id,
   })
+  await addBlock({ type: 'widget', location: 'side', widget: 'mostRead' })
+  await addBlock({ type: 'widget', location: 'side', widget: 'weather' })
   await addBlock({ type: 'widget', location: 'side', widget: 'dollar' })
   const promo = await makeImage('promo', 'Seguinos', 600, 1200, '#222222')
   await addBlock({
@@ -195,5 +212,9 @@ export async function seedDemo(now = new Date()) {
     },
   })
 
-  return { categories, postTitles: headlines }
+  return {
+    categories,
+    postTitles: headlines,
+    mostReadTitles: mostRead.slice(0, 5).map((i) => headlines[i]),
+  }
 }

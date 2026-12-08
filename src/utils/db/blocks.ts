@@ -6,6 +6,10 @@ import { blockStatus, onSite } from '@/utils/blockStatus'
 import { refreshSite } from '@/utils/refreshSite'
 
 type Location = (typeof blocks.$inferSelect)['location']
+type Widget = NonNullable<(typeof blocks.$inferSelect)['widget']>
+
+/** A widget's fixed height in the side column, in slots (#93). Ads and promos take the height staff give them. */
+export const widgetSlots: Record<Widget, number> = { weather: 1, dollar: 1, mostRead: 2 }
 
 /** The blocks readers see in a place at a moment, in staff's order, with their images. */
 export async function blocksOnSite(location: Location, now: Date) {
@@ -30,6 +34,7 @@ export async function addBlock(
     .insert(blocks)
     .values({
       ...block,
+      slots: block.widget ? widgetSlots[block.widget] : block.slots,
       position: sql`(select coalesce(max(position), 0) + 1 from blocks where location = ${block.location})`,
     })
     .returning()

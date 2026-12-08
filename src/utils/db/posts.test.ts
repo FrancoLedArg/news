@@ -130,4 +130,41 @@ describe('Posts on the site', () => {
     expect((await mostReadPosts(now)).map((p) => p.title)).toEqual(['Muy leída', 'Poco leída'])
     expect(await mostReadPosts(now, 1)).toHaveLength(1)
   })
+
+  it('lists at most 5 Más leídas, leaves out the Papelera, and gives each its main category and time', async () => {
+    const visit = (post: number, times: number) =>
+      Promise.all(
+        Array.from({ length: times }, () =>
+          addVisit({ post, source: 'direct', device: 'computer', place: 'XX' }, now),
+        ),
+      )
+    const trashed = await addPost({
+      title: 'En la papelera',
+      summary: 'B',
+      categoryIds: [sports],
+      publishedAt: minutesAgo(90),
+      deletedAt: minutesAgo(5),
+    })
+    await visit(trashed.id, 20)
+    for (let i = 1; i <= 6; i++) {
+      const post = await addPost({
+        title: `Leída ${i}`,
+        summary: 'B',
+        categoryIds: i === 1 ? [politics, sports] : [sports],
+        publishedAt: minutesAgo(i),
+      })
+      await visit(post.id, 10 - i)
+    }
+
+    const most = await mostReadPosts(now)
+    expect(most.map((p) => p.title)).toEqual([
+      'Leída 1',
+      'Leída 2',
+      'Leída 3',
+      'Leída 4',
+      'Leída 5',
+    ])
+    expect(most[0]).toMatchObject({ category: 'Política', publishedAt: minutesAgo(1) })
+    expect(most[1].category).toBe('Deportes')
+  })
 })
