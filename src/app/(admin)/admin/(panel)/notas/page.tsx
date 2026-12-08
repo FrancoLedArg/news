@@ -12,7 +12,7 @@ import { categoriesAZ } from '@/utils/db/categories'
 import { imageUrl } from '@/utils/db/images'
 import { adminPostsPage } from '@/utils/db/posts'
 
-import { listDate } from './listDate'
+import { listDate } from '@/utils/listDate'
 import { ListTools } from './ListTools'
 import { Pager } from './Pager'
 import { PostTable } from './PostTable'

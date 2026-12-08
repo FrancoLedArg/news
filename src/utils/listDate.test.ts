@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { listDate } from './listDate'
+import { listDate } from '@/utils/listDate'
 
 // Friday 27/11/2026, 10:42 in Argentina (UTC-3).
 const now = new Date('2026-11-27T13:42:00Z')

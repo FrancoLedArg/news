@@ -95,6 +95,10 @@ export function adCounts(blocks: (Run & { type: 'ad' | 'promo' | 'widget' })[], 
   return counts
 }
 
+/** How many days a run lasts, both ends included ("Dura 61 días"). Both are YYYY-MM-DD, read as UTC midnights. */
+export const runDays = (start: string, end: string) =>
+  (Date.parse(end) - Date.parse(start)) / oneDay + 1
+
 /** The banner holds only ads and promos; a widget goes only in the side column. */
 export const fitsIn = (type: 'ad' | 'promo' | 'widget', location: 'banner' | 'side') =>
   !(type === 'widget' && location === 'banner')

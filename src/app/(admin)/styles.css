@@ -31,6 +31,10 @@
   --grid: #ececec;
   --ghost: #b5b5b5;
   --focus: #d64545;
+  /* "Empieza pronto" on the ads map (#111). */
+  --info-bg: #e5eefc;
+  --info-fg: #2c5aa0;
+  --info-line: #3b74d6;
   /* Risky actions (#152): yellow for Acceso, red for Eliminar. */
   --warn: #f2a11f;
   --warn-fg: #231400;
@@ -87,6 +91,9 @@
   --grid: #262626;
   --ghost: #5a5a5a;
   --focus: #ff7a6a;
+  --info-bg: #15233d;
+  --info-fg: #9cbcf2;
+  --info-line: #6f9be6;
   --warn-line: #6b5222;
   --warn-soft: #262012;
   --warn-text: #f4c46e;
@@ -127,6 +134,9 @@
   --color-ghost: var(--ghost);
   --color-shadow: var(--shadow);
   --color-focus: var(--focus);
+  --color-info: var(--info-bg);
+  --color-info-fg: var(--info-fg);
+  --color-info-line: var(--info-line);
   --color-warn: var(--warn);
   --color-warn-fg: var(--warn-fg);
   --color-warn-line: var(--warn-line);
