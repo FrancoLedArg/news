@@ -3,7 +3,12 @@ import path from 'node:path'
 
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { checkWidgets, lastGoodReadings } from '@/utils/db/widgetChecks'
+import {
+  addWidgetCheck,
+  checkWidgets,
+  lastGoodReadings,
+  widgetHealth,
+} from '@/utils/db/widgetChecks'
 import { dolarApiURL, smnURL } from '@/utils/readings'
 
 import { emptyDatabase } from '../../../tests/helpers/db'
@@ -108,5 +113,24 @@ describe('Widget checks (the timer’s weather and dollar, ADR 0013)', () => {
       expect((await checkWidgets(later)).dollar).toBe(false)
       expect((await lastGoodReadings()).dollar).toEqual(goodDollar)
     }
+  })
+
+  it('tells the admin each source’s last good reading, and "Caído" once it is over 1 hour old', async () => {
+    expect(await widgetHealth(now)).toEqual({
+      weather: { reading: undefined, down: true, time: null },
+      dollar: { reading: undefined, down: true, time: null },
+    })
+
+    network()
+    const before = new Date(now.getTime() - 61 * 60_000)
+    await checkWidgets(before)
+    const later = new Date(now.getTime() - 30 * 60_000)
+    await addWidgetCheck({ widget: 'weather', checkedAt: later, ok: false, error: 'fetch failed' })
+    await addWidgetCheck({ widget: 'dollar', checkedAt: later, ok: true, data: goodDollar.data })
+
+    expect(await widgetHealth(now)).toEqual({
+      weather: { reading: { ...goodWeather, checkedAt: before }, down: true, time: '17:41' },
+      dollar: { reading: { ...goodDollar, checkedAt: later }, down: false, time: '18:12' },
+    })
   })
 })
