@@ -13,7 +13,7 @@ test.describe('The login (/ingresar, ADR 0017)', () => {
 
     await login(page, email)
 
-    await expect(page.getByRole('heading', { name: 'Inicio', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Hola, Lucía', level: 1 })).toBeVisible()
   })
 
   test('logs in with the emailed link, and the code leaves the address bar', async ({ page }) => {
@@ -23,7 +23,7 @@ test.describe('The login (/ingresar, ADR 0017)', () => {
     await page.goto(admin(`/ingresar#${new URLSearchParams({ email, code })}`))
 
     await page.waitForURL(admin('/'))
-    await expect(page.getByRole('heading', { name: 'Inicio', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Hola, Martín', level: 1 })).toBeVisible()
   })
 
   test('shows the same screen to an unknown and to a blocked address', async ({ page }) => {

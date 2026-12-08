@@ -109,14 +109,14 @@ export const openingDay = (kind: PeriodKind, today: string) =>
   kind === 'mes' && +today.slice(8) <= 7 ? addDays(today, -7) : today
 
 /** A post's first 7 days: the day it went up and the 6 after it, in Argentina time. */
-export function firstWeek(publishedAt: string) {
+export function firstWeek(publishedAt: Date | string) {
   const from = argentinaDay(new Date(publishedAt))
   return { from, to: addDays(from, 6) }
 }
 
 const hourOf = new Intl.DateTimeFormat('en-GB', { timeZone, hour: 'numeric', hourCycle: 'h23' })
 const weekdayOf = new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short' })
-const hourSlots = [6, 8, 10, 12, 14, 16, 18, 20, 24]
+const hourSlots = [0, 6, 8, 10, 12, 14, 16, 18, 20, 24]
 const weekdays = [
   ['Mon', 'Lun'],
   ['Tue', 'Mar'],
@@ -139,14 +139,14 @@ export const fewPosts = 5
  * posts is `few`; the best slot is picked only among the others.
  */
 export function publishSlots(
-  posts: { publishedAt: string; firstWeekVisits: number }[],
+  posts: { publishedAt: Date | string; firstWeekVisits: number }[],
   by: 'hour' | 'weekday',
 ) {
-  // shortcut: posts put up between 00:00 and 06:00 are left out of the hour slots; add a slot if staff publish then.
   const slots =
     by === 'hour'
       ? hourSlots.slice(0, -1).map((a, i) => ({
-          label: `${a}–${hourSlots[i + 1]}`,
+          // The owner may publish at 2 a.m. (#171): midnight to 6 is its own slot.
+          label: a === 0 ? '00–06' : `${a}–${hourSlots[i + 1]}`,
           has: (at: Date) => +hourOf.format(at) >= a && +hourOf.format(at) < hourSlots[i + 1],
         }))
       : weekdays.map(([en, label]) => ({ label, has: (at: Date) => weekdayOf.format(at) === en }))
@@ -173,12 +173,13 @@ export const countsByDay = (rows: { day?: string; count: number }[], from: strin
   })
 
 /**
- * Desde dónde leen: the top 4 provinces, then "Otras provincias" (with Argentina, province unknown) and "Fuera de
- * Argentina" (other country codes). Cloudflare's `XX` (nowhere known) is left out of the shares.
+ * Desde dónde leen: the top 4 provinces, then "Otras provincias" (with Argentina, province unknown), "Fuera de
+ * Argentina" (other country codes) and, when there are some, "Ubicación desconocida" (Cloudflare's `XX`, #171).
  */
 export function placeShares(rows: { key?: string; count: number }[]) {
   const known = rows.filter((r) => r.key !== 'XX')
-  const pct = percentOf(total(known))
+  const unknown = total(rows) - total(known)
+  const pct = percentOf(total(rows))
   const abroad = known.filter((r) => /^[A-Z][A-Z0-9]$/.test(r.key!) && r.key !== 'AR')
   const argentina = known.filter((r) => !abroad.includes(r))
   const provinces = argentina.filter((r) => r.key !== 'AR').sort((a, b) => b.count - a.count)
@@ -191,5 +192,36 @@ export function placeShares(rows: { key?: string; count: number }[]) {
       other: true,
     },
     { label: 'Fuera de Argentina', percent: pct(total(abroad)), other: true },
+    ...(unknown ? [{ label: 'Ubicación desconocida', percent: pct(unknown), other: true }] : []),
   ]
 }
+
+/** Each key's whole percent of the rows' total, in the keys' order. */
+export const shareOf = <K extends string>(
+  keys: readonly K[],
+  rows: { key?: string; count: number }[],
+) => {
+  const percent = percentOf(total(rows))
+  return keys.map((key) => ({ key, percent: percent(total(rows.filter((r) => r.key === key))) }))
+}
+
+/** The shown period in words, for the lines that compare with its average: "noviembre de 2026". */
+export function periodName(p: Pick<Period, 'kind' | 'from' | 'end'>) {
+  if (p.kind === 'semana') return `la semana del ${dayAndMonth(p.from)} al ${dayAndMonth(p.end)}`
+  if (p.kind === 'ano') return p.from.slice(0, 4)
+  return `${months[+p.from.slice(5, 7) - 1]} de ${p.from.slice(0, 4)}`
+}
+
+export const number = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 }).format
+export const decimal = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 }).format
+const clock = new Intl.DateTimeFormat('es-AR', {
+  timeZone,
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+}).format
+/** "Lun 9/11, 09:15" for a moment, in Argentina time. */
+export const when = (at: Date | string) =>
+  `${weekdayLabel(new Date(at))} ${dayMonth(new Date(at))}, ${clock(new Date(at))}`
+/** "9/11/26" for a moment, in Argentina time. */
+export const fullDay = new Intl.DateTimeFormat('es-AR', { timeZone, dateStyle: 'short' }).format

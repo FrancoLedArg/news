@@ -46,7 +46,7 @@ describe('adCounts: the start screen’s Publicidad box', () => {
     endDate: end && day(end),
   })
 
-  it('counts ads and promos by state, never widgets, and flags an ad that ends today', () => {
+  it('counts ads and promos by state, never widgets, and how many end today', () => {
     const counts = adCounts(
       [
         block('ad', '2026-11-01', '2026-12-31'),
@@ -67,15 +67,15 @@ describe('adCounts: the start screen’s Publicidad box', () => {
       startingSoon: 1,
       inactive: 1,
       ended: 1,
-      endsToday: true,
+      endsToday: 1,
     })
   })
 
   it('flags "ends today" by the Argentina day', () => {
     const ad = block('ad', '2026-11-01', '2026-11-26')
     // 23:30 on the 25th in Argentina is already the 26th in UTC.
-    expect(adCounts([ad], now).endsToday).toBe(false)
-    expect(adCounts([ad], argentina('2026-11-26', '00:30:00')).endsToday).toBe(true)
+    expect(adCounts([ad], now).endsToday).toBe(0)
+    expect(adCounts([ad], argentina('2026-11-26', '00:30:00')).endsToday).toBe(1)
   })
 })
 

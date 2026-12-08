@@ -87,9 +87,23 @@ const initials = (name: string) =>
     .join('')
 
 export type MenuUser = { name: string; email: string; role?: string | null }
+/** The numbers beside Notas (borradores + pendientes, grey) and Publicidad (ads ending today, red) (#103, #141). */
+export type MenuCounts = { posts: number; adsEndingToday: number }
 
 /** The admin's side menu: open from 1024 px, a full-screen panel from the ☰ button below that (#103). */
-export function Sidebar({ user, siteUrl }: { user: MenuUser; siteUrl: string }) {
+export function Sidebar({
+  user,
+  siteUrl,
+  counts,
+}: {
+  user: MenuUser
+  siteUrl: string
+  counts: MenuCounts
+}) {
+  const badges: Record<string, { n: number; hot?: boolean }> = {
+    '/notas': { n: counts.posts },
+    '/publicidad': { n: counts.adsEndingToday, hot: true },
+  }
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -177,6 +191,13 @@ export function Sidebar({ user, siteUrl }: { user: MenuUser; siteUrl: string }) 
                   >
                     {icon(item.icon)}
                     <span className="flex-1">{item.label}</span>
+                    {badges[item.href]?.n > 0 && (
+                      <span
+                        className={`rounded-full px-[7px] py-px text-[11.5px] font-bold tabular-nums ${badges[item.href].hot ? 'bg-hot text-hot-fg' : 'bg-chip text-fg'}`}
+                      >
+                        {badges[item.href].n}
+                      </span>
+                    )}
                   </AdminLink>
                 </li>
               ))}

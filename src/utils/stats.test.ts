@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { firstWeek, period, publishSlots } from '@/utils/stats'
+import { firstWeek, period, periodName, placeShares, publishSlots } from '@/utils/stats'
 
 const start = '2026-01-01' // the first counted day
 
@@ -69,6 +69,7 @@ describe('publishSlots: average first-7-days visits by publish hour or weekday',
     const slots = publishSlots([...morning, ...night], 'hour')
 
     expect(slots.map((s) => s.label)).toEqual([
+      '00–06',
       '6–8',
       '8–10',
       '10–12',
@@ -78,8 +79,13 @@ describe('publishSlots: average first-7-days visits by publish hour or weekday',
       '18–20',
       '20–24',
     ])
-    expect(slots[1]).toMatchObject({ posts: 5, average: 1000, few: false, best: true })
-    expect(slots[7]).toMatchObject({ posts: 2, average: 5000, few: true, best: false })
+    expect(slots[2]).toMatchObject({ posts: 5, average: 1000, few: false, best: true })
+    expect(slots[8]).toMatchObject({ posts: 2, average: 5000, few: true, best: false })
+  })
+
+  it('puts posts from midnight to 6 a.m. in their own slot (#171)', () => {
+    const slots = publishSlots([at('2026-11-02', '02:10:00', 700)], 'hour')
+    expect(slots[0]).toMatchObject({ label: '00–06', posts: 1, average: 700 })
   })
 
   it('has no best slot when none has 5 posts', () => {
@@ -87,5 +93,49 @@ describe('publishSlots: average first-7-days visits by publish hour or weekday',
     expect(slots.map((s) => s.label)).toEqual(['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'])
     expect(slots[0]).toMatchObject({ posts: 1, few: true })
     expect(slots.some((s) => s.best)).toBe(false)
+  })
+})
+
+describe('placeShares: Desde dónde leen', () => {
+  it('lists the top 4 provinces, the rest of Argentina, abroad, then unknown places as their own row (#171)', () => {
+    const shares = placeShares([
+      { key: 'Santiago del Estero', count: 50 },
+      { key: 'Tucumán', count: 10 },
+      { key: 'Córdoba', count: 5 },
+      { key: 'Salta', count: 5 },
+      { key: 'Jujuy', count: 5 },
+      { key: 'Chaco', count: 4 },
+      { key: 'AR', count: 6 }, // Argentina, province unknown
+      { key: 'BR', count: 10 },
+      { key: 'XX', count: 5 },
+    ])
+    expect(shares.map((s) => [s.label, s.percent])).toEqual([
+      ['Santiago del Estero', 50],
+      ['Tucumán', 10],
+      ['Córdoba', 5],
+      ['Salta', 5],
+      ['Otras provincias', 15],
+      ['Fuera de Argentina', 10],
+      ['Ubicación desconocida', 5],
+    ])
+  })
+
+  it('leaves the unknown row out when every place is known', () => {
+    const shares = placeShares([{ key: 'Tucumán', count: 3 }])
+    expect(shares.map((s) => s.label)).toEqual([
+      'Tucumán',
+      'Otras provincias',
+      'Fuera de Argentina',
+    ])
+  })
+})
+
+describe('periodName: what a "promedio" line compares against (#171)', () => {
+  it('names the shown period', () => {
+    expect(periodName(period('mes', '2026-11-15', '2026-11-20', start))).toBe('noviembre de 2026')
+    expect(periodName(period('semana', '2026-12-02', '2026-12-02', start))).toBe(
+      'la semana del 30/11 al 6/12',
+    )
+    expect(periodName(period('ano', '2026-06-01', '2026-12-02', start))).toBe('2026')
   })
 })

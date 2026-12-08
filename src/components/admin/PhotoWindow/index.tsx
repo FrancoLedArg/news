@@ -315,7 +315,7 @@ export function PhotoWindow({
           )}
 
           {small && (
-            <p className="flex items-start gap-2.5 rounded-ui bg-[#fff4d6] px-3 py-2.5 text-[14px]/[1.4] text-[#6b4500] dark:bg-[#3a2c0c] dark:text-[#f6d68a]">
+            <p className="flex items-start gap-2.5 rounded-ui bg-warn-soft px-3 py-2.5 text-[14px]/[1.4] text-warn-text">
               <HugeiconsIcon
                 icon={Alert02Icon}
                 size={18}

@@ -76,7 +76,7 @@ export function adState(block: Run, now: Date): AdState {
 /** Whether an active block's run ends on the Argentina day of `now`: its last day on the site ("Termina hoy"). */
 export const endsToday = (block: Run, now: Date) => adState(block, now).tone === 'bad'
 
-/** Ads and promos per `adState` group, and whether one ends today. Widgets never count. */
+/** Ads and promos per `adState` group, and how many end today (the menu's red count). Widgets never count. */
 export function adCounts(blocks: (Run & { type: 'ad' | 'promo' | 'widget' })[], now: Date) {
   const counts = {
     onSite: 0,
@@ -84,13 +84,13 @@ export function adCounts(blocks: (Run & { type: 'ad' | 'promo' | 'widget' })[], 
     startingSoon: 0,
     inactive: 0,
     ended: 0,
-    endsToday: false,
+    endsToday: 0,
   }
   for (const block of blocks) {
     if (block.type === 'widget') continue
     const { group, tone } = adState(block, now)
     counts[group]++
-    counts.endsToday ||= tone === 'bad'
+    if (tone === 'bad') counts.endsToday++
   }
   return counts
 }
