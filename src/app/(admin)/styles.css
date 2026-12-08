@@ -21,6 +21,8 @@
   --hot-fg: #a12b2b;
   --ok-bg: #e6f4ea;
   --ok-fg: #1e6b35;
+  --warn-bg: #fdf3dc;
+  --warn-fg: #7a5a12;
   --pop: #fff;
   --shadow: rgb(0 0 0 / 0.14);
   --focus: #d64545;
@@ -60,6 +62,8 @@
   --hot-fg: #f2a5a5;
   --ok-bg: #1b3324;
   --ok-fg: #9fd8ae;
+  --warn-bg: #3a3018;
+  --warn-fg: #ecd08a;
   --pop: #222;
   --shadow: rgb(0 0 0 / 0.55);
   --focus: #ff7a6a;
@@ -88,6 +92,8 @@
   --color-hot-fg: var(--hot-fg);
   --color-ok: var(--ok-bg);
   --color-ok-fg: var(--ok-fg);
+  --color-warn: var(--warn-bg);
+  --color-warn-fg: var(--warn-fg);
   --color-pop: var(--pop);
   --color-shadow: var(--shadow);
   --color-focus: var(--focus);

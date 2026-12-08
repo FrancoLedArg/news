@@ -2,7 +2,18 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { addCategory } from '@/utils/db/categories'
 import { addImage } from '@/utils/db/images'
-import { addPost, keepReadingPosts, livePost, livePostsPage, mostReadPosts } from '@/utils/db/posts'
+import {
+  addPost,
+  adminPostsPage,
+  deletePostsForever,
+  keepReadingPosts,
+  livePost,
+  livePostsPage,
+  mostReadPosts,
+  restorePosts,
+  trashPost,
+  waitingPostsCount,
+} from '@/utils/db/posts'
 import { addVisit } from '@/utils/db/readerCounts'
 
 import { emptyDatabase } from '../../../tests/helpers/db'
@@ -221,5 +232,146 @@ describe('Posts on the site', () => {
     ])
     expect(most[0]).toMatchObject({ category: 'Política', publishedAt: minutesAgo(1) })
     expect(most[1].category).toBe('Deportes')
+  })
+})
+
+describe('The admin’s post list and Papelera (#176)', () => {
+  beforeEach(async () => {
+    await emptyDatabase()
+    sports = (await addCategory({ name: 'Deportes' })).id
+    politics = (await addCategory({ name: 'Política' })).id
+  })
+
+  type Filters = Partial<Parameters<typeof adminPostsPage>[0]>
+  const list = (filters: Filters = {}) => adminPostsPage({ page: 1, ...filters })
+  const titles = async (filters: Filters = {}) => (await list(filters)).posts.map((p) => p.title)
+
+  it('tells Borrador, Pendiente and Publicada apart, and filters by each', async () => {
+    await addPost({ title: 'Nunca publicada', summary: 'B', categoryIds: [] })
+    await addPost({
+      title: 'Con cambios',
+      summary: 'B',
+      categoryIds: [],
+      publishedAt: now,
+      draft: { title: 'Nuevo título' },
+    })
+    await addPost({
+      title: 'Despublicada',
+      summary: 'B',
+      categoryIds: [],
+      publishedAt: now,
+      published: false,
+    })
+    await addPost({ title: 'En el sitio', summary: 'B', categoryIds: [], publishedAt: now })
+
+    const { posts } = await list()
+    expect(posts.map((p) => [p.title, p.state, p.live])).toEqual([
+      ['En el sitio', 'publicada', true],
+      ['Despublicada', 'pendiente', false],
+      ['Con cambios', 'pendiente', true],
+      ['Nunca publicada', 'borrador', false],
+    ])
+    expect(await titles({ state: 'borradores' })).toEqual(['Nunca publicada'])
+    expect(await titles({ state: 'pendientes' })).toEqual(['Despublicada', 'Con cambios'])
+    expect(await titles({ state: 'publicadas' })).toEqual(['En el sitio'])
+    expect(await waitingPostsCount()).toBe(3)
+  })
+
+  it('sorts by last edit, 25 a page, and counts the whole list', async () => {
+    for (let i = 1; i <= 27; i++)
+      await addPost({ title: `Nota ${i}`, summary: 'B', categoryIds: [] })
+    const first = await list()
+    expect(first.total).toBe(27)
+    expect(first.posts).toHaveLength(25)
+    expect(first.posts[0].title).toBe('Nota 27')
+    expect(await titles({ page: 2 })).toEqual(['Nota 2', 'Nota 1'])
+  })
+
+  it('searches the title only, without minding capitals or accents, and filters by category', async () => {
+    await addPost({ title: 'Ganó Güemes el clásico', summary: 'Política', categoryIds: [sports] })
+    await addPost({ title: 'La sesión del Concejo', summary: 'B', categoryIds: [politics, sports] })
+    await addPost({ title: '100% de los votos', summary: 'B', categoryIds: [politics] })
+
+    expect(await titles({ q: 'GANO guemes' })).toEqual(['Ganó Güemes el clásico'])
+    expect(await titles({ q: 'sesion' })).toEqual(['La sesión del Concejo'])
+    expect(await titles({ q: 'política' })).toEqual([])
+    expect(await titles({ q: '%' })).toEqual(['100% de los votos'])
+    const { posts } = await list({ categoryId: sports })
+    expect(posts.map((p) => [p.title, p.category])).toEqual([
+      ['La sesión del Concejo', 'Política'],
+      ['Ganó Güemes el clásico', 'Deportes'],
+    ])
+  })
+
+  it('sends a post to the Papelera, off the site and out of the list, keeping its address', async () => {
+    const post = await addPost({
+      title: 'Choque en la ruta',
+      summary: 'B',
+      categoryIds: [sports],
+      publishedAt: now,
+    })
+    await trashPost(post.id)
+
+    expect(await livePost('choque-en-la-ruta')).toBeUndefined()
+    expect(await titles()).toEqual([])
+    expect(await waitingPostsCount()).toBe(0)
+    const trash = await list({ state: 'papelera' })
+    expect(trash.posts.map((p) => [p.title, p.state, p.live])).toEqual([
+      ['Choque en la ruta', 'publicada', false],
+    ])
+    expect(trash.posts[0].deletedAt).toBeInstanceOf(Date)
+    // The address stays taken while the post is in the Papelera.
+    await expect(
+      addPost({ title: 'Choque en la ruta', summary: 'B', categoryIds: [] }),
+    ).rejects.toThrow()
+  })
+
+  it('undoes a send to the Papelera: the post comes back as it was', async () => {
+    const post = await addPost({
+      title: 'En vivo',
+      summary: 'B',
+      categoryIds: [],
+      publishedAt: now,
+    })
+    await trashPost(post.id)
+    await restorePosts([post.id], { asBefore: true })
+    expect(await livePost('en-vivo')).toMatchObject({ id: post.id })
+  })
+
+  it('restores posts off the site, keeping their address, publish time and changes', async () => {
+    const live = await addPost({
+      title: 'Estaba publicada',
+      summary: 'B',
+      categoryIds: [],
+      publishedAt: now,
+      draft: { title: 'Cambio' },
+    })
+    const draft = await addPost({ title: 'Era borrador', summary: 'B', categoryIds: [] })
+    await trashPost(live.id)
+    await trashPost(draft.id)
+    await restorePosts([live.id, draft.id])
+
+    expect(await livePost('estaba-publicada')).toBeUndefined()
+    expect((await list({ state: 'papelera' })).total).toBe(0)
+    const { posts } = await list()
+    expect(posts.map((p) => [p.title, p.state, p.slug, p.publishedAt])).toEqual([
+      ['Era borrador', 'borrador', 'era-borrador', null],
+      ['Estaba publicada', 'pendiente', 'estaba-publicada', now],
+    ])
+  })
+
+  it('deletes for good only posts already in the Papelera', async () => {
+    const trashed = await addPost({ title: 'Repetida', summary: 'B', categoryIds: [sports] })
+    await addPost({ title: 'Buena', summary: 'B', categoryIds: [sports] })
+    await deletePostsForever([trashed.id])
+    expect(await titles()).toEqual(['Buena', 'Repetida'])
+
+    await trashPost(trashed.id)
+    await deletePostsForever([trashed.id])
+    expect((await list({ state: 'papelera' })).total).toBe(0)
+    expect(await titles()).toEqual(['Buena'])
+    // Its address is free again.
+    const again = await addPost({ title: 'Repetida', summary: 'B', categoryIds: [] })
+    expect(again.slug).toBe('repetida')
   })
 })

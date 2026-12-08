@@ -89,7 +89,16 @@ const initials = (name: string) =>
 export type MenuUser = { name: string; email: string; role?: string | null }
 
 /** The admin's side menu: open from 1024 px, a full-screen panel from the ☰ button below that (#103). */
-export function Sidebar({ user, siteUrl }: { user: MenuUser; siteUrl: string }) {
+export function Sidebar({
+  user,
+  siteUrl,
+  counts = {},
+}: {
+  user: MenuUser
+  siteUrl: string
+  /** A number next to a link, by its href (e.g. `{ '/notas': 3 }`); 0 shows nothing. */
+  counts?: Record<string, number>
+}) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -177,6 +186,11 @@ export function Sidebar({ user, siteUrl }: { user: MenuUser; siteUrl: string }) 
                   >
                     {icon(item.icon)}
                     <span className="flex-1">{item.label}</span>
+                    {Boolean(counts[item.href]) && (
+                      <span className="rounded-full bg-chip px-[7px] py-px text-[11.5px] font-bold text-fg tabular-nums">
+                        {counts[item.href]}
+                      </span>
+                    )}
                   </AdminLink>
                 </li>
               ))}
