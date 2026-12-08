@@ -5,11 +5,11 @@
   "tsx": true,
   "tailwind": {
     "config": "",
-    "css": "src/app/(frontend)/styles.css",
+    "css": "src/app/(admin)/styles.css",
     "baseColor": "neutral",
     "cssVariables": true
   },
-  "iconLibrary": "lucide",
+  "iconLibrary": "hugeicons",
   "aliases": {
     "components": "@/components",
     "utils": "@/lib/utils",

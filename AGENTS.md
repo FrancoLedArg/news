@@ -40,7 +40,8 @@ Fetch current library docs with the Context7 MCP (configured in `.mcp.json`; ful
 ## Code layout
 
 - `src/app/(site)/`: the public site. `src/app/(admin)/admin/`: the admin (ticket 2 on). `src/app/internal/`, `src/app/media/` and `src/app/api/` sit at the top. `src/app/` follows Next.js's own folder rules.
-- `src/lib/`: library setup only (`src/lib/db/`: Drizzle, `schema.ts`, migrations). `src/config/`: `env.ts` (t3-env) and `drizzle.ts`.
+- The admin answers on `admin.…` (locally `admin.localhost:3000`); `src/proxy.ts` maps it to `src/app/(admin)/admin/` (ADR 0018). Every admin page calls `requireStaff(permission)` (`src/lib/auth/requireStaff.ts`) and every server action in `src/actions/` starts from `staffAction` (`src/lib/safeAction.ts`); permissions live only in `src/lib/auth/permissions.ts` (ADR 0017). Shared admin parts: `src/components/admin/`.
+- `src/lib/`: library setup only (`src/lib/db/`: Drizzle, `schema.ts`, migrations; `src/lib/auth/`: Better Auth). `src/config/`: `env.ts` (t3-env) and `drizzle.ts`.
 - `src/utils/db/<thing>.ts`: the only code that reads and writes the database, with its rules. Every write calls `refreshSite()`, except draft saves.
 - `src/utils/`: flat files, `name.ts` + `name.test.ts`.
 - `src/components/`: one folder per component, `Name/index.tsx`, its tests next to it as `Name.test.tsx` (a `tests/` folder inside when there are more than about 3).

@@ -14,9 +14,14 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core'
 
+import { user } from './authSchema'
+
+// Staff and their logins: written by the Better Auth CLI (pnpm auth:generate), never by hand.
+export * from './authSchema'
+
 /**
  * The whole database (#166, #168; the diagram is linked from #166). Every rule beyond required columns, unique
- * values and foreign keys lives in src/utils/db/. Better Auth's tables come in ticket 2, written by its CLI.
+ * values and foreign keys lives in src/utils/db/. Better Auth's tables (`user` is Staff) are in authSchema.ts.
  */
 
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
@@ -71,6 +76,8 @@ export const posts = pgTable(
     /** Lexical JSON, read through src/utils/postBody.ts. */
     body: jsonb('body'),
     credits: text('credits'),
+    // Staff with posts can't be deleted (#167). shortcut: empty allowed until the post form (#177) sets it.
+    authorId: integer('author_id').references(() => user.id),
     /** Made from the title until the first publish, then fixed. */
     slug: text('slug').unique(),
     // Not in the #166 diagram: Despublicar takes a post off the site, and publishedAt is set only once.
@@ -192,6 +199,7 @@ export const readerPostCounts = pgTable(
 // Relations are for queries only; the foreign keys above are the database's own check.
 export const postsRelations = relations(posts, ({ one, many }) => ({
   cover: one(images, { fields: [posts.coverImageId], references: [images.id] }),
+  author: one(user, { fields: [posts.authorId], references: [user.id] }),
   categories: many(postCategories),
 }))
 

@@ -9,7 +9,7 @@ Each package is pinned to an exact version in `package.json` (#171): update only
 | `drizzle-orm` | 0.45.4 | `/drizzle-team/drizzle-orm-docs` | Stable 0.45. The docs mix in 1.0-rc pages: use `relations()`, not `defineRelations()`, and `drizzle-orm/node-postgres`. |
 | `drizzle-kit` | 0.31.11 | `/drizzle-team/drizzle-orm-docs` | Only `generate` (`pnpm db:generate`). Never `push`: the app applies migrations at start. |
 | `pg` | 8.23.1 | — | The Postgres driver under Drizzle. |
-| `better-auth` | 1.7.30 | `/better-auth/better-auth` | Context7's docs stop at 1.6; check the 1.7 changelog for anything new. Ticket 2 (#174). |
+| `better-auth` | 1.7.30 | `/better-auth/better-auth` | Context7's docs stop at 1.6; check the 1.7 changelog for anything new, or read `node_modules/better-auth/dist`. Its CLI is the `auth` package at the same version, run by `pnpm auth:generate` (not installed). |
 | `zod` | 4.6.7 | `/colinhacks/zod` | Zod 4: `import * as z from 'zod'`, `z.url()`, `z.looseObject()`. |
 | `@t3-oss/env-nextjs` | 0.13.11 | `/t3-oss/t3-env` | `src/config/env.ts`. |
 | `next-safe-action` | 8.7.4 | `/next-safe-action/next-safe-action` | Server actions in `src/actions/`. |

@@ -19,5 +19,11 @@ if ((await categoriesAZ()).length > 0) {
 
 const { seedDemo } = await import('./seedData')
 const { postTitles, categories } = await seedDemo()
-console.info(`Seeded ${categories.length} categories, ${postTitles.length} posts, ads and widgets.`)
+// Someone to log in as, one per role (docs/running-the-app.md).
+const { addStaff } = await import('@/utils/db/staff')
+await addStaff({ name: 'Administración', email: 'admin@botica.test', role: 'admin' })
+await addStaff({ name: 'Invitado', email: 'invitado@botica.test', role: 'guest' })
+console.info(
+  `Seeded ${categories.length} categories, ${postTitles.length} posts, ads, widgets and 2 staff (admin@botica.test, invitado@botica.test).`,
+)
 process.exit(0)
