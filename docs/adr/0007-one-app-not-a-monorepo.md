@@ -1,3 +1,7 @@
+---
+status: superseded by ADR-0018
+---
+
 # One app with two areas, not a monorepo
 
 The public site and the staff admin area live in one Next.js app, in two route groups: `(frontend)` for readers and `(payload)` for staff. They build, deploy and run together on the one VPS (ADR 0001). The public pages read content through Payload's Local API in the same process, and Payload's save hooks refresh cached pages directly (ADR 0003).

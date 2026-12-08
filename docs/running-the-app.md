@@ -22,7 +22,9 @@ docker compose up -d --wait           # PostgreSQL on 127.0.0.1:5432
 pnpm dev                              # the app on http://localhost:3000
 ```
 
-- Home page: http://localhost:3000. The admin and its login come back in ticket 2 (#174).
+- Home page: http://localhost:3000. The admin: http://admin.localhost:3000 (ADR 0018; browsers send `*.localhost` to this computer). On the main address `/admin` is a 404.
+- Logging in to the admin: `pnpm seed` adds two staff, `admin@botica.test` (Administrador) and `invitado@botica.test` (Invitado); or set `FIRST_STAFF_EMAIL` in `.env` before the first start of an empty database. Type the address at http://admin.localhost:3000/ingresar: without `RESEND_API_KEY` the login link and code are printed in the `pnpm dev` terminal ("Dev mail to …").
+- Better Auth's tables (`src/lib/db/authSchema.ts`) are written by its CLI: after changing its config in `src/lib/auth/index.ts`, run `pnpm auth:generate`, then `pnpm db:generate`. Never edit that file by hand.
 - `pnpm seed` fills an empty database with fake data (6 categories, 30 posts, ads, widgets, social links). It refuses a database that already has data, and refuses to run with `NODE_ENV=production`. To start over: `docker compose exec postgres dropdb -U news --force news`, then `pnpm seed` (it creates the database again).
 - The weather and dollar widgets: in production a timer calls `/internal/refresh` every 30 minutes (ADR 0013); in development nothing does. To fetch SMN and DolarApi and refresh the site once, while `pnpm dev` runs (it answers `{"weather":true,"dollar":true}` when both reads worked):
 

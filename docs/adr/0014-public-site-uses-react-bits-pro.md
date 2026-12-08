@@ -1,3 +1,7 @@
+---
+status: superseded by ADR-0019
+---
+
 # The public site is built from React Bits Pro
 
 Supersedes ADR 0011. The public site builds its screen pieces and page sections from React Bits Pro, which we bought. It has ready components, UI blocks (whole sections like headers, card grids and footers) and its own theme. Like shadcn, it copies each piece into our repo as our own code, styled with Tailwind, so we can change anything.
