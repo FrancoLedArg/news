@@ -12,7 +12,13 @@ const nextConfig: NextConfig = {
   images: { unoptimized: true },
   // One Spanish 404 for addresses that match no route; each side of the app has its own root layout.
   // forbidden(): requireStaff's "no permission" screen (#167).
-  experimental: { globalNotFound: true, authInterrupts: true },
+  // Image uploads (#168): up to 15 MB plus the form's own bytes, through the server action and the proxy in front of it.
+  experimental: {
+    globalNotFound: true,
+    authInterrupts: true,
+    serverActions: { bodySizeLimit: '16mb' },
+    proxyClientMaxBodySize: '16mb',
+  },
   // Page 1 of each list is served by its /pagina/[page] route, so it is cached like the other pages
   // without reading the database at build time (ADR 0003).
   rewrites: async () => [

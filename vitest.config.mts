@@ -6,6 +6,8 @@ import { switchToTestDatabase } from './tests/helpers/testDatabase'
 
 // Before the workers start, so they and the global setup all get the test database.
 switchToTestDatabase()
+// The image tests write and delete files: never in the media/ folder of your dev server.
+process.env.MEDIA_DIR = 'tests/.media'
 
 export default defineConfig({
   plugins: [tsconfigPaths()],

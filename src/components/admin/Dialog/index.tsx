@@ -21,6 +21,7 @@ export function Dialog({
   description,
   children,
   footer,
+  wide,
 }: {
   open: boolean
   onClose: () => void
@@ -29,6 +30,8 @@ export function Dialog({
   children?: ReactNode
   /** The buttons, Cancelar first, e.g. `<button className="btn-ghost">Cancelar</button><button className="btn">Eliminar</button>`. */
   footer?: ReactNode
+  /** 720px wide instead of 448px: the photo window. */
+  wide?: boolean
 }) {
   const panelRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
@@ -95,7 +98,7 @@ export function Dialog({
               aria-modal="true"
               aria-labelledby={titleId}
               tabIndex={-1}
-              className="pointer-events-auto flex max-h-full w-full max-w-md flex-col overflow-hidden rounded-ui border border-line bg-nav shadow-[0_12px_24px_-12px_var(--shadow)] outline-none"
+              className={`pointer-events-auto flex max-h-full w-full flex-col overflow-hidden rounded-ui border border-line bg-nav shadow-[0_12px_24px_-12px_var(--shadow)] outline-none ${wide ? 'max-w-[720px]' : 'max-w-md'}`}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={out}

@@ -233,6 +233,7 @@ $RECYCLE.BIN/
 
 # Uploaded images stored on disk (ADR 0001, #168)
 /media
+/tests/.media*
 
 # Next.js
 next-env.d.ts
