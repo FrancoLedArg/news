@@ -2,7 +2,14 @@ import { and, desc, eq } from 'drizzle-orm'
 
 import { db } from '@/lib/db'
 import { widgetChecks } from '@/lib/db/schema'
-import { type Check, type Dollar, readDollar, readWeather, type Weather } from '@/utils/readings'
+import {
+  type Check,
+  type Dollar,
+  readDollar,
+  readWeather,
+  serviceStatus,
+  type Weather,
+} from '@/utils/readings'
 import { refreshSite } from '@/utils/refreshSite'
 
 type Widget = (typeof widgetChecks.$inferSelect)['widget']
@@ -34,6 +41,18 @@ export async function lastGoodReadings() {
     lastGood<Dollar>('dollar'),
   ])
   return { weather, dollar }
+}
+
+/**
+ * Each source's health for the admin (Datos del sitio #182, start screen #183): its last good reading, and `down`
+ * ("Caído desde `time`") once that reading is over 1 hour old. `time` is the reading's, with the day if not today.
+ */
+export async function widgetHealth(now = new Date()) {
+  const { weather, dollar } = await lastGoodReadings()
+  return {
+    weather: { reading: weather, ...serviceStatus(weather?.checkedAt, now) },
+    dollar: { reading: dollar, ...serviceStatus(dollar?.checkedAt, now) },
+  }
 }
 
 /**
