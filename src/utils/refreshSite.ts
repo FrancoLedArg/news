@@ -2,7 +2,7 @@ import { revalidatePath } from 'next/cache'
 
 /**
  * Marks every cached public page old after a save (ADR 0013): each one rebuilds on its next visit. The write
- * functions in src/utils/db/ call it after they write, except draft saves (#166).
+ * functions in src/utils/db/ call it after they write, except draft saves (#166) and reader counts (the timer).
  */
 export function refreshSite() {
   // Outside Next.js (tests, scripts) there are no cached pages here, and revalidatePath could only throw.

@@ -39,10 +39,10 @@ Fetch current library docs with the Context7 MCP (configured in `.mcp.json`; ful
 
 ## Code layout
 
-- `src/app/(site)/`: the public site. `src/app/(admin)/admin/`: the admin (ticket 2 on). `src/app/internal/`, `src/app/media/` and `src/app/api/` sit at the top. `src/app/` follows Next.js's own folder rules.
-- The admin answers on `admin.…` (locally `admin.localhost:3000`); `src/proxy.ts` maps it to `src/app/(admin)/admin/` (ADR 0018). Every admin page calls `requireStaff(permission)` (`src/lib/auth/requireStaff.ts`) and every server action in `src/actions/` starts from `staffAction` (`src/lib/safeAction.ts`); permissions live only in `src/lib/auth/permissions.ts` (ADR 0017). Shared admin parts: `src/components/admin/`.
+- `src/app/(site)/`: the public site. `src/app/(admin)/admin/`: the admin (ticket 2 on). `src/app/(preview)/admin/vista-previa/`: Vista previa, on the admin's address with the site's styles (#108). `src/app/internal/`, `src/app/media/` and `src/app/api/` sit at the top. `src/app/` follows Next.js's own folder rules.
+- The admin answers on `admin.…` (locally `admin.localhost:3000`); `src/proxy.ts` maps it to `src/app/(admin)/admin/` (ADR 0018). Every admin page calls `requireStaff(permission)` (`src/lib/auth/requireStaff.ts`) and every server action in `src/actions/` starts from `staffAction` (`src/lib/safeAction.ts`); permissions live only in `src/lib/auth/permissions.ts` (ADR 0017). Shared admin parts: `src/components/admin/`; shared admin hooks: `src/hooks/` (`useAdminForm` for every form with Guardar, `useRun` for a button's action, `useFocusTrap`, `useMenuKeys`).
 - `src/lib/`: library setup only (`src/lib/db/`: Drizzle, `schema.ts`, migrations; `src/lib/auth/`: Better Auth). `src/config/`: `env.ts` (t3-env) and `drizzle.ts`.
-- `src/utils/db/<thing>.ts`: the only code that reads and writes the database, with its rules. Every write calls `refreshSite()`, except draft saves.
+- `src/utils/db/<thing>.ts`: the only code that reads and writes the database, with its rules. Every write calls `refreshSite()`, except draft saves and reader counts (Más leídas follows the 30-minute timer, ADR 0013). A rule a write refuses throws `Refused` (`src/utils/refused.ts`): its Spanish message reaches staff.
 - `src/utils/`: flat files, `name.ts` + `name.test.ts`.
 - `src/components/`: one folder per component, `Name/index.tsx`, its tests next to it as `Name.test.tsx` (a `tests/` folder inside when there are more than about 3).
 - One user → it lives with its user: child components (`Parent/Child/index.tsx`), helpers (`name.ts` + `name.test.ts`) and hooks. Two or more users → it moves up to `src/components/`, `src/utils/` or `src/hooks/`. No group folders.

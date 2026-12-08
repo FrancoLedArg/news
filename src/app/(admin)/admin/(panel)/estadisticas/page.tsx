@@ -263,7 +263,7 @@ export default async function StatsPage({
         <Card title="Por categoría">
           {best ? (
             <>
-              {s.byCategory.length > 1 && (
+              {s.byCategory.length > 1 && s.averageAll > 0 && (
                 <Find>
                   <b>{best.name}</b> rinde {decimal(best.average / s.averageAll)} veces el promedio
                   por nota de {name}; <b>{worst.name}</b>, {decimal(worst.average / s.averageAll)}.
@@ -419,7 +419,11 @@ function Slots({
       </Card>
     )
   const max = Math.max(...slots.map((x) => x.average))
-  const more = `${decimal((best.average / average - 1) * 100)} % más que el promedio de ${name}`
+  // The best slot is picked among full slots only, so it can sit at or under an average that counts every post.
+  const more =
+    average > 0 && best.average > average
+      ? `${decimal((best.average / average - 1) * 100)} % más que el promedio de ${name}`
+      : `igual o menos que el promedio de ${name}`
   return (
     <Card title={title}>
       <Find>

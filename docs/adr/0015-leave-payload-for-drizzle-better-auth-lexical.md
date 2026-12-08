@@ -10,7 +10,7 @@ The hosting part of ADR 0001 still holds: one Docker Compose setup (the app, Pos
 
 - **We own the schema** (replaces ADR 0004): `src/lib/db/schema.ts` holds every table, Better Auth's included. `pnpm db:generate` writes a SQL migration in `src/lib/db/migrations/`, committed with the change; the app applies new ones when it starts (`migrate()` from `src/instrumentation.ts`). No `push`. `scripts/checks.sh` fails when the schema changed without a migration.
 - **Number IDs, `snake_case` in the database, `created_at`/`updated_at` on every table.** The database enforces required columns, unique values and foreign keys; every other rule lives in `src/utils/db/`.
-- **One place reads and writes the database:** `src/utils/db/<thing>.ts`. Pages, actions, the timer, the seed and tests call those functions. Every write calls `refreshSite()` after it, except draft saves (#166).
+- **One place reads and writes the database:** `src/utils/db/<thing>.ts`. Pages, actions, the timer, the seed and tests call those functions. Every write calls `refreshSite()` after it, except draft saves (#166) and reader counts, which the 30-minute timer picks up (ADR 0013).
 - **Pinned versions** (replaces ADR 0008): each package on an exact version, updated only on purpose with the tests. `docs/libraries.md` lists them with their Context7 IDs.
 
 ## Considered Options
