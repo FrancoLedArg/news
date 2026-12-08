@@ -11,7 +11,8 @@ const nextConfig: NextConfig = {
   // One WebP file per image, made at upload (#168).
   images: { unoptimized: true },
   // One Spanish 404 for addresses that match no route; each side of the app has its own root layout.
-  experimental: { globalNotFound: true },
+  // forbidden(): requireStaff's "no permission" screen (#167).
+  experimental: { globalNotFound: true, authInterrupts: true },
   // Page 1 of each list is served by its /pagina/[page] route, so it is cached like the other pages
   // without reading the database at build time (ADR 0003).
   rewrites: async () => [

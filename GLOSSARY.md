@@ -9,8 +9,12 @@ Anyone who visits the public site. Readers are anonymous; they don't log in or h
 _Avoid_: User, visitor, subscriber
 
 **Staff** (_staff_ / _redacción_):
-A person on the publication's team who logs in to produce or manage content. Only staff log in, and all staff have the same permissions.
-_Avoid_: User, admin, member, editor, writer
+A person on the publication's team who logs in to the admin to produce or manage content. Only staff log in, by email code (ADR 0017). Each has one role, and an Acceso switch: off blocks the login. In the code and database a staff member is Better Auth's `user`.
+_Avoid_: User, member, editor, writer
+
+**Role** (_rol_):
+What a staff member may do in the admin. **Administrador** (`admin`) can do everything. **Invitado** (`guest`) writes, publishes and trashes posts, creates categories from the post form and reads the statistics, but can't use Publicidad, Datos del sitio or Staff. New staff are guests.
+_Avoid_: Permission level, group, type
 
 ## Content
 

@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Fragment } from 'react'
 
+import { AuthorBox } from './AuthorBox'
 import { ShareStrip } from './ShareStrip'
 
 const row = 'flex flex-wrap items-center py-[18px]'
@@ -13,21 +14,23 @@ export function PostEnd({
   post,
   url,
   title,
+  author,
   credits,
   categories,
 }: {
   post: number
   url: string
   title: string
+  author?: string
   credits?: string | null
   categories: { id: number; name: string; slug: string }[]
 }) {
   return (
     <footer className="mt-10 border-t-3 border-ink [&>*+*]:border-t [&>*+*]:border-rule">
-      {/* shortcut: the author's ink box goes above the credits once posts have an author (#174). */}
-      {credits && (
-        <div className={row}>
-          <p className="text-meta text-muted">{credits}</p>
+      {(author || credits) && (
+        <div className="grid justify-items-start gap-2 py-[18px]">
+          {author && <AuthorBox name={author} />}
+          {credits && <p className="text-meta text-muted">{credits}</p>}
         </div>
       )}
       {categories.length > 0 && (

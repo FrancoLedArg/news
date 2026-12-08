@@ -15,6 +15,7 @@ import { imageUrl } from '@/utils/db/images'
 import { livePost } from '@/utils/db/posts'
 import { readingMinutes } from '@/utils/readingMinutes'
 
+import { AuthorBox } from './AuthorBox'
 import { PostEnd } from './PostEnd'
 import { ShareStrip } from './ShareStrip'
 
@@ -77,8 +78,7 @@ export default async function PostPage({ params }: Props) {
           {post.summary}
         </p>
         <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-meta text-muted">
-          {/* shortcut: no "Por <autor>" ink box (bg-ink px-[9px] pt-1.5 pb-[5px] font-semibold text-paper) until
-              posts have an author (staff, #174); add it here and in PostEnd's first row then. */}
+          {post.author && <AuthorBox name={post.author.name} />}
           <span>
             {post.publishedAt && (
               <time dateTime={post.publishedAt.toISOString()}>
@@ -115,6 +115,7 @@ export default async function PostPage({ params }: Props) {
             post={post.id}
             url={url}
             title={title}
+            author={post.author?.name}
             credits={post.credits}
             categories={post.categories}
           />

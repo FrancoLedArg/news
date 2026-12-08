@@ -1,3 +1,7 @@
+---
+status: superseded by ADR-0017
+---
+
 # Staff log in with a link sent by email, not a password
 
 Staff log in by typing their email address. The app emails them a login link and a 6-digit code, valid for a few minutes and usable once. Opening the link, or typing the code on the login page, logs them in. There are no passwords to guess, leak or reuse, and it works on any computer, including the shared newsroom computers. It is the same kind of login GitHub and Anthropic offer.

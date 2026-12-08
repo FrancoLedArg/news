@@ -2,6 +2,7 @@ import { expect, type Page, test } from '@playwright/test'
 
 import { addCategory } from '../../src/utils/db/categories'
 import { addPost, livePostsPage } from '../../src/utils/db/posts'
+import { addStaff } from '../../src/utils/db/staff'
 import { seedSite } from '../helpers/seed'
 
 let titles: string[]
@@ -71,6 +72,20 @@ test.describe('Post page', () => {
     const shared = report(page, { post: post.id, network: 'whatsapp' })
     await top.getByRole('link', { name: 'WhatsApp' }).click()
     expect((await shared).status()).toBe(204)
+  })
+
+  test('shows the author in an ink box at the top and at the end', async ({ page }) => {
+    const author = await addStaff({ name: 'Carla Juárez', email: 'carla@example.com' })
+    await addPost({
+      title: 'Con autora',
+      summary: 'Bajada',
+      authorId: Number(author.id),
+      credits: 'Fotos: Diego Paz',
+      categoryIds: [],
+      publishedAt: new Date(),
+    })
+    await page.goto('/nota/con-autora')
+    await expect(page.getByRole('article').first().getByText('Por Carla Juárez')).toHaveCount(2)
   })
 
   test('the cover shows its credit alone when there is no caption', async ({ page }) => {
