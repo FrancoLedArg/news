@@ -308,7 +308,10 @@ type NewPost = {
   publishedAt?: Date
   /** False with `publishedAt`: published once, then taken off the site (Despublicar). */
   published?: boolean
-  /** Changes not yet published (a Pendiente when the post is published). */
+  /**
+   * Changes not yet published (a Pendiente when the post is published). shortcut: any shape until #177 fixes it;
+   * deleting a category reads its categories as `categoryIds`, main first.
+   */
   draft?: unknown
   /** Set: the post is in the Papelera. */
   deletedAt?: Date
