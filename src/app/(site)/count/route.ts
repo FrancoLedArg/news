@@ -1,3 +1,4 @@
+import { env } from '@/config/env'
 import { addShare, addVisit } from '@/utils/db/readerCounts'
 import { networks, placeOf, sources } from '@/utils/readerCounts'
 
@@ -19,8 +20,9 @@ const tooMany = (req: Request) => {
   // Cloudflare names the reader; without it, the first X-Forwarded-For address Caddy passes on.
   const ip =
     req.headers.get('cf-connecting-ip') ?? req.headers.get('x-forwarded-for')?.split(',')[0].trim()
-  // No proxy in front (pnpm dev, browser tests): nothing to tell readers apart by. In production Caddy always sets it.
-  if (!ip) return false
+  // Only behind Caddy (production) does the address name a reader: Next.js fills X-Forwarded-For with its own
+  // socket's address, so in pnpm dev and the browser tests every request would share one count.
+  if (!ip || env.NODE_ENV !== 'production') return false
   const seen = (hits.get(ip) ?? 0) + 1
   hits.set(ip, seen)
   return seen > perMinute
