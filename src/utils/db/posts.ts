@@ -9,15 +9,22 @@ import {
   isNotNull,
   isNull,
   lt,
+  ne,
   notInArray,
   or,
   sql,
   type SQL,
 } from 'drizzle-orm'
+import { isDeepStrictEqual } from 'node:util'
+import type * as z from 'zod'
 
 import { db } from '@/lib/db'
 import { categories, images, postCategories, posts } from '@/lib/db/schema'
+import { imagesByIds } from '@/utils/db/images'
 import { mostRead } from '@/utils/db/readerCounts'
+import { photoIds, safeBody } from '@/utils/postBody'
+import { type PostFields, postFields, postFormInput } from '@/utils/postInput'
+import { missingToPublish } from '@/utils/postMissing'
 import { refreshSite } from '@/utils/refreshSite'
 import { slugify } from '@/utils/slugify'
 import { addDays } from '@/utils/stats'
@@ -309,8 +316,8 @@ type NewPost = {
   /** False with `publishedAt`: published once, then taken off the site (Despublicar). */
   published?: boolean
   /**
-   * Changes not yet published (a Pendiente when the post is published). shortcut: any shape until #177 fixes it;
-   * deleting a category reads its categories as `categoryIds`, main first.
+   * Changes not yet published (a Pendiente when the post is published). The form saves PostFields
+   * (src/utils/postInput.ts); tests may pass only the keys they need.
    */
   draft?: unknown
   /** Set: the post is in the Papelera. */
@@ -318,8 +325,8 @@ type NewPost = {
 }
 
 /**
- * Creates a post, published when `publishedAt` is given; its address is made from the title. shortcut: no checks
- * yet, for the seed and tests; ticket 5 (#177) adds the form's save, publish and draft rules here.
+ * Creates a post, published when `publishedAt` is given; its address is made from the title. shortcut: no checks,
+ * for the seed and tests only; the post form goes through savePost and publishPost.
  */
 export async function addPost({ categoryIds, publishedAt, published, ...values }: NewPost) {
   const post = await db.transaction(async (tx) => {
@@ -343,4 +350,244 @@ export async function addPost({ categoryIds, publishedAt, published, ...values }
   })
   refreshSite()
   return post
+}
+
+/** A save or publish the rules refused, in Spanish for staff (#170). Actions show its message. */
+export class PostRefused extends Error {}
+
+const refused = {
+  body: 'El texto tiene partes que el sitio no puede mostrar.',
+  image: 'Una de las fotos ya no existe. Súbala de nuevo.',
+  category: 'Una de las categorías ya no existe.',
+  gone: 'La nota ya no existe.',
+  trashed: 'La nota está en la Papelera.',
+}
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
+
+/** The title's address, or the next free `-2`, `-3`… Posts in the Papelera keep theirs, so they count (#142). */
+async function freeSlug(tx: Tx, title: string, id?: number) {
+  const base = slugify(title)
+  if (!base) return null
+  const rows = await tx
+    .select({ slug: posts.slug })
+    .from(posts)
+    .where(
+      and(
+        // slugify leaves only a-z, 0-9 and "-": nothing LIKE reads as a pattern.
+        or(eq(posts.slug, base), sql`${posts.slug} like ${`${base}-%`}`),
+        id === undefined ? undefined : ne(posts.id, id),
+      ),
+    )
+  const taken = new Set(rows.map((p) => p.slug))
+  let slug = base
+  for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`
+  return slug
+}
+
+/**
+ * The safety check of every save, autosave included (#169): a text with only our parts and `http(s)` links, and
+ * photos, cover and categories that exist. A refused save throws PostRefused.
+ */
+async function checkSafe(fields: PostFields) {
+  let photos: number[] = []
+  if (fields.body !== null) {
+    try {
+      if (!safeBody.safeParse(fields.body).success) throw new PostRefused(refused.body)
+      photos = photoIds(fields.body)
+    } catch (error) {
+      // An absurdly deep text overflows the check's stack: refused too.
+      if (error instanceof RangeError) throw new PostRefused(refused.body)
+      throw error
+    }
+  }
+  const imageIds = [...new Set([...photos, ...(fields.coverImageId ? [fields.coverImageId] : [])])]
+  const [found, categoryCount] = await Promise.all([
+    imagesByIds(imageIds),
+    fields.categoryIds.length
+      ? db.$count(categories, inArray(categories.id, fields.categoryIds))
+      : 0,
+  ])
+  if (found.length !== imageIds.length) throw new PostRefused(refused.image)
+  if (categoryCount !== new Set(fields.categoryIds).size) throw new PostRefused(refused.category)
+}
+
+/** The fields the form edits, as the row has them. */
+const rowFields = (row: typeof posts.$inferSelect, categoryIds: number[]): PostFields => ({
+  title: row.title ?? '',
+  summary: row.summary ?? '',
+  categoryIds,
+  coverImageId: row.coverImageId,
+  coverCaption: row.coverCaption ?? '',
+  photoCredit: row.photoCredit ?? '',
+  body: row.body ?? null,
+  credits: row.credits ?? '',
+})
+
+/** Writes the form's fields to the row and its categories (main first). */
+async function writeRow(
+  tx: Tx,
+  id: number,
+  { categoryIds, ...fields }: PostFields,
+  slug?: string | null,
+) {
+  await tx
+    .update(posts)
+    .set({ ...fields, ...(slug === undefined ? {} : { slug }) })
+    .where(eq(posts.id, id))
+  await tx.delete(postCategories).where(eq(postCategories.postId, id))
+  if (categoryIds.length > 0) {
+    await tx
+      .insert(postCategories)
+      .values(categoryIds.map((categoryId, position) => ({ postId: id, categoryId, position })))
+  }
+}
+
+async function categoryIdsOf(id: number) {
+  const rows = await db
+    .select({ id: postCategories.categoryId })
+    .from(postCategories)
+    .where(eq(postCategories.postId, id))
+    .orderBy(asc(postCategories.position))
+  return rows.map((r) => r.id)
+}
+
+/**
+ * The post form's autosave (#170). Without `id` it creates the post, signed by `authorId`. Before the first
+ * publish it writes the row, its address following the title; after, it writes `draft` only, so the site doesn't
+ * change until Publicar cambios. Draft saves don't refresh the site (#166). A refused save throws PostRefused.
+ */
+export async function savePost(input: z.input<typeof postFormInput>, authorId: number) {
+  const { id, ...fields } = postFormInput.parse(input)
+  await checkSafe(fields)
+  if (id === undefined) {
+    return db.transaction(async (tx) => {
+      const slug = await freeSlug(tx, fields.title)
+      const [row] = await tx.insert(posts).values({ authorId, slug }).returning({ id: posts.id })
+      await writeRow(tx, row.id, fields)
+      return { id: row.id, slug, hasDraft: false }
+    })
+  }
+  const [row] = await db.select().from(posts).where(eq(posts.id, id))
+  if (!row) throw new PostRefused(refused.gone)
+  if (row.deletedAt) throw new PostRefused(refused.trashed)
+  if (row.publishedAt) {
+    // Changed back to what is published: nothing waits any more.
+    const same = isDeepStrictEqual(fields, rowFields(row, await categoryIdsOf(id)))
+    await db
+      .update(posts)
+      .set({ draft: same ? null : fields })
+      .where(eq(posts.id, id))
+    return { id, slug: row.slug, hasDraft: !same }
+  }
+  const slug = await db.transaction(async (tx) => {
+    const free = await freeSlug(tx, fields.title, id)
+    await writeRow(tx, id, fields, free)
+    return free
+  })
+  return { id, slug, hasDraft: false }
+}
+
+/**
+ * A post as the form shows it: the unpublished changes (`draft`) on top of the row, its author's name, its state
+ * (Borrador, Pendiente, Publicada, as the list words them) and its cover image. Undefined when it doesn't exist.
+ */
+export async function postForEdit(id: number) {
+  const row = await db.query.posts.findFirst({
+    where: eq(posts.id, id),
+    with: { author: { columns: { name: true } } },
+  })
+  if (!row) return undefined
+  const fields = (row.draft as PostFields | null) ?? rowFields(row, await categoryIdsOf(id))
+  const [cover] = fields.coverImageId ? await imagesByIds([fields.coverImageId]) : []
+  return {
+    id,
+    ...fields,
+    cover: cover ?? null,
+    slug: row.slug,
+    author: row.author?.name ?? null,
+    published: row.published,
+    publishedAt: row.publishedAt,
+    hasDraft: row.draft !== null,
+    deletedAt: row.deletedAt,
+    updatedAt: row.updatedAt,
+    state: !row.publishedAt
+      ? ('borrador' as const)
+      : row.published && row.draft === null
+        ? ('publicada' as const)
+        : ('pendiente' as const),
+  }
+}
+
+export type PostForEdit = NonNullable<Awaited<ReturnType<typeof postForEdit>>>
+
+/** A post outside the Papelera, or PostRefused. */
+async function editable(id: number) {
+  const post = await postForEdit(id)
+  if (!post) throw new PostRefused(refused.gone)
+  if (post.deletedAt) throw new PostRefused(refused.trashed)
+  return post
+}
+
+/**
+ * Publicar, and Publicar cambios (#106): the changes waiting in `draft` go into the row, and the post goes on the
+ * site. Its first publish time and address are set once. A post missing what the site needs stays as it is: the
+ * answer lists what is missing (the "Falta" words), empty when it went up, and the first publish time.
+ */
+export async function publishPost(id: number, now = new Date()) {
+  const post = await editable(id)
+  const missing = missingToPublish(post).map((m) => m.label)
+  if (missing.length > 0) return { missing, publishedAt: post.publishedAt }
+  const publishedAt = post.publishedAt ?? now
+  await db.transaction(async (tx) => {
+    await writeRow(tx, id, postFields.parse(post))
+    await tx
+      .update(posts)
+      .set({ draft: null, published: true, publishedAt })
+      .where(eq(posts.id, id))
+  })
+  refreshSite()
+  return { missing, publishedAt }
+}
+
+/** Descartar: drops the changes waiting in `draft`; the post stays as published (#106). The site doesn't change. */
+export async function discardDraft(id: number) {
+  await editable(id)
+  await db.update(posts).set({ draft: null }).where(eq(posts.id, id))
+}
+
+/** Despublicar: off the site at once, keeping its address, first publish time and changes (#143). */
+export async function unpublishPost(id: number) {
+  await editable(id)
+  await db.update(posts).set({ published: false }).where(eq(posts.id, id))
+  refreshSite()
+}
+
+/**
+ * Vista previa (#108): the post as the site's post page reads it (`livePost`'s shape), with the changes waiting in
+ * `draft` on top, published or not. Undefined when it doesn't exist or is in the Papelera.
+ */
+export async function previewPost(id: number) {
+  const post = await postForEdit(id)
+  if (!post || post.deletedAt) return undefined
+  const [row, picked] = await Promise.all([
+    db.query.posts.findFirst({
+      where: eq(posts.id, id),
+      with: { author: { columns: { name: true } } },
+    }),
+    post.categoryIds.length
+      ? db
+          .select({ id: categories.id, name: categories.name, slug: categories.slug })
+          .from(categories)
+          .where(inArray(categories.id, post.categoryIds))
+      : [],
+  ])
+  const { categoryIds, cover, ...fields } = post
+  return {
+    ...row!,
+    ...fields,
+    cover,
+    author: row!.author,
+    categories: categoryIds.flatMap((c) => picked.filter((p) => p.id === c)),
+  }
 }

@@ -76,7 +76,7 @@ export const posts = pgTable(
     /** Lexical JSON, read through src/utils/postBody.ts. */
     body: jsonb('body'),
     credits: text('credits'),
-    // Staff with posts can't be deleted (#167). shortcut: empty allowed until the post form (#177) sets it.
+    // Staff with posts can't be deleted (#167). The post form sets it on create (#177); the seed and tests may leave it empty.
     authorId: integer('author_id').references(() => user.id),
     /** Made from the title until the first publish, then fixed. */
     slug: text('slug').unique(),
