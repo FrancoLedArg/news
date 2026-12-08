@@ -94,7 +94,8 @@ export function PostEditor({
   return (
     <CardsContext value={cards}>
       <LexicalExtensionComposer extension={extension} contentEditable={null}>
-        <div className="rounded-[10px] border border-line bg-canvas">
+        {/* The border darkens while the text has focus, like the other text boxes (focus:border-fg). */}
+        <div className="rounded-[10px] border border-line bg-canvas has-[[contenteditable]:focus]:border-fg">
           <Toolbar />
           <div className="relative sm:h-[70dvh] sm:overflow-y-auto">
             <ContentEditable

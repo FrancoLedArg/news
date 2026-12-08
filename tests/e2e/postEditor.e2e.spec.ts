@@ -106,6 +106,19 @@ test.describe('The post editor (#178)', () => {
     expect((await toolbar(page).boundingBox())?.height).toBeLessThan(56)
   })
 
+  test('shows where the keyboard is: the text box border darkens when Tab reaches the text (#184)', async ({
+    page,
+  }) => {
+    await page.goto(admin('/notas/nueva'))
+    const box = text(page).locator('xpath=../..')
+    const before = await box.evaluate((el) => getComputedStyle(el).borderColor)
+
+    await tool(page, 'Insertar').focus()
+    await page.keyboard.press('Tab')
+    await expect(text(page)).toBeFocused()
+    expect(await box.evaluate((el) => getComputedStyle(el).borderColor)).not.toBe(before)
+  })
+
   test('works with the shortcuts, and keeps only Subtítulo, lists, bold and italic from a pasted Word text', async ({
     page,
   }) => {

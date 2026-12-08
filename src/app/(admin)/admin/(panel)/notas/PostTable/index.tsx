@@ -58,7 +58,8 @@ export function PostTable({ rows, empty }: { rows: Row[]; empty: ReactNode }) {
   if (rows.length === 0) return <p className="px-3 py-10 text-center text-muted">{empty}</p>
 
   return (
-    <div className="overflow-x-auto">
+    // relative: the sr-only "Acciones" is absolute; without it, it escapes the scroll box and widens the phone page.
+    <div className="relative overflow-x-auto">
       <table className="w-full min-w-[760px] border-collapse">
         <thead>
           <tr>
