@@ -57,6 +57,7 @@
   --text-table: 16px;
   --text-meta: 14px;
   --text-source: 13px;
+  --text-footer: 17px; /* footer links and line (#95) */
 
   /* Labels: Archivo 75% / 700, caps, 0.1em (the `label` utility). */
   --text-tab: 13px;
