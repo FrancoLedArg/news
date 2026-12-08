@@ -1,7 +1,7 @@
 import { BlockCard } from '@/components/BlockCard'
 import { UploadedImage } from '@/components/UploadedImage'
 import { blocksOnSite } from '@/utils/db/blocks'
-import { imageUrl } from '@/utils/db/images'
+import { imageUrl } from '@/utils/imageUrl'
 
 /** The banner under the menu, on every page. Not drawn when no block is showing; two stack in staff's order. */
 export async function Banner() {

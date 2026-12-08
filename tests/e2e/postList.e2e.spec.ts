@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test'
 
-import { addCategory } from '../../src/utils/db/categories'
-import { addPost, trashPost } from '../../src/utils/db/posts'
+import { addCategory } from '@/utils/db/categories'
+import { addPost, trashPost } from '@/utils/db/posts'
 import { emptyDatabase } from '../helpers/db'
 import { admin, login, seedStaff } from '../helpers/login'
 

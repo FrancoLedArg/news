@@ -19,7 +19,7 @@ const nextConfig: NextConfig = {
     proxyClientMaxBodySize: '16mb',
   },
   // Page 1 of each list is served by its /pagina/[page] route, so it is cached like the other pages
-  // without reading the database at build time (ADR 0003).
+  // without reading the database at build time (ADR 0013).
   rewrites: async () => [
     { source: '/', destination: '/pagina/1' },
     { source: '/categoria/:slug', destination: '/categoria/:slug/pagina/1' },

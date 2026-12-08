@@ -1,7 +1,6 @@
 import { CardHeadline } from '@/components/CardHeadline'
-import { CardTags } from '@/components/CardTags'
+import { CardMeta } from '@/components/CardMeta'
 import { Photo } from '@/components/Photo'
-import { imageUrl } from '@/utils/db/images'
 import type { ListPost } from '@/utils/db/posts'
 
 /**
@@ -11,10 +10,10 @@ import type { ListPost } from '@/utils/db/posts'
 export function FirstCard({ post }: { post: ListPost }) {
   return (
     <article className="group relative grid gap-4">
-      <CardTags category={post.category} published={post.publishedAt} />
+      <CardMeta category={post.category} published={post.publishedAt} />
       <CardHeadline post={post} className="text-lead" />
       <div className="grid gap-x-7 gap-y-4 @min-[600px]:mt-1.5 @min-[600px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] @min-[600px]:items-start">
-        <Photo src={post.cover && imageUrl(post.cover)} alt={post.cover?.alt ?? ''} />
+        <Photo image={post.cover} />
         <div className="grid gap-3">
           <p className="text-summary text-pretty text-text">{post.summary}</p>
           {post.author && <p className="text-meta text-muted">Por {post.author}</p>}

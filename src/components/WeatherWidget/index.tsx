@@ -4,12 +4,15 @@ import { smnSite, weatherToShow } from '@/utils/readings'
 
 import { SkyDrawing } from './SkyDrawing'
 import { skyKind } from './skyKind'
+import { widgetNames } from '@/utils/blockInput'
 
 /** The weather widget, design C (#93): a sky drawing beside the big temperature, then sky, high and low, and SMN. */
 export async function WeatherWidget() {
+  // shortcut: "how fresh" is judged when the cached page is built, so it can be up to 30 minutes late (ADR 0013);
+  // move the stale check into a small client part, as FreshAge does, if readers notice.
   const weather = weatherToShow((await lastGoodReadings()).weather, new Date())
   return (
-    <WidgetCard title="Clima">
+    <WidgetCard title={widgetNames.weather}>
       <p className="text-meta text-muted">Santiago del Estero</p>
       {weather ? (
         <>

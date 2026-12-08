@@ -11,6 +11,7 @@ import {
   type Weather,
 } from '@/utils/readings'
 import { refreshSite } from '@/utils/refreshSite'
+import { cache } from 'react'
 
 type Widget = (typeof widgetChecks.$inferSelect)['widget']
 type NewCheck =
@@ -35,13 +36,14 @@ async function lastGood<T>(widget: Widget): Promise<Check<T> | undefined> {
 }
 
 /** The newest good reading of each widget, which the site shows (src/utils/readings.ts decides if still fresh). */
-export async function lastGoodReadings() {
+// cache(): the menu and the side column may each draw both widgets while one page renders.
+export const lastGoodReadings = cache(async () => {
   const [weather, dollar] = await Promise.all([
     lastGood<Weather>('weather'),
     lastGood<Dollar>('dollar'),
   ])
   return { weather, dollar }
-}
+})
 
 /**
  * Each source's health for the admin (Datos del sitio #182, start screen #183): its last good reading, and `down`

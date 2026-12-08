@@ -92,7 +92,7 @@ const drawings: Record<SkyKind, React.ReactNode> = {
 /** The sky drawing beside the temperature. Decorative: the widget prints the sky's words too. */
 export function SkyDrawing({ kind }: { kind: SkyKind }) {
   return (
-    <svg viewBox="0 0 64 64" aria-hidden className="size-16 shrink-0" data-sky={kind}>
+    <svg viewBox="0 0 64 64" aria-hidden className="size-16 shrink-0">
       {drawings[kind]}
     </svg>
   )

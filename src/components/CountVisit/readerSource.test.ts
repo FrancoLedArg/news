@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { readerSource } from '@/utils/readerSource'
+import { readerSource } from './readerSource'
 
 describe('readerSource: where a reader came from', () => {
   it.each([

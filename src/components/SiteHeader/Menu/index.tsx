@@ -64,7 +64,7 @@ export function Menu({
         ref={button}
         type="button"
         aria-expanded={open}
-        aria-controls="menu"
+        aria-controls={open ? 'menu' : undefined}
         onClick={() => setOpenOn(open ? null : pathname)}
         className={`${outlined} h-10 px-3.5 whitespace-nowrap ${open ? 'bg-ink text-paper' : ''}`}
       >

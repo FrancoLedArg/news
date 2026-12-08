@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { addImage } from '@/utils/db/images'
 
-import { emptyDatabase } from '../../../tests/helpers/db'
+import { emptyDatabase } from '../../../../tests/helpers/db'
 
 import { PostText } from '.'
 

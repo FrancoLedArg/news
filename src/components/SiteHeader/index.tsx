@@ -23,7 +23,7 @@ export async function SiteHeader() {
     <header className="sticky top-[env(safe-area-inset-top,0px)] z-50 border-b-2 border-ink bg-paper">
       <div className="page flex h-14 items-center gap-3 min-[900px]:h-16 min-[900px]:gap-5">
         <Link href="/" aria-label="BOTICA, portada" className="shrink-0">
-          <Logo className="max-[899px]:px-2.5 max-[899px]:pt-[5px] max-[899px]:pb-[7px] max-[899px]:text-[22px]" />
+          <Logo className="max-[899px]:px-2.5 max-[899px]:pt-[5px] max-[899px]:pb-[7px] max-[899px]:text-logo-phone" />
         </Link>
         <div className="ml-auto flex items-center gap-[18px]">
           {youtube && (
@@ -39,7 +39,7 @@ export async function SiteHeader() {
               </a>
               <a
                 href={youtube}
-                aria-label="YouTube, canal de La Botica"
+                aria-label="YouTube, canal de BOTICA"
                 className="inline-grid size-11 place-items-center text-ink min-[900px]:hidden"
               >
                 <HugeiconsIcon icon={YoutubeIcon} size={26} aria-hidden />

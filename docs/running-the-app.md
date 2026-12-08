@@ -1,6 +1,6 @@
 # Running the app
 
-One Next.js app with Drizzle and PostgreSQL (ADRs 0001, 0007, 0015). It needs Node 24 through fnm, pnpm, and Docker Desktop (on this Mac the CLI is in `~/.docker/bin`).
+One Next.js app with Drizzle and PostgreSQL (ADRs 0001, 0015, 0018). It needs Node 24 through fnm, pnpm, and Docker Desktop (on this Mac the CLI is in `~/.docker/bin`).
 
 First time, from the repo root:
 

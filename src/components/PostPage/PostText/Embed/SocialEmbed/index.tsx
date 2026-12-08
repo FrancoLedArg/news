@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import type { EmbedNetwork } from '@/utils/links'
 
-type Network = 'Instagram' | 'X' | 'Facebook'
+type Network = Exclude<EmbedNetwork, 'YouTube'>
 
 declare global {
   interface Window {
@@ -77,12 +78,7 @@ export function SocialEmbed({ network, url }: { network: Network; url: string })
   }, [network])
 
   const link = (
-    <a
-      href={url}
-      rel="noopener noreferrer"
-      target="_blank"
-      className="border-b-2 border-ink hover:bg-marker"
-    >
+    <a href={url} rel="noopener noreferrer" target="_blank" className="text-link">
       Ver la publicación en {network}
     </a>
   )

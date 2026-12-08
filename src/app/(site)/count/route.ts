@@ -1,12 +1,15 @@
+import * as z from 'zod'
+
 import { env } from '@/config/env'
 import { addShare, addVisit } from '@/utils/db/readerCounts'
+import { dbId } from '@/utils/dbId'
 import { networks, placeOf, sources } from '@/utils/readerCounts'
 
 // Simple rules (ADR 0010): known crawlers, preview fetchers and headless browsers, and requests with no browser name.
 const bot = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|headless|lighthouse|^$/i
 const phone = /mobi|android|iphone|ipad/i
 
-// A view or share report is a few dozen bytes.
+// A visit or share report is a few dozen bytes.
 const maxBytes = 1024
 const perMinute = 60
 // shortcut: counts per process and resets on restart or deploy; move to Cloudflare rate limiting rules if abuse gets past it.
@@ -28,13 +31,15 @@ const tooMany = (req: Request) => {
   return seen > perMinute
 }
 
-const isPost = (value: unknown): value is number => Number.isInteger(value) && Number(value) > 0
-const oneOf = <T extends string>(list: readonly T[], value: unknown): value is T =>
-  list.includes(value as T)
+// A share click, or a visit (with its post on a post page).
+const report = z.union([
+  z.object({ post: dbId, network: z.enum(networks) }),
+  z.object({ post: dbId.optional(), source: z.enum(sources) }),
+])
 
 /**
- * The browser reports each page view and share click here (ADR 0010), with `navigator.sendBeacon` and a JSON body:
- * - a page view: `{ "source": "google" }`, plus `"post": <id>` on a post page;
+ * The browser reports each visit and share click here (ADR 0010), with `navigator.sendBeacon` and a JSON body:
+ * - a visit: `{ "source": "google" }`, plus `"post": <id>` on a post page;
  * - a share click: `{ "post": <id>, "network": "whatsapp" }`.
  * Device and place come from the request, and nothing about the reader is stored.
  */
@@ -42,7 +47,7 @@ export async function POST(req: Request): Promise<Response> {
   if (tooMany(req)) return new Response('Demasiados pedidos.', { status: 429 })
   const tooBig = () => new Response('Pedido demasiado grande.', { status: 413 })
   if (Number(req.headers.get('content-length')) > maxBytes) return tooBig()
-  let body: { post?: unknown; source?: unknown; network?: unknown }
+  let body: unknown
   try {
     const bytes = await req.arrayBuffer()
     if (bytes.byteLength > maxBytes) return tooBig()
@@ -50,20 +55,16 @@ export async function POST(req: Request): Promise<Response> {
   } catch {
     return new Response('JSON inválido.', { status: 400 })
   }
-  const { post, source, network } = body ?? {}
+  const parsed = report.safeParse(body)
+  if (!parsed.success) return new Response('Datos inválidos.', { status: 400 })
   const agent = req.headers.get('user-agent') ?? ''
-  const done = new Response(null, { status: 204 })
-
-  if (isPost(post) && oneOf(networks, network)) {
-    if (!bot.test(agent)) await addShare(post, network)
-    return done
-  }
-  if ((post === undefined || isPost(post)) && oneOf(sources, source)) {
-    if (!bot.test(agent)) {
-      const visit = { post, source, device: phone.test(agent) ? 'phone' : 'computer' } as const
-      await addVisit({ ...visit, place: placeOf(req.headers) })
+  if (!bot.test(agent)) {
+    const data = parsed.data
+    if ('network' in data) await addShare(data.post, data.network)
+    else {
+      const device = phone.test(agent) ? 'phone' : 'computer'
+      await addVisit({ ...data, device, place: placeOf(req.headers) })
     }
-    return done
   }
-  return new Response('Datos inválidos.', { status: 400 })
+  return new Response(null, { status: 204 })
 }

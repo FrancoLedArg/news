@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
-import { addCategory, updateCategory } from '../../src/utils/db/categories'
-import { addPost } from '../../src/utils/db/posts'
+import { addCategory, updateCategory } from '@/utils/db/categories'
+import { addPost } from '@/utils/db/posts'
 import { seedSite } from '../helpers/seed'
 
 let titles: string[]

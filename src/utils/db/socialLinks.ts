@@ -4,16 +4,18 @@ import { db } from '@/lib/db'
 import { socialLinks } from '@/lib/db/schema'
 import { refreshSite } from '@/utils/refreshSite'
 import { type SocialLinksForm, socialLinksSchema } from '@/utils/socialLinks'
+import { cache } from 'react'
 
 type Network = (typeof socialLinks.$inferSelect)['network']
 
 /** The site's social links, one per network that has one (#166). */
-export function readSocialLinks() {
+// cache(): the header and the footer both read them while one page renders.
+export const readSocialLinks = cache(async () => {
   return db
     .select({ network: socialLinks.network, url: socialLinks.url })
     .from(socialLinks)
     .orderBy(asc(socialLinks.network))
-}
+})
 
 /**
  * Saves the Redes form (#113): each network given gets its link, and an empty one loses it (not shown on the site).

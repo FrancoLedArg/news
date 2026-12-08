@@ -2,8 +2,8 @@ import { expect, type Page, test } from '@playwright/test'
 import sharp from 'sharp'
 
 import { argentinaDay, oneDay } from '@/utils/argentinaTime'
-import { addBlock, blocksForMap, saveBlock } from '../../src/utils/db/blocks'
-import { addImage } from '../../src/utils/db/images'
+import { addBlock, blocksForMap, saveBlock } from '@/utils/db/blocks'
+import { addImage } from '@/utils/db/images'
 import { emptyDatabase } from '../helpers/db'
 import { admin, login, seedStaff } from '../helpers/login'
 

@@ -1,7 +1,7 @@
 import { widgetNames } from '@/utils/blockInput'
 import { adState } from '@/utils/blockStatus'
 import type { MapRow } from '@/utils/db/blocks'
-import { imageUrl } from '@/utils/db/images'
+import { imageUrl } from '@/utils/imageUrl'
 
 import type { AdBlock } from './adBlock'
 

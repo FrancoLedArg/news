@@ -1,7 +1,6 @@
 import { CardHeadline } from '@/components/CardHeadline'
-import { CardTags } from '@/components/CardTags'
+import { CardMeta } from '@/components/CardMeta'
 import { Photo } from '@/components/Photo'
-import { imageUrl } from '@/utils/db/images'
 import type { ListPost } from '@/utils/db/posts'
 
 type Props = {
@@ -17,14 +16,9 @@ type Props = {
 export function ThirdCard({ post, as }: Props) {
   return (
     <article className="group relative grid content-start grid-cols-[minmax(0,1fr)_112px] gap-4 border-b border-rule py-4 @min-[600px]:grid-cols-1 @min-[600px]:gap-3 @min-[600px]:border-0 @min-[600px]:py-0">
-      <Photo
-        src={post.cover && imageUrl(post.cover)}
-        alt={post.cover?.alt ?? ''}
-        loading="lazy"
-        className="order-2 @min-[600px]:order-none"
-      />
+      <Photo image={post.cover} loading="lazy" className="order-2 @min-[600px]:order-none" />
       <div className="grid content-start gap-2 @min-[600px]:gap-3">
-        <CardTags category={post.category} published={post.publishedAt} />
+        <CardMeta category={post.category} published={post.publishedAt} />
         <CardHeadline post={post} as={as} className="text-row @min-[600px]:text-card" />
       </div>
     </article>

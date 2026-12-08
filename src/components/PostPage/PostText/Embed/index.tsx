@@ -14,12 +14,7 @@ function youtubeId(url: string) {
 
 const fallback = (url: string, network = 'la red') => (
   <p className="my-[1.8em]">
-    <a
-      href={url}
-      rel="noopener noreferrer"
-      target="_blank"
-      className="border-b-2 border-ink hover:bg-marker"
-    >
+    <a href={url} rel="noopener noreferrer" target="_blank" className="text-link">
       Ver en {network}
     </a>
   </p>

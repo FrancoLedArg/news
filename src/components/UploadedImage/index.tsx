@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react'
 
-import { type Image, imageUrl } from '@/utils/db/images'
+import type { Image } from '@/utils/db/images'
+import { imageUrl } from '@/utils/imageUrl'
 
 type Props = Omit<ComponentProps<'img'>, 'src' | 'alt' | 'width' | 'height'> & {
   image: Pick<Image, 'filename' | 'alt' | 'width' | 'height'>

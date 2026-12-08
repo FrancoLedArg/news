@@ -1,8 +1,8 @@
 import { expect, type Page, test } from '@playwright/test'
 
-import { addCategory } from '../../src/utils/db/categories'
-import { addPost, livePostsPage } from '../../src/utils/db/posts'
-import { addStaff } from '../../src/utils/db/staff'
+import { addCategory } from '@/utils/db/categories'
+import { addPost, livePostsPage } from '@/utils/db/posts'
+import { addStaff } from '@/utils/db/staff'
 import { seedSite } from '../helpers/seed'
 
 let titles: string[]

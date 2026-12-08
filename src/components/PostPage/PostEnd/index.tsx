@@ -1,8 +1,7 @@
 import Link from 'next/link'
-import { Fragment } from 'react'
+import { Fragment, type ReactNode } from 'react'
 
 import { AuthorBox } from '../AuthorBox'
-import { ShareStrip } from '../ShareStrip'
 
 const row = 'flex flex-wrap items-center py-[18px]'
 
@@ -11,16 +10,13 @@ const row = 'flex flex-wrap items-center py-[18px]'
  * the credits, "Temas" with the post's categories, and the share strip.
  */
 export function PostEnd({
-  post,
-  url,
-  title,
+  share,
   author,
   credits,
   categories,
 }: {
-  post: number
-  url: string
-  title: string
+  /** The share strip, as the top of the post draws it. */
+  share: ReactNode
   author?: string
   credits?: string | null
   categories: { id: number; name: string; slug: string }[]
@@ -51,7 +47,7 @@ export function PostEnd({
           </span>
         </div>
       )}
-      <ShareStrip post={post} url={url} title={title} className="border-b border-rule py-[18px]" />
+      {share}
     </footer>
   )
 }

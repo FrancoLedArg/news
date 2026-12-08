@@ -4,7 +4,7 @@ import { SectionTab } from '@/components/SectionTab'
 import { WithSideColumn } from '@/components/WithSideColumn'
 
 // Also serves the Home page: next.config.ts rewrites / to /pagina/1.
-// No pages at build time: each renders on its first visit, then stays cached until a save refreshes it (ADR 0003).
+// No pages at build time: each renders on its first visit, then stays cached until a save refreshes it (ADR 0013).
 export async function generateStaticParams() {
   return []
 }

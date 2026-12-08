@@ -1,4 +1,4 @@
-import type { Source } from './readerCounts'
+import type { Source } from '@/utils/readerCounts'
 
 const named = ['whatsapp', 'facebook', 'google'] as const
 

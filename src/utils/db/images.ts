@@ -9,6 +9,7 @@ import { env } from '@/config/env'
 import { db } from '@/lib/db'
 import { blocks, images, posts } from '@/lib/db/schema'
 import { oneDay } from '@/utils/argentinaTime'
+import { imageUrl } from '@/utils/imageUrl'
 import { type CropBox, cropBox, imageAlt } from '@/utils/imageInput'
 import { photoIds } from '@/utils/postBody'
 import { refreshSite } from '@/utils/refreshSite'
@@ -27,9 +28,6 @@ export const imageColumns = {
   width: images.width,
   height: images.height,
 }
-
-/** The address the site shows an image at (`src/app/media/[file]/route.ts`). */
-export const imageUrl = (image: Pick<Image, 'filename'>) => `/media/${image.filename}`
 
 /** The images with these IDs, in one query (a post's text loads all its photos at once, #169). */
 export async function imagesByIds(ids: number[]): Promise<Image[]> {

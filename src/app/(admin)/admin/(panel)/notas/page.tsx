@@ -9,7 +9,7 @@ import { env } from '@/config/env'
 import { can } from '@/lib/auth/permissions'
 import { requireStaff } from '@/lib/auth/requireStaff'
 import { categoriesAZ } from '@/utils/db/categories'
-import { imageUrl } from '@/utils/db/images'
+import { imageUrl } from '@/utils/imageUrl'
 import { adminPostsPage } from '@/utils/db/posts'
 
 import { listDate } from '@/utils/listDate'

@@ -1,8 +1,8 @@
 import { expect, type Page, test } from '@playwright/test'
 
 import { argentinaDay } from '@/utils/argentinaTime'
-import { livePostsPage } from '../../src/utils/db/posts'
-import { postCounts, siteCounts } from '../../src/utils/db/readerCounts'
+import { livePostsPage } from '@/utils/db/posts'
+import { postCounts, siteCounts } from '@/utils/db/readerCounts'
 import { seedSite } from '../helpers/seed'
 
 const today = () => argentinaDay(new Date())

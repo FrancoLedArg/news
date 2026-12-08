@@ -19,8 +19,10 @@ const embedNetworks = {
   Facebook: ['facebook.com', 'fb.watch'],
 }
 
+export type EmbedNetwork = keyof typeof embedNetworks
+
 /** The network a video or social post link belongs to, or undefined for any other link. */
 export const embedNetwork = (url: string) =>
-  (Object.keys(embedNetworks) as (keyof typeof embedNetworks)[]).find((network) =>
+  (Object.keys(embedNetworks) as EmbedNetwork[]).find((network) =>
     isLinkTo(url, embedNetworks[network]),
   )

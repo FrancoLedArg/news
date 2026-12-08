@@ -3,10 +3,10 @@ import { notFound } from 'next/navigation'
 import { cache } from 'react'
 
 import { PostPage } from '@/components/PostPage'
-import { imageUrl } from '@/utils/db/images'
+import { imageUrl } from '@/utils/imageUrl'
 import { livePost } from '@/utils/db/posts'
 
-// No posts at build time: each renders on its first visit, then stays cached until a save refreshes it (ADR 0003).
+// No posts at build time: each renders on its first visit, then stays cached until a save refreshes it (ADR 0013).
 export async function generateStaticParams() {
   return []
 }

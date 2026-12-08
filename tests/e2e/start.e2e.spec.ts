@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import { argentinaDay } from '@/utils/argentinaTime'
-import { addBlock } from '../../src/utils/db/blocks'
-import { addPost } from '../../src/utils/db/posts'
-import { addVisit } from '../../src/utils/db/readerCounts'
-import { addWidgetCheck } from '../../src/utils/db/widgetChecks'
+import { addBlock } from '@/utils/db/blocks'
+import { addPost } from '@/utils/db/posts'
+import { addVisit } from '@/utils/db/readerCounts'
+import { addWidgetCheck } from '@/utils/db/widgetChecks'
 import { emptyDatabase } from '../helpers/db'
 import { admin, login, seedStaff } from '../helpers/login'
 

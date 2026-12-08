@@ -1,10 +1,10 @@
 import { expect, type Page, test } from '@playwright/test'
 import sharp from 'sharp'
 
-import { addCategory } from '../../src/utils/db/categories'
-import { addImage } from '../../src/utils/db/images'
-import { postForEdit, publishPost, savePost } from '../../src/utils/db/posts'
-import { safeBody } from '../../src/utils/postBody'
+import { addCategory } from '@/utils/db/categories'
+import { addImage } from '@/utils/db/images'
+import { postForEdit, publishPost, savePost } from '@/utils/db/posts'
+import { safeBody } from '@/utils/postBody'
 import { emptyDatabase } from '../helpers/db'
 import { admin, login, seedStaff } from '../helpers/login'
 

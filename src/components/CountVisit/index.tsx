@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation'
 import { useEffect } from 'react'
 
-import { readerSource } from '@/utils/readerSource'
+import { readerSource } from './readerSource'
 
 const key = 'reader-source'
 // Storage can be off; the visit still counts.
@@ -34,7 +34,7 @@ function arrival() {
 }
 
 /**
- * Reports this page view to the reader statistics (ADR 0010). Pages are cached and the same for everyone, so only
+ * Reports this visit to the reader statistics (ADR 0010). Pages are cached and the same for everyone, so only
  * the browser can. Nothing identifies the reader: no cookie, and the tab keeps only where it came from.
  */
 export function CountVisit({ post }: { post?: number }) {

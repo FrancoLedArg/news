@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 import { Caption } from '@/components/Caption'
 import { Photo } from '@/components/Photo'
-import { type Image, imagesByIds, imageUrl } from '@/utils/db/images'
+import { type Image, imagesByIds } from '@/utils/db/images'
 import { type BodyBlock, photoIds, safeBody } from '@/utils/postBody'
 
 import { Embed } from './Embed'
@@ -15,13 +15,7 @@ function inline(nodes: Node[] = []): ReactNode[] {
     if (node.type === 'link') {
       // Every link opens in a new tab, links to BOTICA too (#119).
       return (
-        <a
-          key={i}
-          href={node.url}
-          rel="noopener noreferrer"
-          target="_blank"
-          className="border-b-2 border-ink hover:bg-marker"
-        >
+        <a key={i} href={node.url} rel="noopener noreferrer" target="_blank" className="text-link">
           {inline(node.children)}
         </a>
       )
@@ -81,7 +75,7 @@ function block(node: BodyBlock, key: number, photos: Map<number, Image>) {
       return (
         <figure key={key} className="my-[1.8em] grid gap-2.5">
           {/* A deleted image shows Photo's failed box. */}
-          <Photo src={image && imageUrl(image)} alt={image?.alt ?? ''} loading="lazy" />
+          <Photo image={image} loading="lazy" />
           <Caption caption={node.caption} credit={node.credit} />
         </figure>
       )
@@ -111,7 +105,7 @@ function block(node: BodyBlock, key: number, photos: Map<number, Image>) {
  * photos in one query. Each part is checked on its own, so a part that fails the safety check is skipped and the rest
  * still shows.
  */
-export async function PostText({ body, className = '' }: { body: unknown; className?: string }) {
+export async function PostText({ body }: { body: unknown }) {
   const parts = (body as { root?: { children?: unknown } } | null)?.root?.children
   const blocks = (Array.isArray(parts) ? parts : []).flatMap((part) => {
     const parsed = safeBody.safeParse({ root: { type: 'root', children: [part] } })
@@ -119,7 +113,7 @@ export async function PostText({ body, className = '' }: { body: unknown; classN
   })
   const photos = new Map((await imagesByIds(photoIds(body))).map((image) => [image.id, image]))
   return (
-    <div className={`max-w-[680px] text-body leading-[1.65] ${className}`}>
+    <div className="max-w-[680px] text-body leading-[1.65]">
       {blocks.map((node, i) => block(node, i, photos))}
     </div>
   )

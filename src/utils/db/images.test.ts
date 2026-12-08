@@ -5,7 +5,8 @@ import sharp from 'sharp'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { addBlock } from '@/utils/db/blocks'
-import { addImage, cleanUpImages, imageUrl, mediaDir, saveImage } from '@/utils/db/images'
+import { addImage, cleanUpImages, mediaDir, saveImage } from '@/utils/db/images'
+import { imageUrl } from '@/utils/imageUrl'
 import { addPost } from '@/utils/db/posts'
 
 import { emptyDatabase } from '../../../tests/helpers/db'

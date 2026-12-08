@@ -25,17 +25,20 @@ const noStore = () => () => {}
 
 /**
  * "Compartí esta nota" (#92): WhatsApp, Facebook and Copiar enlace; on phones also the phone's own share menu, when
- * the browser has one. Each click is counted on /count (ADR 0010). `className` draws the frame around it.
+ * the browser has one. Each click is counted on /count (ADR 0010), except in the admin's Vista previa (`counted`
+ * false). `className` draws the frame around it.
  */
 export function ShareStrip({
   post,
   url,
   title,
+  counted,
   className = '',
 }: {
   post: number
   url: string
   title: string
+  counted: boolean
   className?: string
 }) {
   const [copied, setCopied] = useState(false)
@@ -45,7 +48,7 @@ export function ShareStrip({
     () => false,
   )
   const count = (network: Network) =>
-    navigator.sendBeacon('/count', JSON.stringify({ post, network }))
+    counted && navigator.sendBeacon('/count', JSON.stringify({ post, network }))
 
   async function copy() {
     count('copy')

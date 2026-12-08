@@ -1,14 +1,16 @@
 import { WidgetCard, WidgetSource } from '@/components/WidgetCard'
 import { lastGoodReadings } from '@/utils/db/widgetChecks'
 import { dolarApiSite, dollarToShow } from '@/utils/readings'
+import { widgetNames } from '@/utils/blockInput'
 
 const cell = 'border-b border-rule py-2.5'
 
 /** The dollar widget, design B (#93): a compra/venta table for Oficial and Blue, prices in the headline font. */
 export async function DollarWidget() {
+  // shortcut: judged when the cached page is built, up to 30 minutes late (ADR 0013); see WeatherWidget.
   const dollar = dollarToShow((await lastGoodReadings()).dollar, new Date())
   return (
-    <WidgetCard title="Dólar">
+    <WidgetCard title={widgetNames.dollar}>
       <p className="mb-2 text-meta text-muted">
         {dollar ? dollar.when : 'Cotización del dólar no disponible por el momento.'}
       </p>

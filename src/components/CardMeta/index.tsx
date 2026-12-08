@@ -1,7 +1,7 @@
 import { AgeLabel } from '@/components/AgeLabel'
 
 /** A card's category and age (#91): "POLICIALES · Hace 2 h". The category is the post's first one (#94). */
-export function CardTags({
+export function CardMeta({
   category,
   published,
 }: {

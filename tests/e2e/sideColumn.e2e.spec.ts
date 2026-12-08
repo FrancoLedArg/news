@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test'
 
-import { addBlock } from '../../src/utils/db/blocks'
-import { livePostsPage } from '../../src/utils/db/posts'
+import { addBlock } from '@/utils/db/blocks'
+import { livePostsPage } from '@/utils/db/posts'
 import { emptyDatabase } from '../helpers/db'
 import { seedSite } from '../helpers/seed'
 

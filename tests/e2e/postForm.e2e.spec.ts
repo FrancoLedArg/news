@@ -1,15 +1,9 @@
 import { expect, type Page, test } from '@playwright/test'
 import sharp from 'sharp'
 
-import { addCategory } from '../../src/utils/db/categories'
-import { addImage } from '../../src/utils/db/images'
-import {
-  adminPostsPage,
-  postForEdit,
-  publishPost,
-  savePost,
-  trashPost,
-} from '../../src/utils/db/posts'
+import { addCategory } from '@/utils/db/categories'
+import { addImage } from '@/utils/db/images'
+import { adminPostsPage, postForEdit, publishPost, savePost, trashPost } from '@/utils/db/posts'
 import { emptyDatabase } from '../helpers/db'
 import { admin, login, seedStaff } from '../helpers/login'
 
@@ -133,7 +127,15 @@ test.describe('The post form (#177)', () => {
       page.waitForEvent('popup'),
       button(page, 'Vista previa').click(),
     ])
+    // Staff trying the preview are not readers: no visit and no share click is counted (#177).
+    const counted: string[] = []
+    preview.on('request', (request) => {
+      if (new URL(request.url()).pathname === '/count') counted.push(request.url())
+    })
     await expect(preview.getByRole('heading', { level: 1 })).toHaveText('Lluvia fuerte')
+    await preview.getByRole('button', { name: 'Copiar enlace' }).first().click()
+    await preview.waitForTimeout(500)
+    expect(counted).toEqual([])
     const bar = preview.getByRole('region', { name: 'Vista previa' })
     await expect(bar.getByRole('link', { name: 'Salir' })).toBeVisible()
     await bar.getByRole('link', { name: 'Volver a editar' }).click()

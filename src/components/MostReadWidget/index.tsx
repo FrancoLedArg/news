@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { AgeLabel } from '@/components/AgeLabel'
 import { WidgetCard } from '@/components/WidgetCard'
 import { mostReadPosts } from '@/utils/db/readerCounts'
+import { widgetNames } from '@/utils/blockInput'
 
 /**
  * Más leídas, design A (#93): the 5 most read posts of the last 7 days, numbered, each with its category and age.
@@ -11,7 +12,7 @@ import { mostReadPosts } from '@/utils/db/readerCounts'
 export async function MostReadWidget() {
   const posts = await mostReadPosts(new Date())
   return (
-    <WidgetCard title="Más leídas">
+    <WidgetCard title={widgetNames.mostRead}>
       <p className="-mt-1 mb-0.5 text-meta text-muted">De los últimos 7 días</p>
       {posts.length > 0 ? (
         <ol>
