@@ -4,6 +4,7 @@ import './styles.css'
 import { fontVariables } from '@/app/fonts'
 import { Banner } from '@/components/Banner'
 import { CategoryMenu } from '@/components/CategoryMenu'
+import { SiteFooter } from '@/components/SiteFooter'
 import { env } from '@/config/env'
 
 export const metadata = {
@@ -22,6 +23,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
         <CategoryMenu />
         <Banner />
         <main>{children}</main>
+        <SiteFooter />
       </body>
     </html>
   )
