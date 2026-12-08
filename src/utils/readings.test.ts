@@ -25,12 +25,13 @@ const dollar = (readAt: string, oficialAt = '2026-11-24T18:00:00.000Z') => ({
 })
 
 describe('The weather widget', () => {
-  it('shows the temperature, sky and today’s high and low, rounded', () => {
+  it('shows the temperature, sky and today’s high and low, rounded, and the reading’s time', () => {
     expect(weatherToShow(weather(minutesAgo(5)), now)).toEqual({
       temperature: '23°',
       sky: 'Nublado con tormenta sin precipitación',
       high: '21°',
       low: '20°',
+      time: '18:37',
     })
   })
 
@@ -48,6 +49,7 @@ describe('The weather widget', () => {
       sky: 'Nublado con tormenta sin precipitación',
       high: null,
       low: null,
+      time: '18:37',
     })
   })
 

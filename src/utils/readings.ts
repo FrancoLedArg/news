@@ -48,7 +48,10 @@ export function serviceStatus(readAt: Date | string | null | undefined, now: Dat
   return { down: !isRecent(readAt, now, hour), time }
 }
 
-/** What the weather widget shows, or null ("no disponible") when the last good reading is missing or over 1 hour old. */
+/**
+ * What the weather widget shows, with the reading's time, or null ("no disponible") when the last good reading is
+ * missing or over 1 hour old.
+ */
 export function weatherToShow(check: Check<Weather> | undefined, now: Date) {
   if (!check || !isRecent(check.checkedAt, now, hour)) return null
   const weather = check.data
@@ -59,6 +62,7 @@ export function weatherToShow(check: Check<Weather> | undefined, now: Date) {
     sky: weather.sky,
     high: temp(weather.high),
     low: temp(weather.low),
+    time: clock.format(new Date(check.checkedAt)),
   }
 }
 

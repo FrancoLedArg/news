@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { addCategory } from '@/utils/db/categories'
 import { addImage } from '@/utils/db/images'
-import { addPost, livePost, livePostsPage, mostReadPosts } from '@/utils/db/posts'
+import { addPost, keepReadingPosts, livePost, livePostsPage, mostReadPosts } from '@/utils/db/posts'
 import { addVisit } from '@/utils/db/readerCounts'
 
 import { emptyDatabase } from '../../../tests/helpers/db'
@@ -20,7 +20,7 @@ describe('Posts on the site', () => {
     politics = (await addCategory({ name: 'Política' })).id
   })
 
-  it('lists live posts newest first, page by page, and says when there is a next page', async () => {
+  it('lists live posts newest first, page by page, with the number of live posts', async () => {
     for (let i = 1; i <= 5; i++) {
       await addPost({
         title: `Nota ${i}`,
@@ -33,10 +33,10 @@ describe('Posts on the site', () => {
 
     const first = await livePostsPage({ page: 1, perPage: 2 })
     expect(first.posts.map((p) => p.title)).toEqual(['Nota 5', 'Nota 4'])
-    expect(first.hasNextPage).toBe(true)
+    expect(first.total).toBe(5)
     const last = await livePostsPage({ page: 3, perPage: 2 })
     expect(last.posts.map((p) => p.title)).toEqual(['Nota 1'])
-    expect(last.hasNextPage).toBe(false)
+    expect(last.total).toBe(5)
   })
 
   it('lists a category’s posts, its secondary ones too', async () => {
@@ -58,8 +58,63 @@ describe('Posts on the site', () => {
       categoryIds: [politics],
       publishedAt: minutesAgo(1),
     })
-    const { posts } = await livePostsPage({ page: 1, perPage: 10, categoryId: sports })
+    const { posts, total } = await livePostsPage({ page: 1, perPage: 10, categoryId: sports })
     expect(posts.map((p) => p.title)).toEqual(['De las dos', 'De deportes'])
+    expect(total).toBe(2)
+  })
+
+  it('gives a list post its first category and its publishing time, even on another category’s page', async () => {
+    await addPost({
+      title: 'De las dos',
+      summary: 'B',
+      categoryIds: [politics, sports],
+      publishedAt: minutesAgo(2),
+    })
+    await addPost({ title: 'Sin categoría', summary: 'B', categoryIds: [], publishedAt: now })
+    const home = await livePostsPage({ page: 1, perPage: 10 })
+    expect(home.posts.map((p) => [p.title, p.category, p.publishedAt])).toEqual([
+      ['Sin categoría', null, now],
+      ['De las dos', 'Política', minutesAgo(2)],
+    ])
+    const sportsPage = await livePostsPage({ page: 1, perPage: 10, categoryId: sports })
+    expect(sportsPage.posts[0].category).toBe('Política')
+  })
+
+  it('counts no posts in an empty category', async () => {
+    expect(await livePostsPage({ page: 1, perPage: 12, categoryId: sports })).toEqual({
+      posts: [],
+      total: 0,
+    })
+  })
+
+  it('picks Seguí leyendo: the 3 newest of the post’s main category, never the post itself', async () => {
+    const add = (title: string, categoryIds: number[], minutes: number) =>
+      addPost({ title, summary: 'B', categoryIds, publishedAt: minutesAgo(minutes) })
+    await add('Deportes vieja', [sports], 50)
+    await add('Deportes 3', [sports], 40)
+    await add('Deportes 2', [politics, sports], 30)
+    const post = await add('La nota', [sports], 20)
+    await add('Deportes 1', [sports], 10)
+    await add('Política nueva', [politics], 1)
+    await addPost({ title: 'Borrador', summary: 'B', categoryIds: [sports] })
+    const picked = await keepReadingPosts({ id: post.id, mainCategoryId: sports })
+    expect(picked.map((p) => p.title)).toEqual(['Deportes 1', 'Deportes 2', 'Deportes 3'])
+  })
+
+  it('fills Seguí leyendo with the newest posts of any category when the main one has too few', async () => {
+    const add = (title: string, categoryIds: number[], minutes: number) =>
+      addPost({ title, summary: 'B', categoryIds, publishedAt: minutesAgo(minutes) })
+    await add('Política vieja', [politics], 50)
+    await add('Política 2', [politics], 40)
+    const post = await add('La nota', [sports], 30)
+    await add('Deportes 1', [sports], 20)
+    await add('Política 1', [politics], 10)
+    const picked = await keepReadingPosts({ id: post.id, mainCategoryId: sports })
+    expect(picked.map((p) => p.title)).toEqual(['Deportes 1', 'Política 1', 'Política 2'])
+    // A post with no category gets the newest posts.
+    const lonely = await add('Sin categoría', [], 5)
+    const newest = await keepReadingPosts({ id: lonely.id, mainCategoryId: undefined })
+    expect(newest.map((p) => p.title)).toEqual(['Política 1', 'Deportes 1', 'La nota'])
   })
 
   it('gives a list post its cover image when it has one', async () => {
@@ -129,5 +184,42 @@ describe('Posts on the site', () => {
     await visit(draft.id)
     expect((await mostReadPosts(now)).map((p) => p.title)).toEqual(['Muy leída', 'Poco leída'])
     expect(await mostReadPosts(now, 1)).toHaveLength(1)
+  })
+
+  it('lists at most 5 Más leídas, leaves out the Papelera, and gives each its main category and time', async () => {
+    const visit = (post: number, times: number) =>
+      Promise.all(
+        Array.from({ length: times }, () =>
+          addVisit({ post, source: 'direct', device: 'computer', place: 'XX' }, now),
+        ),
+      )
+    const trashed = await addPost({
+      title: 'En la papelera',
+      summary: 'B',
+      categoryIds: [sports],
+      publishedAt: minutesAgo(90),
+      deletedAt: minutesAgo(5),
+    })
+    await visit(trashed.id, 20)
+    for (let i = 1; i <= 6; i++) {
+      const post = await addPost({
+        title: `Leída ${i}`,
+        summary: 'B',
+        categoryIds: i === 1 ? [politics, sports] : [sports],
+        publishedAt: minutesAgo(i),
+      })
+      await visit(post.id, 10 - i)
+    }
+
+    const most = await mostReadPosts(now)
+    expect(most.map((p) => p.title)).toEqual([
+      'Leída 1',
+      'Leída 2',
+      'Leída 3',
+      'Leída 4',
+      'Leída 5',
+    ])
+    expect(most[0]).toMatchObject({ category: 'Política', publishedAt: minutesAgo(1) })
+    expect(most[1].category).toBe('Deportes')
   })
 })

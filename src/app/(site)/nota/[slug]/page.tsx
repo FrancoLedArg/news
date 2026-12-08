@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { cache } from 'react'
 
 import { CountVisit } from '@/components/CountVisit'
+import { KeepReading } from '@/components/KeepReading'
 import { PostText } from '@/components/PostText'
 import { UploadedImage } from '@/components/UploadedImage'
 import { WithSideColumn } from '@/components/WithSideColumn'
@@ -49,7 +50,7 @@ export default async function PostPage({ params }: Props) {
 
   // shortcut: no "Por <autor>" until ticket 2 (#174) adds staff and posts.author_id.
   return (
-    <WithSideColumn>
+    <WithSideColumn sticky>
       <article className="mx-auto max-w-2xl">
         <h1 className="text-3xl font-bold">{post.title}</h1>
         <p className="mt-3 text-lg text-neutral-700">{post.summary}</p>
@@ -77,6 +78,7 @@ export default async function PostPage({ params }: Props) {
           <p className="mt-8 border-t pt-3 text-sm text-neutral-500">{post.credits}</p>
         )}
       </article>
+      <KeepReading post={post} />
       <CountVisit post={post.id} />
     </WithSideColumn>
   )

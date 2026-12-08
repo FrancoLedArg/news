@@ -115,7 +115,10 @@ export const postCategories = pgTable(
 
 export const blockType = pgEnum('block_type', ['ad', 'promo', 'widget'])
 export const blockLocation = pgEnum('block_location', ['banner', 'side'])
+/** The sources the timer checks (`widget_checks`). */
 export const widget = pgEnum('widget', ['weather', 'dollar'])
+/** The widgets staff can place in the side column (#93): the two sources plus Más leídas, which needs no check. */
+export const blockWidget = pgEnum('block_widget', ['weather', 'dollar', 'mostRead'])
 
 /** Ads, own promos and widgets in the banner and the side column. */
 export const blocks = pgTable('blocks', {
@@ -126,7 +129,7 @@ export const blocks = pgTable('blocks', {
   position: integer('position').notNull(),
   advertiser: text('advertiser'),
   name: text('name'),
-  widget: widget('widget'),
+  widget: blockWidget('widget'),
   link: text('link'),
   /** Argentina days, `YYYY-MM-DD`. */
   startDate: date('start_date', { mode: 'string' }),
@@ -134,7 +137,7 @@ export const blocks = pgTable('blocks', {
   imageId: integer('image_id').references(() => images.id),
   phoneImageId: integer('phone_image_id').references(() => images.id),
   active: boolean('active').notNull().default(true),
-  /** Height in the side column, in square slots. */
+  /** Height in the side column, in square slots. Widgets have a fixed height (`widgetSlots` in src/utils/db/blocks.ts). */
   slots: integer('slots').notNull().default(1),
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
   createdAt: createdAt(),

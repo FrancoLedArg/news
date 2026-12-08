@@ -1,7 +1,7 @@
-import { and, asc, desc, eq, exists, inArray, isNull, type SQL } from 'drizzle-orm'
+import { and, asc, desc, eq, exists, inArray, isNull, notInArray, sql, type SQL } from 'drizzle-orm'
 
 import { db } from '@/lib/db'
-import { images, postCategories, posts } from '@/lib/db/schema'
+import { categories, images, postCategories, posts } from '@/lib/db/schema'
 import { mostRead } from '@/utils/db/readerCounts'
 import { refreshSite } from '@/utils/refreshSite'
 import { slugify } from '@/utils/slugify'
@@ -16,11 +16,21 @@ const cover = {
   width: images.width,
   height: images.height,
 }
+/** The name of the post's first category (#94: every card shows it, even on another category's page). */
+const firstCategory = sql<string | null>`(${db
+  .select({ name: categories.name })
+  .from(postCategories)
+  .innerJoin(categories, eq(categories.id, postCategories.categoryId))
+  .where(eq(postCategories.postId, posts.id))
+  .orderBy(asc(postCategories.position))
+  .limit(1)})`
 const listColumns = {
   id: posts.id,
   title: posts.title,
   summary: posts.summary,
   slug: posts.slug,
+  publishedAt: posts.publishedAt,
+  category: firstCategory,
   cover,
 }
 
@@ -35,11 +45,21 @@ function livePosts(where: SQL | undefined) {
     .$dynamic()
 }
 
+/** The post is in the category, as its main one or not. */
+function inCategory(categoryId: number) {
+  return exists(
+    db
+      .select()
+      .from(postCategories)
+      .where(and(eq(postCategories.postId, posts.id), eq(postCategories.categoryId, categoryId))),
+  )
+}
+
 export type ListPost = Awaited<ReturnType<typeof livePostsPage>>['posts'][number]
 
 /**
- * One page of the Home page or of a category (`categoryId`): live posts, newest first, and whether there is a next
- * page.
+ * One page of the Home page or of a category (`categoryId`): live posts, newest first, and how many live posts the
+ * list has in all (for the page numbers).
  */
 export async function livePostsPage({
   page,
@@ -50,22 +70,33 @@ export async function livePostsPage({
   perPage: number
   categoryId?: number
 }) {
-  const inCategory =
-    categoryId === undefined
-      ? undefined
-      : exists(
-          db
-            .select()
-            .from(postCategories)
-            .where(
-              and(eq(postCategories.postId, posts.id), eq(postCategories.categoryId, categoryId)),
-            ),
-        )
-  // One more than a page tells whether there is a next one.
-  const rows = await livePosts(inCategory)
-    .limit(perPage + 1)
-    .offset((page - 1) * perPage)
-  return { posts: rows.slice(0, perPage), hasNextPage: rows.length > perPage }
+  const where = categoryId === undefined ? undefined : inCategory(categoryId)
+  const [rows, total] = await Promise.all([
+    livePosts(where)
+      .limit(perPage)
+      .offset((page - 1) * perPage),
+    db.$count(posts, and(live, where)),
+  ])
+  return { posts: rows, total }
+}
+
+/**
+ * Seguí leyendo (#91), under a post: the 3 newest live posts of its main category, filled with the newest of any
+ * category, never the post itself.
+ */
+export async function keepReadingPosts(post: { id: number; mainCategoryId: number | undefined }) {
+  const wanted = 3
+  const picked =
+    post.mainCategoryId === undefined
+      ? []
+      : await livePosts(
+          and(notInArray(posts.id, [post.id]), inCategory(post.mainCategoryId)),
+        ).limit(wanted)
+  if (picked.length === wanted) return picked
+  const others = await livePosts(notInArray(posts.id, [post.id, ...picked.map((p) => p.id)])).limit(
+    wanted - picked.length,
+  )
+  return [...picked, ...others]
 }
 
 /** The live post at an address, with its cover and its categories (main first), or undefined. */
@@ -85,7 +116,10 @@ export async function livePost(slug: string) {
   return { ...rest, categories: categories.map((c) => c.category) }
 }
 
-/** Más leídas (#93): the live posts most read in the last 7 days, most read first. */
+/**
+ * Más leídas (#93): the live posts most read in the last 7 days, most read first, each with its main category's
+ * name (null without one) and its first publish time.
+ */
 export async function mostReadPosts(now: Date, limit = 5) {
   const ranked = await mostRead(now)
   if (ranked.length === 0) return []
@@ -94,6 +128,8 @@ export async function mostReadPosts(now: Date, limit = 5) {
   const rows = await livePosts(inArray(posts.id, ids))
   return ids.flatMap((id) => rows.filter((p) => p.id === id)).slice(0, limit)
 }
+
+export type MostReadPost = Awaited<ReturnType<typeof mostReadPosts>>[number]
 
 type NewPost = {
   title: string
@@ -107,6 +143,8 @@ type NewPost = {
   categoryIds: number[]
   /** Set: the post is published, first at this time. */
   publishedAt?: Date
+  /** Set: the post is in the Papelera. */
+  deletedAt?: Date
 }
 
 /**
