@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import { type PathValue, useForm, useWatch } from 'react-hook-form'
 
 import { restorePostsFromTrash, sendPostToTrash } from '@/actions/postTrash'
 import {
@@ -16,18 +17,18 @@ import { AdminCrumbs } from '@/components/admin/AdminPage'
 import { Dialog } from '@/components/admin/Dialog'
 import { type EditorPhoto, PostEditor } from '@/components/admin/PostEditor'
 import { useToast } from '@/components/admin/Toasts'
+import { timeZone } from '@/utils/argentinaTime'
 import type { PostForEdit } from '@/utils/db/posts'
 import type { PostFields } from '@/utils/postInput'
 import { type Missing, missingToPublish } from '@/utils/postMissing'
+import { postState, postStateNames } from '@/utils/postState'
 import { readingMinutes } from '@/utils/readingMinutes'
+import { failedMessage } from '@/utils/refused'
 
 import { type Category, CategoryField } from './CategoryField'
 import { type Cover, CoverField } from './CoverField'
 import { MoreMenu } from './MoreMenu'
 import { useAutosave } from './useAutosave'
-import { timeZone } from '@/utils/argentinaTime'
-import { postState, postStateNames } from '@/utils/postState'
-import { failedMessage } from '@/utils/refused'
 
 type Saved = PostForEdit
 
@@ -53,6 +54,8 @@ type Held = {
  * After Nueva nota's first save the address becomes /notas/[id] (#170). A later refresh of the page (a server action
  * that refreshes the site, like + Nueva categoría) then draws the [id] page: a new form, mounted before this one is
  * gone. It takes over what this one holds, and saves what is missing.
+ * shortcut: module state, so it assumes one post form per tab; move it into a layout shared by nueva/ and [id]/ if a
+ * second form can ever mount at once.
  */
 let carried: (Held & { id: number }) | null = null
 
@@ -119,7 +122,11 @@ export function PostForm({
           }
     return { saved, held }
   })
-  const [values, setValues] = useState(start.held.values)
+  // React Hook Form holds the fields (#165); the autosave follows them through useWatch. No resolver: nothing is
+  // submitted, and Publicar checks with missingToPublish.
+  const form = useForm<PostFields>({ defaultValues: start.held.values })
+  // Every key has a default, so the watched values are whole PostFields.
+  const values = useWatch({ control: form.control }) as PostFields
   const [cover, setCover] = useState(start.held.cover)
   const [categories, setCategories] = useState(start.held.categories)
   const [photos, setPhotos] = useState(start.held.photos)
@@ -141,8 +148,8 @@ export function PostForm({
   const [asking, setAsking] = useState<'discard' | 'unpublish' | null>(null)
 
   const state = postState({ publishedAt, published: live, hasDraft })
-  const set = <K extends keyof PostFields>(key: K, value: PostFields[K]) =>
-    setValues((v) => ({ ...v, [key]: value }))
+  const set = <K extends keyof PostFields>(key: K, value: PathValue<PostFields, K>) =>
+    form.setValue(key, value, { shouldDirty: true })
 
   const save = useCallback(async (fields: PostFields) => {
     const id = idRef.current
@@ -237,7 +244,7 @@ export function PostForm({
       if (!saved) return { ok: false, message: result?.serverError }
       const fields = fieldsOf(saved)
       reset(fields)
-      setValues(fields)
+      form.reset(fields)
       setCover(saved.cover)
       setPhotos(saved.photos)
       setTextVersion((v) => v + 1)

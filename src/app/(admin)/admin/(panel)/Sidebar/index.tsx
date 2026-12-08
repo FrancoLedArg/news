@@ -21,11 +21,13 @@ import {
 } from '@hugeicons/core-free-icons'
 import { usePathname } from 'next/navigation'
 import { useTheme } from 'next-themes'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { signOut } from '@/actions/signOut'
 import { AdminLink } from '@/components/admin/AdminLink'
 import { can, type Permissions } from '@/lib/auth/permissions'
+import { useFocusTrap } from '@/hooks/useFocusTrap'
+import { useMenuKeys } from '@/hooks/useMenuKeys'
 
 type Item = { label: string; href: string; icon: IconSvgElement; needs?: Permissions }
 
@@ -124,36 +126,13 @@ export function Sidebar({
   }
 
   // The phone panel, from app-sidebar-1: focus inside, Tab stays inside, Esc closes and goes back to ☰.
-  useEffect(() => {
-    if (!open) return
-    const panel = panelRef.current
-    const items = () =>
-      Array.from(
-        panel?.querySelectorAll<HTMLElement>('button, [href], [tabindex]:not([tabindex="-1"])') ??
-          [],
-      )
-    items()[0]?.focus({ preventScroll: true })
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setOpen(false)
-        triggerRef.current?.focus({ preventScroll: true })
-        return
-      }
-      if (event.key !== 'Tab') return
-      const all = items()
-      const [first, last] = [all[0], all[all.length - 1]]
-      if (!first || !last) return
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault()
-        last.focus({ preventScroll: true })
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault()
-        first.focus({ preventScroll: true })
-      }
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [open])
+  useFocusTrap(panelRef, {
+    active: open,
+    onEscape: () => {
+      setOpen(false)
+      triggerRef.current?.focus({ preventScroll: true })
+    },
+  })
 
   const body = (phone: boolean) => (
     <>
@@ -275,43 +254,12 @@ function UserMenu({ user }: { user: MenuUser }) {
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
 
-  const close = (restoreFocus: boolean) => {
-    setOpen(false)
-    if (restoreFocus) triggerRef.current?.focus({ preventScroll: true })
-  }
-
-  // From app-sidebar-1: a click outside or Esc closes; arrows, Home and End move between the items.
-  useEffect(() => {
-    if (!open) return
-    const items = () =>
-      Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? [])
-    items()[0]?.focus({ preventScroll: true })
-    const onPointerDown = (event: Event) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      const all = items()
-      const index = all.indexOf(document.activeElement as HTMLElement)
-      const move = (to: number) => {
-        event.preventDefault()
-        all[(to + all.length) % all.length]?.focus({ preventScroll: true })
-      }
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        event.stopPropagation()
-        close(true)
-      } else if (event.key === 'ArrowDown') move(index + 1)
-      else if (event.key === 'ArrowUp') move(index - 1)
-      else if (event.key === 'Home') move(0)
-      else if (event.key === 'End') move(all.length - 1)
-    }
-    document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown, true)
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown, true)
-    }
-  }, [open])
+  useMenuKeys(open, {
+    root: rootRef,
+    menu: menuRef,
+    trigger: triggerRef,
+    onClose: () => setOpen(false),
+  })
 
   const item =
     'flex w-full cursor-pointer items-center gap-2.5 rounded-ui px-2.5 py-2 text-left hover:bg-nav-active'
@@ -351,7 +299,7 @@ function UserMenu({ user }: { user: MenuUser }) {
               </button>
             ))}
           </div>
-          <form action={signOut}>
+          <form action={() => void signOut()}>
             <button type="submit" role="menuitem" className={item}>
               {icon(Logout03Icon, 16)}
               Salir
@@ -364,7 +312,7 @@ function UserMenu({ user }: { user: MenuUser }) {
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={() => (open ? close(false) : setOpen(true))}
+        onClick={() => setOpen(!open)}
         className="flex w-full cursor-pointer items-center gap-2.5 border-t border-line p-2.5 text-left text-[13px] hover:bg-nav-active"
       >
         <span className="grid size-[30px] shrink-0 place-items-center rounded-full bg-chip text-[12px] font-bold text-fg">

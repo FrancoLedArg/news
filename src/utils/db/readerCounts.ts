@@ -157,6 +157,7 @@ export async function readersToday(now: Date) {
     days,
     sources: sources.map((key) => ({
       label: sourceLabels[key],
+      other: key === 'other',
       percent: pct(bySource.find((r) => r.key === key)?.count ?? 0),
     })),
     places: placeShares(byPlace),
@@ -314,6 +315,7 @@ export async function readStats(kind: PeriodKind, on: string | undefined, now: D
     sources: nowSources.map((s, i) => ({
       ...s,
       label: sourceLabels[s.key],
+      other: s.key === 'other',
       change: prevSources ? s.percent - prevSources[i].percent : null,
     })),
     places: placeShares(places),
@@ -359,7 +361,11 @@ export async function readPostStats(id: number, now: Date) {
     sharesPer100: visits ? (100 * shares) / visits : 0,
     olderThan30: lineFrom !== week.from,
     line: countsByDay(visitRows, lineFrom, today).map((r) => ({ ...r, partial: r.day === today })),
-    sources: shareOf(sources, visitRows).map((s) => ({ ...s, label: sourceLabels[s.key] })),
+    sources: shareOf(sources, visitRows).map((s) => ({
+      ...s,
+      label: sourceLabels[s.key],
+      other: s.key === 'other',
+    })),
     networks: shareOf(networks, shareRows).map((s) => ({ ...s, label: networkLabels[s.key] })),
   }
 }

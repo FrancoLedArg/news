@@ -40,6 +40,8 @@ const shortcuts = [
  * One rule for paste (Word, Google Docs) and for shortcuts (#169): any heading becomes a Subtítulo (h2), bold and
  * italic stay, every other format, colour, alignment and indent goes, and links that are not http(s) become plain
  * text (the save refuses them, #173).
+ * shortcut: desktop Word's lists (mso-list paragraphs) paste as plain paragraphs; add @lexical/clipboard's HTML import
+ * (outside the agreed packages, #169) if writers paste from Word often.
  */
 export function registerOnlyWhatTheSiteShows(editor: LexicalEditor) {
   const plainBlock = (node: ParagraphNode | HeadingNode) => {

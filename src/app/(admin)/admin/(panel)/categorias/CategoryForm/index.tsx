@@ -1,12 +1,9 @@
 'use client'
 
-import { zodResolver } from '@hookform/resolvers/zod'
-import { useHookFormAction } from '@next-safe-action/adapter-react-hook-form/hooks'
 import { useRouter } from 'next/navigation'
 
 import { saveCategoryAction } from '@/actions/categories'
-import { useLeaveGuard } from '@/components/admin/AdminLink'
-import { useToast } from '@/components/admin/Toasts'
+import { useAdminForm } from '@/hooks/useAdminForm'
 import { categoryFormInput } from '@/utils/categoryInput'
 import { slugify } from '@/utils/slugify'
 
@@ -33,39 +30,23 @@ const readOnly =
  */
 export function CategoryForm({ category }: { category?: Saved }) {
   const router = useRouter()
-  const toast = useToast()
-  const { form, handleSubmitWithAction } = useHookFormAction(
-    saveCategoryAction,
-    zodResolver(categoryFormInput),
-    {
-      formProps: {
-        defaultValues: {
-          id: category?.id,
-          name: category?.name ?? '',
-          description: category?.description ?? '',
-        },
-      },
-      actionProps: {
-        onSuccess: ({ data, input }) => {
-          form.reset(input)
-          if (!category) {
-            toast({ message: 'Categoría creada' })
-            if (data) router.replace(`/categorias/${data.id}`)
-            return
-          }
-          toast({ message: 'Cambios guardados' })
-          // The title, the breadcrumb and the old addresses come from the server.
-          router.refresh()
-        },
-        onError: ({ error }) => {
-          const message = error.serverError ?? error.validationErrors?._errors?.[0]
-          if (message) toast({ message, tone: 'error' })
-        },
-      },
+  const { form, handleSubmitWithAction } = useAdminForm(saveCategoryAction, categoryFormInput, {
+    defaultValues: {
+      id: category?.id,
+      name: category?.name ?? '',
+      description: category?.description ?? '',
     },
-  )
-  const { errors, isDirty, isSubmitting } = form.formState
-  useLeaveGuard(isDirty)
+    onSaved: (data) => {
+      if (!category) {
+        if (data) router.replace(`/categorias/${data.id}`)
+        return 'Categoría creada'
+      }
+      // The title, the breadcrumb and the old addresses come from the server.
+      router.refresh()
+      return 'Cambios guardados'
+    },
+  })
+  const { errors, isSubmitting } = form.formState
 
   const name = form.watch('name')
   const description = form.watch('description') ?? ''

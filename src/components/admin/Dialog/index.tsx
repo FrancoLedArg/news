@@ -3,10 +3,10 @@
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Cancel01Icon } from '@hugeicons/core-free-icons'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { type ReactNode, useEffect, useId, useRef } from 'react'
+import { type ReactNode, useId, useRef } from 'react'
 
-const focusable =
-  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+import { useFocusReturn, useFocusTrap } from '@/hooks/useFocusTrap'
+
 const ease: [number, number, number, number] = [0.2, 0, 0, 1]
 
 /**
@@ -36,44 +36,9 @@ export function Dialog({
   const panelRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const reduce = useReducedMotion()
-  // The latest onClose, so a parent's new function each render doesn't re-run the focus effect.
-  const closeRef = useRef(onClose)
-  useEffect(() => {
-    closeRef.current = onClose
-  })
-
-  useEffect(() => {
-    if (!open) return
-    const panel = panelRef.current
-    const back = document.activeElement as HTMLElement | null
-    const items = () => Array.from(panel?.querySelectorAll<HTMLElement>(focusable) ?? [])
-    // The first control after the ✕: in a confirm box that is Cancelar, the safe answer.
-    ;(items()[1] ?? items()[0] ?? panel)?.focus({ preventScroll: true })
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        closeRef.current()
-        return
-      }
-      if (event.key !== 'Tab') return
-      const all = items()
-      if (all.length === 0) return
-      const [first, last] = [all[0], all[all.length - 1]]
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault()
-        last.focus({ preventScroll: true })
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault()
-        first.focus({ preventScroll: true })
-      }
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('keydown', onKeyDown)
-      back?.focus({ preventScroll: true })
-    }
-  }, [open])
+  // The first control after the ✕: in a confirm box that is Cancelar, the safe answer.
+  useFocusTrap(panelRef, { active: open, onEscape: onClose, first: 1 })
+  useFocusReturn(open)
 
   const fade = { duration: reduce ? 0 : 0.18, ease }
   const out = { opacity: 0, transition: { duration: reduce ? 0 : 0.12, ease } }
@@ -85,7 +50,7 @@ export function Dialog({
           <motion.div
             aria-hidden="true"
             className="fixed inset-0 z-40 bg-black/25 dark:bg-black/60"
-            onClick={() => closeRef.current()}
+            onClick={onClose}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={out}
@@ -113,7 +78,7 @@ export function Dialog({
                   <button
                     type="button"
                     aria-label="Cerrar"
-                    onClick={() => closeRef.current()}
+                    onClick={onClose}
                     className="absolute end-4 top-4 grid size-7 cursor-pointer place-items-center rounded-ui text-muted hover:bg-chip hover:text-fg"
                   >
                     <HugeiconsIcon

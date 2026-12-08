@@ -55,7 +55,10 @@ export function AdsMap({ banner, side }: Lists) {
     startTransition(async () => {
       const result = await moveBlocksAction({ location, ids: list.map((b) => b.id) })
       if (!result || result.serverError || result.validationErrors) {
-        toast({ message: 'No se pudo guardar el orden. Intente de nuevo.', tone: 'error' })
+        toast({
+          message: result?.serverError ?? 'No se pudo guardar el orden. Intente de nuevo.',
+          tone: 'error',
+        })
         setLists({ banner, side })
       } else setSaid('Orden guardado')
       router.refresh()
@@ -88,6 +91,8 @@ export function AdsMap({ banner, side }: Lists) {
   const panel = editing && panelFor(lists[editing.location], editing)
 
   const place = (location: Place) => (
+    // shortcut: motion's Reorder sometimes moves a card past only one neighbour when heights differ a lot (the arrows
+    // and a second drag fix it); measure the layout on drag start or switch to a pointer-based sort if staff hit it.
     <Reorder.Group
       axis="y"
       values={lists[location].map((b) => b.id)}

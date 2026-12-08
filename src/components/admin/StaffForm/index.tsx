@@ -1,14 +1,11 @@
 'use client'
 
-import { zodResolver } from '@hookform/resolvers/zod'
-import { useHookFormAction } from '@next-safe-action/adapter-react-hook-form/hooks'
 import { useRouter } from 'next/navigation'
 import { type ReactNode, useId } from 'react'
 
 import type { saveStaffAction } from '@/actions/staff'
-import { useLeaveGuard } from '@/components/admin/AdminLink'
 import { AdminPage } from '@/components/admin/AdminPage'
-import { useToast } from '@/components/admin/Toasts'
+import { useAdminForm } from '@/hooks/useAdminForm'
 import { staffFormSchema } from '@/utils/staffForm'
 
 /**
@@ -36,33 +33,18 @@ export function StaffForm({
   children?: ReactNode
 }) {
   const router = useRouter()
-  const toast = useToast()
   const formId = useId()
-  const { form, action, handleSubmitWithAction } = useHookFormAction(
-    save,
-    zodResolver(staffFormSchema),
-    {
-      formProps: {
-        defaultValues: { id: staff?.id, name: staff?.name ?? '', email: staff?.email ?? '' },
-      },
-      actionProps: {
-        onSuccess: ({ data, input }) => {
-          form.reset(input)
-          if (!staff && data) {
-            toast({ message: 'Persona agregada.' })
-            router.replace(`/staff/${data.id}`)
-          } else {
-            toast({ message: 'Cambios guardados.' })
-            router.refresh()
-          }
-        },
-        onError: ({ error }) => {
-          if (error.serverError) toast({ message: error.serverError, tone: 'error' })
-        },
-      },
+  const { form, action, handleSubmitWithAction } = useAdminForm(save, staffFormSchema, {
+    defaultValues: { id: staff?.id, name: staff?.name ?? '', email: staff?.email ?? '' },
+    onSaved: (data) => {
+      if (!staff && data) {
+        router.replace(`/staff/${data.id}`)
+        return 'Persona agregada.'
+      }
+      router.refresh()
+      return 'Cambios guardados.'
     },
-  )
-  useLeaveGuard(form.formState.isDirty)
+  })
   const { errors } = form.formState
 
   const field = (name: 'name' | 'email', label: string, type = 'text') => {

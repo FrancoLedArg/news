@@ -16,6 +16,7 @@ import { listDate } from '@/utils/listDate'
 import { ListTools } from './ListTools'
 import { Pager } from './Pager'
 import { PostTable } from './PostTable'
+import { PostTrash } from './PostTrash'
 
 export const metadata: Metadata = { title: 'Notas' }
 
@@ -110,13 +111,11 @@ export default async function PostsPage({
         trash={trash}
         categories={categories}
       />
-      <PostTable
-        key={trash ? 'papelera' : 'notas'}
-        rows={rows}
-        trash={trash}
-        canDelete={can(user.role, { post: ['delete'] })}
-        empty={empty}
-      />
+      {trash ? (
+        <PostTrash rows={rows} canDelete={can(user.role, { post: ['delete'] })} empty={empty} />
+      ) : (
+        <PostTable rows={rows} empty={empty} />
+      )}
       <Pager
         page={pagina}
         perPage={perPage}

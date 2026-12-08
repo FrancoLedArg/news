@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 const pause = 2_000
 const atLeastEvery = 10_000
 const retryAfter = 10_000
+// The form's values are plain JSON (the text is Lexical's JSON): equal content is the same post.
+const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b)
 
 /**
  * The post form's autosave (#170): saves 2 s after typing stops, and at least every 10 s during non-stop typing.
@@ -38,7 +40,7 @@ export function useAutosave<T>(
     for (;;) {
       while (running.current) await running.current
       const sending = latest.current
-      if (sending === savedRef.current) return true
+      if (same(sending, savedRef.current)) return true
       firstChange.current = null
       running.current = saveRef.current(sending).catch(() => false)
       const ok = await running.current
@@ -60,7 +62,7 @@ export function useAutosave<T>(
   }, [failed, attempts, flush])
 
   useEffect(() => {
-    if (values === savedRef.current) return
+    if (same(values, savedRef.current)) return
     firstChange.current ??= Date.now()
     const wait = Math.min(pause, firstChange.current + atLeastEvery - Date.now())
     clearTimeout(timer.current)
@@ -78,5 +80,5 @@ export function useAutosave<T>(
     setSaved(next)
   }, [])
 
-  return { flush, reset, failed, unsaved: values !== saved || failed }
+  return { flush, reset, failed, unsaved: !same(values, saved) || failed }
 }

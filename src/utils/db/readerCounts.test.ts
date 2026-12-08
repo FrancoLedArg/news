@@ -148,11 +148,11 @@ describe("Start screen readers (today's numbers, Argentina time)", () => {
     const { sources, places } = await readersToday(today)
 
     expect(sources).toEqual([
-      { label: 'WhatsApp', percent: 50 },
-      { label: 'Facebook', percent: 0 },
-      { label: 'Google', percent: 25 },
-      { label: 'Directo', percent: 25 },
-      { label: 'Otros', percent: 0 },
+      { label: 'WhatsApp', percent: 50, other: false },
+      { label: 'Facebook', percent: 0, other: false },
+      { label: 'Google', percent: 25, other: false },
+      { label: 'Directo', percent: 25, other: false },
+      { label: 'Otros', percent: 0, other: true },
     ])
     expect(places.map((p) => [p.label, p.percent])).toEqual([
       ['Santiago del Estero', 50],

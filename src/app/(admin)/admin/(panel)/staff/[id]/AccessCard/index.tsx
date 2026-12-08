@@ -8,6 +8,7 @@ import { setStaffAccessAction, setStaffRoleAction } from '@/actions/staff'
 import { Dialog } from '@/components/admin/Dialog'
 import { useToast } from '@/components/admin/Toasts'
 import { roleNames, type Role } from '@/lib/auth/permissions'
+import { failedMessage } from '@/utils/refused'
 
 /**
  * Acceso al panel (#152 board 2B, #167): the role, and Quitar acceso (after a confirm) or Devolver acceso (at once).
@@ -23,7 +24,7 @@ export function AccessCard({
   const roleId = useId()
   const [confirming, setConfirming] = useState(false)
   const failed = ({ error }: { error: { serverError?: string } }) =>
-    toast({ message: error.serverError ?? 'No se pudo guardar. Intente de nuevo.', tone: 'error' })
+    toast({ message: error.serverError ?? failedMessage, tone: 'error' })
   const access = useAction(setStaffAccessAction, {
     onSuccess: () => {
       setConfirming(false)

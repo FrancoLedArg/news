@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import { AdminLink } from '@/components/admin/AdminLink'
 import { AdminPage } from '@/components/admin/AdminPage'
 import { Card } from '@/components/admin/Card'
-import { Kpi } from '@/components/admin/Kpi'
+import { Change, Kpi } from '@/components/admin/Kpi'
 import { LineChart } from '@/components/admin/LineChart'
 import { ShareBars } from '@/components/admin/ShareBars'
 import { env } from '@/config/env'
@@ -20,10 +20,8 @@ export default async function PostStatsPage({ params }: { params: Promise<{ id: 
   const s = id ? await readPostStats(id, new Date()) : null
   if (!s) notFound()
 
-  const change =
-    s.firstWeekVisits !== null && s.averageFirstWeek
-      ? (s.firstWeekVisits / s.averageFirstWeek - 1) * 100
-      : null
+  // The note under the numbers only when there is a comparison.
+  const compared = s.firstWeekVisits !== null && Boolean(s.averageFirstWeek)
 
   return (
     <AdminPage
@@ -66,14 +64,11 @@ export default async function PostStatsPage({ params }: { params: Promise<{ id: 
                 {s.old ? 'antes de que contáramos' : 'todavía cuenta'}
               </span>
             ) : (
-              change !== null && (
-                <span
-                  className={`text-[12.5px] tabular-nums ${change >= 0 ? 'text-ok-fg' : 'text-muted'}`}
-                >
-                  {change >= 0 ? '▲' : '▼'} {decimal(Math.abs(change))} % vs las notas del mes
-                  anterior
-                </span>
-              )
+              <Change
+                now={s.firstWeekVisits}
+                before={s.averageFirstWeek}
+                vs="las notas del mes anterior"
+              />
             )}
           </Kpi>
           <Kpi label="Compartidas" value={number(s.shares)}>
@@ -82,7 +77,7 @@ export default async function PostStatsPage({ params }: { params: Promise<{ id: 
             </span>
           </Kpi>
         </div>
-        {change !== null && (
+        {compared && (
           <p className="text-[12.5px] text-muted">
             Las notas del mes anterior: el promedio de las que se publicaron en los 30 días antes
             que esta, en sus primeros 7 días.

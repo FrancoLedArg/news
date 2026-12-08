@@ -1,13 +1,10 @@
 'use client'
 
-import { zodResolver } from '@hookform/resolvers/zod'
-import { useHookFormAction } from '@next-safe-action/adapter-react-hook-form/hooks'
 import type { ReactNode } from 'react'
 
 import { updateSocialLinks } from '@/actions/updateSocialLinks'
-import { useLeaveGuard } from '@/components/admin/AdminLink'
 import { AdminPage } from '@/components/admin/AdminPage'
-import { useToast } from '@/components/admin/Toasts'
+import { useAdminForm } from '@/hooks/useAdminForm'
 import { type SocialLinksForm, socialLinksSchema, socialNetworks } from '@/utils/socialLinks'
 
 /**
@@ -15,25 +12,12 @@ import { type SocialLinksForm, socialLinksSchema, socialNetworks } from '@/utils
  * The client side because Guardar sits in the page's title row and must know whether a save is running.
  */
 export function RedesForm({ links, children }: { links: SocialLinksForm; children: ReactNode }) {
-  const toast = useToast()
-  const { form, action, handleSubmitWithAction } = useHookFormAction(
+  const { form, action, handleSubmitWithAction } = useAdminForm(
     updateSocialLinks,
-    zodResolver(socialLinksSchema),
-    {
-      formProps: { defaultValues: links },
-      actionProps: {
-        onSuccess: ({ data }) => {
-          form.reset(data)
-          toast({ message: 'Cambios guardados.' })
-        },
-        onError: ({ error }) => {
-          if (error.serverError) toast({ message: error.serverError, tone: 'error' })
-        },
-      },
-    },
+    socialLinksSchema,
+    { defaultValues: links, onSaved: () => 'Cambios guardados.' },
   )
-  const { errors, isDirty } = form.formState
-  useLeaveGuard(isDirty)
+  const { errors } = form.formState
 
   return (
     <AdminPage

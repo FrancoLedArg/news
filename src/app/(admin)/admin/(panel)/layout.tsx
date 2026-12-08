@@ -16,7 +16,8 @@ import { Sidebar } from './Sidebar'
  */
 export default async function PanelLayout({ children }: { children: ReactNode }) {
   const { user } = await requireStaff()
-  // shortcut: layouts don't run again on every click, so the counts refresh on a reload or after a save.
+  // shortcut: layouts don't run again on every click, so the counts refresh on a reload or after a save; read them
+  // in a client part that polls or listens if staff need them live.
   const [posts, blocks] = await Promise.all([openPostsCount(), blockRuns()])
 
   return (

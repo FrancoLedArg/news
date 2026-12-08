@@ -2,7 +2,9 @@
 
 import { Delete02Icon, MoreHorizontalIcon, ViewOffSlashIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+
+import { useMenuKeys } from '@/hooks/useMenuKeys'
 
 const item =
   'flex w-full cursor-pointer items-center gap-2.5 rounded-ui px-2.5 py-2 text-left text-[14px] hover:bg-nav-active'
@@ -20,37 +22,12 @@ export function MoreMenu({
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
 
-  // As the user menu (app-sidebar-1): a click outside or Esc closes; arrows move between the items.
-  useEffect(() => {
-    if (!open) return
-    const items = () =>
-      Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])
-    items()[0]?.focus({ preventScroll: true })
-    const onPointerDown = (event: Event) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      const all = items()
-      const index = all.indexOf(document.activeElement as HTMLElement)
-      const move = (to: number) => {
-        event.preventDefault()
-        all[(to + all.length) % all.length]?.focus({ preventScroll: true })
-      }
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        event.stopPropagation()
-        setOpen(false)
-        triggerRef.current?.focus({ preventScroll: true })
-      } else if (event.key === 'ArrowDown') move(index + 1)
-      else if (event.key === 'ArrowUp') move(index - 1)
-    }
-    document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown, true)
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown, true)
-    }
-  }, [open])
+  useMenuKeys(open, {
+    root: rootRef,
+    menu: menuRef,
+    trigger: triggerRef,
+    onClose: () => setOpen(false),
+  })
 
   const pick = (run: () => void) => () => {
     setOpen(false)

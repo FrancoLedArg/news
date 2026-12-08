@@ -1,30 +1,37 @@
 'use client'
 
+import { zodResolver } from '@hookform/resolvers/zod'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Loading03Icon } from '@hugeicons/core-free-icons'
 import {
   type ChangeEvent,
   type ClipboardEvent,
-  type FormEvent,
   type KeyboardEvent,
   useEffect,
   useId,
   useRef,
   useState,
 } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
 
 import { authClient } from '@/lib/auth/client'
+import { staffFormSchema } from '@/utils/staffForm'
 
 const length = 6
 // Better Auth allows 3 codes a minute.
 const resendWait = 60
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 const empty = () => Array<string>(length).fill('')
+// The same email rule as the Staff form.
+const emailStep = staffFormSchema.pick({ email: true })
 
 /** Email → code (ADR 0017). The emailed link opens /ingresar#email=…&code=… and logs in by itself. */
 export function LoginForm({ next }: { next: string }) {
   const [step, setStep] = useState<'email' | 'code'>('email')
-  const [email, setEmail] = useState('')
+  // The email step is a React Hook Form form (#165); the six code boxes are one custom control.
+  const form = useForm({ resolver: zodResolver(emailStep), defaultValues: { email: '' } })
+  const email = useWatch({ control: form.control, name: 'email' })
+  const emailError = form.formState.errors.email?.message
   const [digits, setDigits] = useState(empty)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -44,7 +51,7 @@ export function LoginForm({ next }: { next: string }) {
   const signIn = (mail: string, otp: string) =>
     authClient.signIn.emailOtp({ email: mail, otp }).then(({ error }) => {
       if (!error) return window.location.assign(next)
-      setEmail(mail)
+      form.setValue('email', mail)
       setStep('code')
       setBusy(false)
       setError(
@@ -65,14 +72,10 @@ export function LoginForm({ next }: { next: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
   }, [])
 
-  async function send(event?: FormEvent) {
-    event?.preventDefault()
+  async function send({ email }: { email: string }) {
     setBusy(true)
     setError('')
-    const { error } = await authClient.emailOtp.sendVerificationOtp({
-      email: email.trim(),
-      type: 'sign-in',
-    })
+    const { error } = await authClient.emailOtp.sendVerificationOtp({ email, type: 'sign-in' })
     setBusy(false)
     if (error)
       return setError(
@@ -149,7 +152,11 @@ export function LoginForm({ next }: { next: string }) {
 
   if (step === 'email')
     return (
-      <form className="grid w-full max-w-[380px] gap-4" onSubmit={send}>
+      <form
+        className="grid w-full max-w-[380px] gap-4"
+        noValidate
+        onSubmit={form.handleSubmit(send)}
+      >
         <span className="logo mb-2.5 justify-self-center px-3.5 text-[26px]">BOTICA</span>
         <h1 className="text-center text-[26px] font-semibold tracking-[-0.01em]">
           Ingresar al panel
@@ -167,11 +174,11 @@ export function LoginForm({ next }: { next: string }) {
             className="field"
             placeholder="nombre@ejemplo.com"
             autoComplete="email"
-            required
             autoFocus
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            aria-invalid={emailError ? true : undefined}
+            {...form.register('email')}
           />
+          {emailError && <p className="text-[13.5px] font-medium text-hot-fg">{emailError}</p>}
         </div>
         {errorLine}
         <button
@@ -243,7 +250,7 @@ export function LoginForm({ next }: { next: string }) {
           <button
             type="button"
             className="cursor-pointer underline"
-            onClick={() => send()}
+            onClick={() => void send({ email: email.trim() })}
             disabled={busy}
           >
             Enviar otro código

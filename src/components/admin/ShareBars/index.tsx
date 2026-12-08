@@ -12,9 +12,7 @@ export function ShareBars({
       {rows.map((r) => (
         <li key={r.label} className="grid gap-1.5">
           <span className="flex justify-between gap-2.5 text-[13.5px]">
-            <span className={r.other || r.label === 'Otros' ? 'text-muted' : undefined}>
-              {r.label}
-            </span>
+            <span className={r.other ? 'text-muted' : undefined}>{r.label}</span>
             <b className="font-semibold tabular-nums">
               {r.percent} %
               {r.change != null && (
