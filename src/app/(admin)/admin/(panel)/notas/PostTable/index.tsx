@@ -198,7 +198,6 @@ export function PostTable({
                   )}
                   <td className={td}>
                     {row.cover ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- Next.js's image optimizer is off: one file per image (#168)
                       <img
                         src={row.cover}
                         alt=""

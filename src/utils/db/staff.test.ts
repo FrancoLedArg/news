@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { auth } from '@/lib/auth'
 import { addPost } from '@/utils/db/posts'
+import { emailTakenMessage } from '@/utils/staffForm'
 
 import { emptyDatabase } from '../../../tests/helpers/db'
 
@@ -31,7 +32,6 @@ describe('staff (#181)', () => {
 
   it('adds a new person as a guest with access, and changes a name and email', async () => {
     const saved = await saveStaff({ name: ' Sol Díaz ', email: 'Sol@Botica.test' })
-    if (saved === 'emailTaken') throw new Error('refused')
 
     expect(await staffMember(saved.id)).toMatchObject({
       name: 'Sol Díaz',
@@ -51,8 +51,12 @@ describe('staff (#181)', () => {
   it('refuses an email another person has, in any letter case', async () => {
     const { guest } = await two()
 
-    expect(await saveStaff({ name: 'Otra', email: 'ANA@botica.test' })).toBe('emailTaken')
-    expect(await saveStaff({ id: guest, name: 'Gus', email: 'ana@botica.test' })).toBe('emailTaken')
+    await expect(saveStaff({ name: 'Otra', email: 'ANA@botica.test' })).rejects.toThrow(
+      emailTakenMessage,
+    )
+    await expect(saveStaff({ id: guest, name: 'Gus', email: 'ana@botica.test' })).rejects.toThrow(
+      emailTakenMessage,
+    )
     // Their own email is fine.
     expect(await saveStaff({ id: guest, name: 'Gustavo', email: 'gus@botica.test' })).toEqual({
       id: guest,

@@ -27,5 +27,10 @@ Each package is pinned to an exact version in `package.json` (#171): update only
 | `@playwright/test` | 1.65.2 | `/microsoft/playwright` | |
 | `typescript` | 5.7.3 | — | |
 | `tsx` | 4.23.15 | — | Runs `pnpm seed` and loads TypeScript for Playwright. |
+| `vite-tsconfig-paths` | 6.1.1 | — | The `@/` paths in Vitest. |
+| `dotenv`, `cross-env` | 16.4.7, 7.0.3 | — | Load `.env` and set variables for the scripts, the seed and the tests (dev only). |
+| `eslint`, `eslint-config-next` | 9.39.5, 16.5.1 | — | `pnpm lint`; Next.js's own rules. |
+| `prettier` | 3.10.1 | — | Formatting, checked by `scripts/checks.sh`. |
+| `@types/node`, `@types/pg`, `@types/react`, `@types/react-dom` | 24.19.2, 8.23.1, 19.3.3, 19.2.3 | — | Types only. |
 
 React Bits Pro pieces come through its MCP (`mcp__react-bits-pro__*`), not Context7.

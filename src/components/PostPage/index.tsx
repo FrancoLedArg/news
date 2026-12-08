@@ -15,6 +15,7 @@ import { readingMinutes } from '@/utils/readingMinutes'
 import { AuthorBox } from './AuthorBox'
 import { PostEnd } from './PostEnd'
 import { ShareStrip } from './ShareStrip'
+import { timeZone } from '@/utils/argentinaTime'
 
 /** What the page shows: `livePost` on the site, `previewPost` in the admin's Vista previa. */
 export type PagePost = {
@@ -34,7 +35,7 @@ export type PagePost = {
 
 const formatDate = new Intl.DateTimeFormat('es-AR', {
   dateStyle: 'long',
-  timeZone: 'America/Argentina/Buenos_Aires',
+  timeZone,
 }).format
 
 /**

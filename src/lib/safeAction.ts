@@ -3,6 +3,7 @@ import * as z from 'zod'
 
 import { requireStaff } from '@/lib/auth/requireStaff'
 import type { Permissions } from '@/lib/auth/permissions'
+import { failedMessage, Refused } from '@/utils/refused'
 
 /**
  * Every admin server action starts here (#167): its `.metadata({ permission })` says what it needs, and the one
@@ -17,9 +18,10 @@ export const staffAction = createSafeActionClient({
       permission: z.custom<Permissions>((value) => typeof value === 'object' && value !== null),
     }),
   handleServerError(error) {
+    // A broken rule says why, in Spanish (#170); anything else stays in the server log.
+    if (error instanceof Refused) return error.message
     console.error('Admin action failed', error)
-    // Spanish for staff (#170); the details stay in the server log.
-    return 'No se pudo guardar. Intente de nuevo.'
+    return failedMessage
   },
 }).use(async ({ next, metadata }) => {
   // Not logged in → redirect to the login; no permission → forbidden. next-safe-action passes both on to Next.js.

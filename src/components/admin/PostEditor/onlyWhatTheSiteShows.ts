@@ -22,7 +22,7 @@ import {
   TextNode,
 } from 'lexical'
 
-import { isWebLink } from '@/utils/postBody'
+import { isWebLink } from '@/utils/links'
 
 // Bold is 1 and italic is 2 in Lexical's text format bits.
 const boldAndItalic = 1 | 2

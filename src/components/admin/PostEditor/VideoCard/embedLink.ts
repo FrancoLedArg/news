@@ -1,4 +1,4 @@
-import { isWebLink } from '@/utils/postBody'
+import { isWebLink } from '@/utils/links'
 
 /**
  * What the Video card saves for what the writer typed: the link, with `https://` added when it was left out

@@ -13,7 +13,8 @@ FROM node:${NODE_VERSION} AS builder
 WORKDIR /app
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
-ENV NODE_ENV=production
+# The image is built without .env (.dockerignore): src/config/env.ts skips its checks here; the running app checks them.
+ENV NODE_ENV=production SKIP_ENV_VALIDATION=1
 RUN corepack enable pnpm && pnpm build
 
 FROM node:${NODE_VERSION} AS runner

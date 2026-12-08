@@ -3,21 +3,15 @@
 import * as z from 'zod'
 
 import { staffAction } from '@/lib/safeAction'
-import { ImageRefused, maxUploadBytes, saveImage } from '@/utils/db/images'
-
-const cropBox = z.object({
-  left: z.number(),
-  top: z.number(),
-  width: z.number(),
-  height: z.number(),
-})
+import { maxUploadBytes, saveImage } from '@/utils/db/images'
+import { cropBox, imageAlt } from '@/utils/imageInput'
 
 /** The photo window's form: the file, the description and, when staff crop, the box as JSON. */
 const upload = z.preprocess(
   (form) => (form instanceof FormData ? Object.fromEntries(form) : form),
   z.object({
     file: z.file().max(maxUploadBytes),
-    alt: z.string().max(1000),
+    alt: imageAlt,
     crop: z
       .string()
       .optional()
@@ -35,17 +29,11 @@ const upload = z.preprocess(
 
 /**
  * The upload (#168): any logged-in staff member. The image is saved as soon as staff press Guardar in the photo
- * window, before the post or block is saved. Answers the image, or the reason it was refused (in Spanish).
+ * window, before the post or block is saved. Answers the image; a refusal's reason (in Spanish) comes back as the action's error.
  */
 export const uploadImage = staffAction
   .metadata({ permission: {} })
   .inputSchema(upload)
-  .action(async ({ parsedInput: { file, alt, crop } }) => {
-    try {
-      const image = await saveImage({ file: Buffer.from(await file.arrayBuffer()), alt, crop })
-      return { image }
-    } catch (error) {
-      if (error instanceof ImageRefused) return { error: error.message }
-      throw error
-    }
-  })
+  .action(async ({ parsedInput: { file, alt, crop } }) => ({
+    image: await saveImage({ file: Buffer.from(await file.arrayBuffer()), alt, crop }),
+  }))

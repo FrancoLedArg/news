@@ -5,15 +5,21 @@ import * as z from 'zod'
 
 import { staffAction } from '@/lib/safeAction'
 import { deleteStaff, saveStaff, setStaffAccess, setStaffRole } from '@/utils/db/staff'
+import { Refused } from '@/utils/refused'
 import { emailTakenMessage, staffFormSchema } from '@/utils/staffForm'
+import { dbId } from '@/utils/dbId'
 
-const staffId = z.number().int().positive()
+const staffId = dbId
 
+// A taken email goes under the Correo field.
 async function save(staff: z.output<typeof staffFormSchema>) {
-  const saved = await saveStaff(staff)
-  if (saved === 'emailTaken')
-    returnValidationErrors(staffFormSchema, { email: { _errors: [emailTakenMessage] } })
-  return saved
+  try {
+    return await saveStaff(staff)
+  } catch (error) {
+    if (error instanceof Refused && error.message === emailTakenMessage)
+      returnValidationErrors(staffFormSchema, { email: { _errors: [emailTakenMessage] } })
+    throw error
+  }
 }
 
 /** Guardar on a person's page, or on Nuevo Staff (#181). */

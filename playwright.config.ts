@@ -4,7 +4,7 @@ import 'dotenv/config'
 import { switchToTestDatabase } from './tests/helpers/testDatabase'
 
 // Browser tests empty and seed the database: the dev server they start and the tests share the test database.
-switchToTestDatabase()
+switchToTestDatabase('_e2e')
 // The seed and the upload tests write images: never in the media/ folder of your dev server.
 process.env.MEDIA_DIR = 'tests/.media-e2e'
 

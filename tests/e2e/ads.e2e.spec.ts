@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test'
 import sharp from 'sharp'
 
-import { argentinaDay, oneDay } from '../../src/utils/blockStatus'
+import { argentinaDay, oneDay } from '@/utils/argentinaTime'
 import { addBlock, blocksForMap, saveBlock } from '../../src/utils/db/blocks'
 import { addImage } from '../../src/utils/db/images'
 import { emptyDatabase } from '../helpers/db'
@@ -157,6 +157,13 @@ test.describe('Publicidad: the ads map and the ad panel (#180)', () => {
     await expect(page.getByText('Falta la imagen.')).toBeVisible()
 
     await page.getByLabel('Nombre (solo lo ve el equipo)').fill('Boletín por WhatsApp')
+    // Only a full http(s) address (#166), never a page of our own site.
+    await page.getByLabel('Enlace').fill('/publicidad')
+    await page.getByRole('button', { name: 'Guardar' }).click()
+    await expect(
+      page.getByText('Use una dirección que empiece con http:// o https://.'),
+    ).toBeVisible()
+    await page.getByLabel('Enlace').fill('')
     await page.getByRole('button', { name: 'Más alto' }).click()
     await page.getByRole('button', { name: 'Elegir imagen' }).click()
     const photoWindow = page.getByRole('dialog', { name: 'Imagen del anuncio' })
@@ -192,7 +199,7 @@ test.describe('Publicidad: the ads map and the ad panel (#180)', () => {
     await expect(card(page, 'Más leídas')).toContainText('Alto2 espacios')
   })
 
-  test('edits an ad: its run, Desactivar at once, unsaved changes, Duplicar and Eliminar', async ({
+  test('edits an ad: its run, Desactivar at once, unsaved changes and Eliminar', async ({
     page,
   }) => {
     await ad('Ruta 9 Automotores', -1, 59)
@@ -222,17 +229,10 @@ test.describe('Publicidad: the ads map and the ad panel (#180)', () => {
     await page.getByRole('button', { name: 'Activar' }).click()
     await expect(page.getByRole('button', { name: 'Desactivar' })).toBeVisible()
 
-    // ⋯ has only Duplicar: an Inactiva copy, last in its place.
-    await page.getByRole('button', { name: 'Más acciones' }).click()
-    await expect(page.getByRole('menuitem')).toHaveText(['Duplicar'])
-    await page.getByRole('menuitem', { name: 'Duplicar' }).click()
-    await toast(page, 'Copia creada')
-    await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
-    await expect(card(page, 'Ruta 9 Automotores')).toHaveCount(2)
-    await expect(card(page, 'Ruta 9 Automotores').nth(1)).toContainText('Inactiva')
+    // No Duplicar anywhere (#165): the panel has no ⋯ menu.
+    await expect(page.getByRole('button', { name: 'Más acciones' })).toHaveCount(0)
 
     // Eliminar asks, then the block goes to the Papelera; Restaurar brings it back as Inactiva.
-    await card(page, 'Ruta 9 Automotores').first().click()
     await page.getByRole('button', { name: 'Eliminar' }).click()
     await expect(
       page.getByRole('dialog', { name: '¿Eliminar «Ruta 9 Automotores»?' }),
@@ -242,7 +242,7 @@ test.describe('Publicidad: the ads map and the ad panel (#180)', () => {
       .getByRole('button', { name: 'Eliminar' })
       .click()
     await toast(page, '«Ruta 9 Automotores» pasó a la Papelera')
-    await expect(card(page, 'Ruta 9 Automotores')).toHaveCount(1)
+    await expect(card(page, 'Ruta 9 Automotores')).toHaveCount(0)
 
     await page.getByRole('link', { name: 'Papelera' }).click()
     await expect(page).toHaveURL(admin('/publicidad?estado=papelera'))
@@ -251,7 +251,7 @@ test.describe('Publicidad: the ads map and the ad panel (#180)', () => {
     await toast(page, 'Bloque restaurado')
     await expect(page.getByText('La Papelera está vacía.')).toBeVisible()
     await page.getByRole('link', { name: 'Publicidad', exact: true }).first().click()
-    await expect(card(page, 'Ruta 9 Automotores')).toHaveCount(2)
-    await expect(card(page, 'Ruta 9 Automotores').nth(1)).toContainText('Inactiva')
+    await expect(card(page, 'Ruta 9 Automotores')).toHaveCount(1)
+    await expect(card(page, 'Ruta 9 Automotores')).toContainText('Inactiva')
   })
 })

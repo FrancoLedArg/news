@@ -1,20 +1,12 @@
 import * as z from 'zod'
 
+import { dbId as id } from '@/utils/dbId'
+import { isWebLink, webLinkMessage } from '@/utils/links'
+
 /** The tallest a side ad can be, in slots (the #111 board's + / −). */
 export const maxSlots = 3
 
 const day = z.union([z.literal(''), z.iso.date('Escriba una fecha válida.')])
-const id = z.number().int().positive()
-
-// A full web address, or a page of our own site ("/publicidad").
-const isLink = (link: string) => {
-  if (/^\/(?!\/)/.test(link)) return true
-  try {
-    return ['http:', 'https:'].includes(new URL(link).protocol)
-  } catch {
-    return false
-  }
-}
 
 /**
  * The ad panel's fields (#111, #180), checked in the browser and again by `saveBlock` in src/utils/db/blocks.ts. No
@@ -44,8 +36,8 @@ export const blockFormSchema = z
     }
     if (!block.name) fail('name', block.type === 'ad' ? 'Falta el anunciante.' : 'Falta el nombre.')
     if (!block.imageId) fail('imageId', 'Falta la imagen.')
-    if (block.link && !isLink(block.link))
-      fail('link', 'Escriba una dirección completa, que empiece con https://')
+    // A full web address only (#166), never a page of our own site.
+    if (block.link && !isWebLink(block.link)) fail('link', webLinkMessage)
     if (block.type === 'ad') {
       if (!block.startDate) fail('startDate', 'Falta la fecha de inicio.')
       if (!block.endDate) fail('endDate', 'Falta la fecha de fin.')

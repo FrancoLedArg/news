@@ -3,7 +3,8 @@ import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm
 import { db } from '@/lib/db'
 import { blocks } from '@/lib/db/schema'
 import { type BlockFormInput, blockFormSchema } from '@/utils/blockInput'
-import { blockStatus, fitsIn, onSite } from '@/utils/blockStatus'
+import { isOnSite } from '@/utils/blockStatus'
+import { Refused } from '@/utils/refused'
 import { refreshSite } from '@/utils/refreshSite'
 
 type Location = (typeof blocks.$inferSelect)['location']
@@ -19,7 +20,7 @@ export async function blocksOnSite(location: Location, now: Date) {
     orderBy: [asc(blocks.position), asc(blocks.id)],
     with: { image: true, phoneImage: true },
   })
-  return rows.filter((block) => blockStatus(block, now) === onSite)
+  return rows.filter((block) => isOnSite(block, now))
 }
 
 /** Every block outside the Papelera, with what its state needs (`adState` in src/utils/blockStatus.ts). */
@@ -70,11 +71,10 @@ export async function saveBlock(input: BlockFormInput) {
   const old = block.id
     ? await db.query.blocks.findFirst({ where: eq(blocks.id, block.id) })
     : undefined
-  if (block.id && !old) throw new Error('El bloque ya no existe.')
+  if (block.id && !old) throw new Refused('El bloque ya no existe.')
   const location = old?.location ?? block.location
   if (old && (old.type === 'widget') !== (block.type === 'widget'))
-    throw new Error('Un widget no puede cambiar de tipo.')
-  if (!fitsIn(block.type, location)) throw new Error('Un widget va solo en la columna lateral.')
+    throw new Refused('Un widget no puede cambiar de tipo.')
 
   const widget = block.type === 'widget'
   const values = {
@@ -120,7 +120,7 @@ export async function moveBlocks(location: Location, ids: number[]) {
       .orderBy(asc(blocks.position), asc(blocks.id))
     const here = new Set(rows.map((r) => r.id))
     if (new Set(ids).size !== ids.length || ids.some((id) => !here.has(id)))
-      throw new Error('Otra persona cambió el mapa. Recargue la página.')
+      throw new Refused('Otra persona cambió el mapa. Recargue la página.')
     const order = [...ids, ...rows.map((r) => r.id).filter((id) => !ids.includes(id))]
     for (const [i, id] of order.entries()) {
       if (rows.find((r) => r.id === id)?.position !== i + 1)
@@ -165,20 +165,7 @@ export async function deleteBlocksForever(ids: number[]) {
   refreshSite()
 }
 
-/** Duplicar (the panel's ⋯): the same block, switched off, last in its place. */
-export async function duplicateBlock(id: number) {
-  const old = await db.query.blocks.findFirst({ where: eq(blocks.id, id) })
-  if (!old) throw new Error('El bloque ya no existe.')
-  const { id: _id, position: _position, createdAt: _c, updatedAt: _u, deletedAt: _d, ...copy } = old
-  const [row] = await db
-    .insert(blocks)
-    .values({ ...copy, active: false, position: lastIn(old.location) })
-    .returning()
-  refreshSite()
-  return row
-}
-
-/** Creates a block, last in its place. shortcut: no checks, for the seed and tests; the panel uses `saveBlock`. */
+/** Creates a block, last in its place, with no checks: for the seed and tests; the panel uses `saveBlock`. */
 export async function addBlock(
   block: Omit<typeof blocks.$inferInsert, 'id' | 'position' | 'createdAt' | 'updatedAt'>,
 ) {

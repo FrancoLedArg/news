@@ -91,11 +91,8 @@ describe('Categories', () => {
   })
 })
 
-/**
- * A post's categories in order, and its draft. shortcut: read straight from the tables, as no admin read of a post
- * exists yet; switch to the post form's read when #177 adds it.
- */
-async function postState(id: number) {
+/** A post's categories in order, and its draft, apart: postForEdit merges the draft over the row, so it can't. */
+async function rowAndDraft(id: number) {
   const rows = await db
     .select({ category: postCategories.categoryId })
     .from(postCategories)
@@ -171,13 +168,13 @@ describe('Deleting a category', () => {
 
     await deleteCategory(futbol, deportes)
 
-    expect((await postState(alone.id)).categories).toEqual([deportes])
-    expect((await postState(mixed.id)).categories).toEqual([deportes, policiales])
+    expect((await rowAndDraft(alone.id)).categories).toEqual([deportes])
+    expect((await rowAndDraft(mixed.id)).categories).toEqual([deportes, policiales])
     // Deportes takes Fútbol's place when Fútbol came first.
-    expect((await postState(both.id)).categories).toEqual([policiales, deportes])
-    expect((await postState(bothFirst.id)).categories).toEqual([deportes])
-    expect((await postState(trashed.id)).categories).toEqual([deportes])
-    expect(await postState(draft.id)).toEqual({
+    expect((await rowAndDraft(both.id)).categories).toEqual([policiales, deportes])
+    expect((await rowAndDraft(bothFirst.id)).categories).toEqual([deportes])
+    expect((await rowAndDraft(trashed.id)).categories).toEqual([deportes])
+    expect(await rowAndDraft(draft.id)).toEqual({
       categories: [policiales],
       draft: { title: 'Nuevo título', categoryIds: [policiales, deportes] },
     })

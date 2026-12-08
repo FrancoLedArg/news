@@ -1,5 +1,6 @@
 import * as z from 'zod'
 
+import { dbId } from '@/utils/dbId'
 import { slugify } from '@/utils/slugify'
 
 /** The category form's fields (#110), checked in the browser and again by src/utils/db/categories.ts. */
@@ -17,6 +18,6 @@ export const categoryInput = z.object({
 })
 
 /** The admin form sends the same fields, plus the category's `id` when it exists (none = new). */
-export const categoryFormInput = categoryInput.extend({ id: z.number().int().optional() })
+export const categoryFormInput = categoryInput.extend({ id: dbId.optional() })
 
 export type CategoryInput = z.input<typeof categoryInput>

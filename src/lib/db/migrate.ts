@@ -5,11 +5,25 @@ import { migrate } from 'drizzle-orm/node-postgres/migrator'
 import { Client } from 'pg'
 
 /**
- * Creates the database in `url` when it is missing (each worktree and test run uses its own), then applies the
- * migrations in src/lib/db/migrations it has not had yet. Runs at app start (src/instrumentation.ts), before tests
- * and before the seed. A failure throws, so the app never runs on an old schema.
+ * Creates the database in `url` when it is missing (each worktree and test run uses its own; production's comes from
+ * Docker Compose), then applies the migrations in src/lib/db/migrations it has not had yet. Runs at app start
+ * (src/instrumentation.ts), before tests and before the seed. A failure throws, so the app never runs on an old schema.
  */
 export async function migrateDatabase(url: string) {
+  if (process.env.NODE_ENV !== 'production') await createIfMissing(url)
+  const client = new Client({ connectionString: url })
+  await client.connect()
+  try {
+    await migrate(drizzle({ client }), {
+      // The Docker image copies this folder next to server.js (Dockerfile).
+      migrationsFolder: path.join(process.cwd(), 'src/lib/db/migrations'),
+    })
+  } finally {
+    await client.end()
+  }
+}
+
+async function createIfMissing(url: string) {
   const name = decodeURIComponent(new URL(url).pathname.slice(1))
   const server = new URL(url)
   server.pathname = '/postgres'
@@ -21,16 +35,5 @@ export async function migrateDatabase(url: string) {
     if (!rowCount) await admin.query(`create database "${name.replaceAll('"', '""')}"`)
   } finally {
     await admin.end()
-  }
-
-  const client = new Client({ connectionString: url })
-  await client.connect()
-  try {
-    await migrate(drizzle({ client }), {
-      // The Docker image copies this folder next to server.js (Dockerfile).
-      migrationsFolder: path.join(process.cwd(), 'src/lib/db/migrations'),
-    })
-  } finally {
-    await client.end()
   }
 }

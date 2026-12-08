@@ -1,9 +1,11 @@
 import { and, asc, eq, exists, inArray, ne, or, sql, type AnyColumn } from 'drizzle-orm'
 
-import { db } from '@/lib/db'
+import { db, type Tx } from '@/lib/db'
 import { categories, categoryOldSlugs, postCategories, posts } from '@/lib/db/schema'
 import { categoryInput, type CategoryInput } from '@/utils/categoryInput'
+import type { PostFields } from '@/utils/postInput'
 import { refreshSite } from '@/utils/refreshSite'
+import { Refused } from '@/utils/refused'
 import { slugify } from '@/utils/slugify'
 
 const menuColumns = { id: categories.id, name: categories.name, slug: categories.slug }
@@ -30,9 +32,8 @@ export async function categoryByOldSlug(slug: string) {
 }
 
 /** The draft's categories (unpublished changes, main first), or undefined when it has none. */
-function draftCategoryIds(draft: unknown): number[] | undefined {
-  const ids = (draft as { categoryIds?: unknown } | null)?.categoryIds
-  return Array.isArray(ids) ? ids.filter(Number.isInteger) : undefined
+function draftCategoryIds(draft: Partial<PostFields> | null): number[] | undefined {
+  return draft?.categoryIds
 }
 
 /** The draft's categories include `category`. */
@@ -99,13 +100,8 @@ export async function categoryForEdit(id: number) {
   return { ...category, oldSlugs: oldSlugs.map((o) => o.slug), posts: used.length, shared }
 }
 
-/** A rule a category save or delete broke, in Spanish for staff (#170). Actions show its message. */
-export class CategoryError extends Error {}
-
 export const nameTaken = 'Ya existe una categoría con ese nombre.'
 const gone = 'La categoría ya no existe.'
-
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
 /**
  * Gives `slug` to category `id`: refused when another category has it; an old address with the same slug now
@@ -116,7 +112,7 @@ async function claimSlug(tx: Tx, slug: string, id?: number) {
     .select({ id: categories.id })
     .from(categories)
     .where(and(eq(categories.slug, slug), id === undefined ? undefined : ne(categories.id, id)))
-  if (taken) throw new CategoryError(nameTaken)
+  if (taken) throw new Refused(nameTaken)
   await tx.delete(categoryOldSlugs).where(eq(categoryOldSlugs.slug, slug))
 }
 
@@ -145,7 +141,7 @@ export async function updateCategory(id: number, input: CategoryInput) {
   const slug = slugify(name)
   const category = await db.transaction(async (tx) => {
     const [current] = await tx.select().from(categories).where(eq(categories.id, id)).for('update')
-    if (!current) throw new CategoryError(gone)
+    if (!current) throw new Refused(gone)
     if (current.slug !== slug) {
       await claimSlug(tx, slug, id)
       await tx.insert(categoryOldSlugs).values({ slug: current.slug, categoryId: id })
@@ -170,17 +166,17 @@ export async function deleteCategory(id: number, moveTo?: number) {
   const target = moveTo === id ? undefined : moveTo
   await db.transaction(async (tx) => {
     const [category] = await tx.select().from(categories).where(eq(categories.id, id)).for('update')
-    if (!category) throw new CategoryError(gone)
+    if (!category) throw new Refused(gone)
     if (target === undefined) {
       if ((await tx.$count(posts, usedBy(id))) > 0)
-        throw new CategoryError('Tiene notas: elija a qué categoría pasarlas.')
+        throw new Refused('Tiene notas: elija a qué categoría pasarlas.')
     } else {
       const [chosen] = await tx
         .select({ id: categories.id })
         .from(categories)
         .where(eq(categories.id, target))
         .for('update')
-      if (!chosen) throw new CategoryError('La categoría elegida ya no existe.')
+      if (!chosen) throw new Refused('La categoría elegida ya no existe.')
 
       // Posts already in the target: it takes the deleted one's place when that came first, then the deleted one goes.
       await tx.execute(
@@ -215,7 +211,7 @@ export async function deleteCategory(id: number, moveTo?: number) {
         const ids = new Set(draftCategoryIds(post.draft)!.map((c) => (c === id ? target : c)))
         await tx
           .update(posts)
-          .set({ draft: { ...(post.draft as object), categoryIds: [...ids] } })
+          .set({ draft: { ...post.draft, categoryIds: [...ids] } })
           .where(eq(posts.id, post.id))
       }
 

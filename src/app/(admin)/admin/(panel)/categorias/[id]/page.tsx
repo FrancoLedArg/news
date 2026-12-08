@@ -6,12 +6,14 @@ import { categoriesAZ, categoryForEdit } from '@/utils/db/categories'
 
 import { CategoryForm, categoryFormId } from '../CategoryForm'
 import { DeleteBox } from './DeleteBox'
+import { idParam } from '@/utils/dbId'
 
 /** A category's page (#110): the form, with Eliminar and Guardar in the title row. */
 export default async function CategoryPage({ params }: { params: Promise<{ id: string }> }) {
   await requireStaff({ category: ['edit'] })
   const { id } = await params
-  const category = /^\d{1,9}$/.test(id) ? await categoryForEdit(Number(id)) : undefined
+  const categoryId = idParam(id)
+  const category = categoryId && (await categoryForEdit(categoryId))
   if (!category) notFound()
   const others = (await categoriesAZ()).filter((c) => c.id !== category.id)
 

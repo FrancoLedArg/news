@@ -1,6 +1,8 @@
 import { inflateRawSync } from 'node:zlib'
 
-import { argentinaDay, dayMonth, timeZone } from './blockStatus'
+import * as z from 'zod'
+
+import { argentinaDay, dayMonth, timeZone } from './argentinaTime'
 
 // Sources and their rules: docs/research/weather-and-dollar-sources.md and #49.
 export const smnURL = 'https://ssl.smn.gob.ar/dpd/zipopendata.php'
@@ -145,21 +147,22 @@ export async function readWeather(now: Date): Promise<Weather> {
   }
 }
 
+// DolarApi's answer, an outside input: each house's prices and when they were set.
+const dolarApiRate = z.looseObject({
+  casa: z.string(),
+  compra: z.number().positive(),
+  venta: z.number().positive(),
+  fechaActualizacion: z.string().refine((at) => !Number.isNaN(Date.parse(at))),
+})
+
 export async function readDollar(): Promise<Dollar> {
-  const rates = JSON.parse((await download(dolarApiURL)).toString('utf8')) as unknown
+  const answer: unknown = JSON.parse((await download(dolarApiURL)).toString('utf8'))
+  const rates = Array.isArray(answer) ? answer : []
   const rate = (casa: string) => {
-    const r = Array.isArray(rates) ? rates.find((x) => x?.casa === casa) : undefined
-    const priceAt = new Date(r?.fechaActualizacion)
-    if (
-      !finite(r?.compra) ||
-      !finite(r?.venta) ||
-      r.compra <= 0 ||
-      r.venta <= 0 ||
-      isNaN(priceAt.getTime())
-    ) {
-      throw new Error(`DolarApi had no ${casa} price`)
-    }
-    return { buy: r.compra as number, sell: r.venta as number, priceAt: priceAt.toISOString() }
+    const found = dolarApiRate.safeParse(rates.find((x) => x?.casa === casa))
+    if (!found.success) throw new Error(`DolarApi had no ${casa} price`)
+    const { compra, venta, fechaActualizacion } = found.data
+    return { buy: compra, sell: venta, priceAt: new Date(fechaActualizacion).toISOString() }
   }
   return { oficial: rate('oficial'), blue: rate('blue') }
 }

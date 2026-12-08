@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-import { embedNetwork } from './links'
+import { embedNetwork, webLinkMessage } from './links'
 
 /**
  * A post's text (`posts.body` and the body inside `draft`): Lexical's saved JSON, with our four cards (#169).
@@ -12,11 +12,7 @@ import { embedNetwork } from './links'
  * - `completeBody`: checked on Publicar. Each card has what the site needs, with the "Falta" words of #169.
  */
 
-/** True for an address the text may link to: only `http://` and `https://` (#169). The editor uses it too. */
-export const isWebLink = (url: string) => /^https?:\/\//i.test(url) && URL.canParse(url)
-export const webLinkMessage = 'Use una dirección que empiece con http:// o https://.'
-
-const httpLink = z.string().refine(isWebLink, { message: webLinkMessage })
+const httpLink = z.httpUrl({ error: webLinkMessage })
 
 // Lexical's own bookkeeping fields (version, direction, indent…) stay; the fields that matter are checked.
 const textNode = z.looseObject({

@@ -6,7 +6,6 @@ import {
   blocksInTrash,
   blocksOnSite,
   deleteBlocksForever,
-  duplicateBlock,
   moveBlocks,
   restoreBlocks,
   saveBlock,
@@ -240,27 +239,6 @@ describe('The ads map and the ad panel (#180)', () => {
     await deleteBlocksForever([a.id, b.id])
     expect(await blocksInTrash()).toEqual([])
     expect(ids(await blocksForMap())).toEqual([b.id])
-  })
-
-  it('duplicates a block as an Inactiva copy, last in its place', async () => {
-    const img = await image('a.webp')
-    const ad = await saveBlock({
-      location: 'banner',
-      type: 'ad',
-      name: 'Corralón',
-      ...run,
-      imageId: img.id,
-    })
-    await addBlock({ type: 'promo', location: 'banner' })
-    const copy = await duplicateBlock(ad.id)
-    expect(copy).toMatchObject({
-      advertiser: 'Corralón',
-      imageId: img.id,
-      endDate: '2026-11-30',
-      active: false,
-      position: 3,
-    })
-    expect(copy.id).not.toBe(ad.id)
   })
 
   it('reads the map with images, in each place’s order', async () => {

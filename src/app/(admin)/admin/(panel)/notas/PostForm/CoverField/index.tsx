@@ -46,7 +46,6 @@ export function CoverField({
       {cover ? (
         <div className="grid gap-1.5">
           <div className="relative aspect-video overflow-hidden rounded-[4px] bg-chip">
-            {/* eslint-disable-next-line @next/next/no-img-element -- one file per image, no optimizer (#168) */}
             <img
               src={cover.url}
               alt={cover.alt}

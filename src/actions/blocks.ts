@@ -7,15 +7,15 @@ import { staffAction } from '@/lib/safeAction'
 import { blockFormSchema } from '@/utils/blockInput'
 import {
   deleteBlocksForever,
-  duplicateBlock,
   moveBlocks,
   restoreBlocks,
   saveBlock,
   setBlockActive,
   trashBlock,
 } from '@/utils/db/blocks'
+import { dbId } from '@/utils/dbId'
 
-const id = z.number().int().positive()
+const id = dbId
 // shortcut: the blocks' Papelera has no pages (a newspaper has a handful of ads); add paging past 100.
 const ids = z.array(id).min(1).max(100)
 const manage: { permission: Permissions } = { permission: { block: ['manage'] } }
@@ -55,9 +55,3 @@ export const deleteBlocksAction = staffAction
   .metadata(manage)
   .inputSchema(z.object({ ids }))
   .action(async ({ parsedInput }) => deleteBlocksForever(parsedInput.ids))
-
-/** Duplicar, in the panel's ⋯ menu: returns the copy's id. */
-export const duplicateBlockAction = staffAction
-  .metadata(manage)
-  .inputSchema(z.object({ id }))
-  .action(async ({ parsedInput }) => ({ id: (await duplicateBlock(parsedInput.id)).id }))

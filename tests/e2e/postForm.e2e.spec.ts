@@ -3,7 +3,13 @@ import sharp from 'sharp'
 
 import { addCategory } from '../../src/utils/db/categories'
 import { addImage } from '../../src/utils/db/images'
-import { adminPostsPage, postForEdit, publishPost, savePost } from '../../src/utils/db/posts'
+import {
+  adminPostsPage,
+  postForEdit,
+  publishPost,
+  savePost,
+  trashPost,
+} from '../../src/utils/db/posts'
 import { emptyDatabase } from '../helpers/db'
 import { admin, login, seedStaff } from '../helpers/login'
 
@@ -189,5 +195,26 @@ test.describe('The post form (#177)', () => {
     await toast(page, 'Nota enviada a la Papelera')
     await page.waitForURL(admin('/notas'))
     expect((await adminPostsPage({ page: 1, state: 'papelera' })).total).toBe(1)
+  })
+
+  test('shows why a save was refused, in Spanish', async ({ page }) => {
+    const { id } = await savePost({ title: 'En otra pestaña' }, staffId)
+    await page.goto(admin(`/notas/${id}`))
+    // Someone sends it to the Papelera meanwhile: the next autosave is refused, and says why.
+    await trashPost(id)
+    await page.getByLabel('Título').fill('En otra pestaña, cambiada')
+    await expect(page.getByRole('alert').filter({ hasText: 'Papelera' })).toHaveText(
+      'La nota está en la Papelera.',
+    )
+  })
+
+  test('answers a bad or missing post address with the admin’s Spanish 404', async ({ page }) => {
+    for (const path of ['/notas/999999', '/notas/99999999999', '/notas/abc', '/estadisticas/0']) {
+      await page.goto(admin(path))
+      await expect(page.getByRole('heading', { name: 'Página no encontrada' })).toBeVisible()
+    }
+    // A wrong day in the address falls back to the opening period instead of failing.
+    await page.goto(admin('/estadisticas?periodo=mes&dia=2026-00-10'))
+    await expect(page.getByRole('heading', { name: 'Estadísticas', level: 1 })).toBeVisible()
   })
 })

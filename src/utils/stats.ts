@@ -1,9 +1,17 @@
-import { argentinaDay, dayMonth, oneDay, timeZone } from './blockStatus'
+import {
+  addDays,
+  argentinaDay,
+  dayAndMonth,
+  dayMonth,
+  daysBetween,
+  noon,
+  timeZone,
+} from './argentinaTime'
 import type { Network, Source } from './readerCounts'
 
 /**
  * The statistics page's pure rules (#112): periods, first weeks, publish slots and shares. Days are Argentina
- * `YYYY-MM-DD` strings. The reads that feed them come back in ticket 11 (#183), on src/utils/db/readerCounts.ts.
+ * `YYYY-MM-DD` strings (src/utils/argentinaTime.ts).
  */
 
 /** The statistics page's address inside the admin. */
@@ -32,13 +40,6 @@ const months =
   )
 const day = (d: string) => new Date(`${d}T00:00:00Z`)
 const iso = (d: Date) => d.toISOString().slice(0, 10)
-export const addDays = (d: string, n: number) => iso(new Date(day(d).getTime() + n * oneDay))
-export const daysBetween = (a: string, b: string) =>
-  Math.round((day(b).getTime() - day(a).getTime()) / oneDay)
-// Noon, so the Argentina day never slips to its neighbour.
-const noon = (d: string) => new Date(`${d}T12:00:00-03:00`)
-/** "24/11" for an Argentina day string. */
-export const dayAndMonth = (d: string) => dayMonth(noon(d))
 const min = (a: string, b: string) => (a < b ? a : b)
 
 /**

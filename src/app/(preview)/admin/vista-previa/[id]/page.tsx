@@ -7,6 +7,7 @@ import { SiteHeader } from '@/components/SiteHeader'
 import { env } from '@/config/env'
 import { requireStaff } from '@/lib/auth/requireStaff'
 import { previewPost } from '@/utils/db/posts'
+import { idParam } from '@/utils/dbId'
 
 const barButton = 'px-3 pt-1.5 pb-1 text-[13px] leading-none font-bold tracking-[0.1em] uppercase'
 
@@ -17,7 +18,8 @@ const barButton = 'px-3 pt-1.5 pb-1 text-[13px] leading-none font-bold tracking-
 export default async function PreviewPage({ params }: { params: Promise<{ id: string }> }) {
   await requireStaff({ post: ['edit'] })
   const { id } = await params
-  const post = /^\d{1,9}$/.test(id) ? await previewPost(Number(id)) : undefined
+  const postId = idParam(id)
+  const post = postId && (await previewPost(postId))
   if (!post) notFound()
 
   return (

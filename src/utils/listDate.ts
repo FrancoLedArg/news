@@ -1,4 +1,4 @@
-import { argentinaDay, oneDay, timeZone } from '@/utils/blockStatus'
+import { argentinaDay, oneDay, timeZone } from '@/utils/argentinaTime'
 
 // Fixed, so the server and every browser write the same words (ICU data differs between them).
 const weekdays = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']

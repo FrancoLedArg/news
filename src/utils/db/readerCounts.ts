@@ -1,8 +1,8 @@
 import { sql, type SQL } from 'drizzle-orm'
 
 import { db } from '@/lib/db'
-import { postsForStats } from '@/utils/db/posts'
-import { argentinaDay, oneDay } from '@/utils/blockStatus'
+import { livePostsByIds, postsForStats } from '@/utils/db/posts'
+import { addDays, argentinaDay, daysBetween, oneDay } from '@/utils/argentinaTime'
 import {
   networks,
   sources,
@@ -12,9 +12,7 @@ import {
   type Source,
 } from '@/utils/readerCounts'
 import {
-  addDays,
   countsByDay,
-  daysBetween,
   firstWeek,
   networkLabels,
   openingDay,
@@ -29,40 +27,41 @@ import {
 
 /**
  * Reader statistics (ADR 0010): running totals per Argentina day in `reader_site_counts` and `reader_post_counts`.
- * Counting a visit refreshes nothing: no page shows the counts, so these writes skip `refreshSite()`.
+ * These writes skip `refreshSite()`: Más leídas follows the 30-minute timer (ADR 0013), and a refresh per visit would
+ * throw the cache away.
  */
 
-function addSite(day: string, kind: SiteKind, key: string) {
+function addSiteCount(day: string, kind: SiteKind, key: string) {
   return db.execute(sql`
     insert into reader_site_counts (day, kind, key, count) values (${day}, ${kind}, ${key}, 1)
-    on conflict (day, kind, key) do update set count = reader_site_counts.count + 1`)
+    on conflict (day, kind, key) do update set count = reader_site_counts.count + 1, updated_at = now()`)
 }
 
 // A post id that doesn't exist adds nothing.
-function addPost(day: string, post: number, kind: PostKind, key: string) {
+function addPostCount(day: string, post: number, kind: PostKind, key: string) {
   return db.execute(sql`
     insert into reader_post_counts (day, post_id, kind, key, count)
     select ${day}, ${post}, ${kind}, ${key}, 1 where exists (select 1 from posts where id = ${post})
-    on conflict (day, post_id, kind, key) do update set count = reader_post_counts.count + 1`)
+    on conflict (day, post_id, kind, key) do update set count = reader_post_counts.count + 1, updated_at = now()`)
 }
 
-/** One counted page view, on the day of `now` in Argentina. */
+/** One counted visit, on the day of `now` in Argentina. */
 export async function addVisit(
   visit: { post?: number; source: Source; device: 'phone' | 'computer'; place: string },
   now = new Date(),
 ) {
   const day = argentinaDay(now)
   await Promise.all([
-    addSite(day, 'source', visit.source),
-    addSite(day, 'device', visit.device),
-    addSite(day, 'place', visit.place),
-    visit.post && addPost(day, visit.post, 'source', visit.source),
+    addSiteCount(day, 'source', visit.source),
+    addSiteCount(day, 'device', visit.device),
+    addSiteCount(day, 'place', visit.place),
+    visit.post && addPostCount(day, visit.post, 'source', visit.source),
   ])
 }
 
 /** One click on a post's share button. */
 export async function addShare(post: number, network: Network, now = new Date()) {
-  await addPost(argentinaDay(now), post, 'share', network)
+  await addPostCount(argentinaDay(now), post, 'share', network)
 }
 
 type Row = { day?: string; post?: number; key?: string; count: number }
@@ -115,12 +114,21 @@ export async function mostRead(now: Date) {
   const rows = await sumRows(
     'reader_post_counts',
     sql`kind = 'source' and day between ${from} and ${argentinaDay(now)}
-      and post_id in (select id from posts where deleted_at is null)`,
+      and post_id in (select id from posts where published and deleted_at is null)`,
     ['post'],
   )
   return rows
     .map(({ post, count }) => ({ post: post!, count }))
     .sort((a, b) => b.count - a.count || a.post - b.post)
+}
+
+/**
+ * Más leídas (#93): the live posts most read in the last 7 days, most read first, each with its main category's
+ * name (null without one) and its first publish time.
+ */
+export async function mostReadPosts(now: Date, limit = 5) {
+  const ranked = await mostRead(now)
+  return livePostsByIds(ranked.slice(0, limit).map((r) => r.post))
 }
 
 /** The first counted day, or null before anything was counted. */
@@ -163,8 +171,11 @@ const between = (d: string | undefined, r: { from: string; to: string }) =>
 const average = (posts: { firstWeekVisits: number }[]) =>
   posts.length ? sum(posts.map((post) => post.firstWeekVisits)) / posts.length : 0
 
-/** Posts that went up between two days, with their visits and shares in their first 7 days. */
-async function postsWithFirstWeek(from: string, to: string, today: string) {
+/**
+ * Posts that went up between two days, with their visits and shares in their first 7 days. `done`: those 7 days are
+ * over and were all counted; `old`: they began before counting did (`start`), so their numbers are partial (#112).
+ */
+async function postsWithFirstWeek(from: string, to: string, today: string, start: string) {
   const range = { from, to: min(addDays(to, 6), today) }
   const [rows, visits, shares] = await Promise.all([
     postsForStats({ from, to }),
@@ -187,7 +198,8 @@ async function postsWithFirstWeek(from: string, to: string, today: string) {
       title: post.title ?? '',
       firstWeekVisits: inWeek(visitsOn),
       firstWeekShares: inWeek(sharesOn),
-      done: week.to < today,
+      done: week.to < today && week.from >= start,
+      old: week.from < start,
     }
   })
 }
@@ -202,7 +214,7 @@ export async function readStats(kind: PeriodKind, on: string | undefined, now: D
     siteCounts({ kind: 'source', from: first, to: shown.to }, ['day', 'key']),
     postCounts({ kind: 'share', from: first, to: shown.to }, ['day', 'key']),
     siteCounts({ kind: 'place', from: shown.from, to: shown.to }, ['key']),
-    postsWithFirstWeek(first, shown.to, today),
+    postsWithFirstWeek(first, shown.to, today, start),
     postCounts({ kind: 'source', from: shown.from, to: shown.to }, ['post', 'key']),
   ])
 
@@ -287,7 +299,7 @@ export async function readStats(kind: PeriodKind, on: string | undefined, now: D
     prevAverageFirstWeek: shown.prev && prevDone.length ? average(prevDone) : null,
     line,
     ghost,
-    counting: thisPosts.length - done.length,
+    counting: thisPosts.filter((post) => !post.done && !post.old).length,
     best: [...done].sort((a, b) => b.firstWeekVisits - a.firstWeekVisits).slice(0, 5),
     worst: [...done].sort((a, b) => a.firstWeekVisits - b.firstWeekVisits).slice(0, 5),
     mostShared: done
@@ -323,11 +335,14 @@ export async function readPostStats(id: number, now: Date) {
   if (!post) return null
   const week = firstWeek(post.publishedAt)
   const range = { from: week.from, to: today, post: id }
+  const start = (await countingStart()) ?? today
   const [visitRows, shareRows, recent] = await Promise.all([
     postCounts({ kind: 'source', ...range }, ['day', 'key']),
     postCounts({ kind: 'share', ...range }, ['key']),
-    postsWithFirstWeek(addDays(week.from, -30), addDays(week.from, -1), today),
+    postsWithFirstWeek(addDays(week.from, -30), addDays(week.from, -1), today, start),
   ])
+  // Its first week began before counting did: no number to compare (#112 "antes de que contáramos").
+  const old = week.from < start
   const visits = total(visitRows)
   const shares = total(shareRows)
   const lineFrom = daysBetween(week.from, today) > 29 ? addDays(today, -29) : week.from
@@ -336,7 +351,9 @@ export async function readPostStats(id: number, now: Date) {
     ...post,
     title: post.title ?? '',
     visits,
-    firstWeekVisits: week.to < today ? total(visitRows.filter((r) => between(r.day, week))) : null,
+    firstWeekVisits:
+      week.to < today && !old ? total(visitRows.filter((r) => between(r.day, week))) : null,
+    old,
     averageFirstWeek: others.length ? average(others) : null,
     shares,
     sharesPer100: visits ? (100 * shares) / visits : 0,

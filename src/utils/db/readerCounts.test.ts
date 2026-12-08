@@ -219,6 +219,15 @@ describe('Estadísticas (#112)', () => {
     })
   })
 
+  it('gives no first-week number to a post whose first week began before counting did', async () => {
+    expect(await readPostStats(ids.Old, now)).toMatchObject({ old: true, firstWeekVisits: null })
+    expect((await readPostStats(ids.A, now))?.old).toBe(false)
+    // Old went up in January, before the first counted day (1 February): it never ranks.
+    const january = await readStats('mes', '2026-01-15', now)
+    expect(january.best).toEqual([])
+    expect(january.counting).toBe(0)
+  })
+
   it('has no numbers for a post that never went up', async () => {
     const draft = await addPost({ title: 'Borrador', summary: '', categoryIds: [] })
     expect(await readPostStats(draft.id, now)).toBeNull()

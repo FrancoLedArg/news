@@ -7,11 +7,9 @@ import { Change, Kpi } from '@/components/admin/Kpi'
 import { LineChart } from '@/components/admin/LineChart'
 import { ShareBars } from '@/components/admin/ShareBars'
 import { requireStaff } from '@/lib/auth/requireStaff'
+import { addDays, dayAndMonth, daysBetween } from '@/utils/argentinaTime'
 import { readStats, type Stats } from '@/utils/db/readerCounts'
 import {
-  addDays,
-  dayAndMonth,
-  daysBetween,
   dayWeekday,
   decimal,
   fullDay,
@@ -22,8 +20,13 @@ import {
   when,
   type PeriodKind,
 } from '@/utils/stats'
+import * as z from 'zod'
 
-const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
+// The address is typed by anyone: a wrong value falls back to the opening period.
+const filters = z.object({
+  periodo: z.enum(['semana', 'mes', 'ano']).catch('mes'),
+  dia: z.iso.date().optional().catch(undefined),
+})
 
 /** Estadísticas (#112, look A "Por preguntas"): one period, `?periodo=semana|mes|ano&dia=YYYY-MM-DD`. */
 export default async function StatsPage({
@@ -32,11 +35,7 @@ export default async function StatsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   await requireStaff({ stats: ['see'] })
-  const params = await searchParams
-  const kindParam = one(params.periodo)
-  const kind = kindParam && kindParam in periodKinds ? (kindParam as PeriodKind) : 'mes'
-  const dayParam = one(params.dia)
-  const on = dayParam && /^\d{4}-\d{2}-\d{2}$/.test(dayParam) ? dayParam : undefined
+  const { periodo: kind, dia: on } = filters.parse(await searchParams)
   const s = await readStats(kind, on, new Date())
   const p = s.period
 

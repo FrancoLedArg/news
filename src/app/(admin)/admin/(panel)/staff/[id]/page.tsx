@@ -8,12 +8,13 @@ import { modifiedLabel } from '@/utils/modifiedLabel'
 
 import { AccessCard } from './AccessCard'
 import { DeleteCard } from './DeleteCard'
+import { idParam } from '@/utils/dbId'
 
 /** A person's page (#152 board 2B): Nombre, Correo, then the Acceso and Eliminar cards, not on your own page. */
 export default async function StaffPersonPage({ params }: { params: Promise<{ id: string }> }) {
   const { user } = await requireStaff({ user: ['update'] })
-  const id = Number((await params).id)
-  const person = Number.isSafeInteger(id) ? await staffMember(id) : null
+  const id = idParam((await params).id)
+  const person = id && (await staffMember(id))
   if (!person) notFound()
   const yours = Number(user.id) === person.id
 

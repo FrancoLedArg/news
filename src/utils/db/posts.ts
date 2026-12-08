@@ -18,27 +18,21 @@ import {
 import { isDeepStrictEqual } from 'node:util'
 import type * as z from 'zod'
 
-import { db } from '@/lib/db'
-import { categories, images, postCategories, posts } from '@/lib/db/schema'
-import { imagesByIds, imageUrl } from '@/utils/db/images'
-import { mostRead } from '@/utils/db/readerCounts'
+import { db, type Tx } from '@/lib/db'
+import { categories, images, postCategories, posts, user } from '@/lib/db/schema'
+import { imageColumns, imagesByIds, imageUrl } from '@/utils/db/images'
 import { photoIds, safeBody } from '@/utils/postBody'
 import { type PostFields, postFields, postFormInput } from '@/utils/postInput'
 import { missingToPublish } from '@/utils/postMissing'
+import { postState } from '@/utils/postState'
 import { refreshSite } from '@/utils/refreshSite'
+import { Refused } from '@/utils/refused'
 import { slugify } from '@/utils/slugify'
-import { addDays } from '@/utils/stats'
+import { addDays, dayStart } from '@/utils/argentinaTime'
 
 /** On the site: published and not in the Papelera. */
 const live = and(eq(posts.published, true), isNull(posts.deletedAt))
 
-const cover = {
-  id: images.id,
-  filename: images.filename,
-  alt: images.alt,
-  width: images.width,
-  height: images.height,
-}
 /** The name of the post's first category (#94: every card shows it, even on another category's page). */
 const firstCategory = sql<string | null>`(${db
   .select({ name: categories.name })
@@ -54,7 +48,9 @@ const listColumns = {
   slug: posts.slug,
   publishedAt: posts.publishedAt,
   category: firstCategory,
-  cover,
+  cover: imageColumns,
+  /** The author's name (Home's first card, #160), or null. */
+  author: user.name,
 }
 
 /** Live posts for a list, newest first; with a cover image when they have one. */
@@ -63,6 +59,7 @@ function livePosts(where: SQL | undefined) {
     .select(listColumns)
     .from(posts)
     .leftJoin(images, eq(images.id, posts.coverImageId))
+    .leftJoin(user, eq(user.id, posts.authorId))
     .where(and(live, where))
     .orderBy(desc(posts.publishedAt), desc(posts.id))
     .$dynamic()
@@ -123,8 +120,9 @@ export async function keepReadingPosts(post: { id: number; mainCategoryId: numbe
 }
 
 /** The list's Estado filter, as the address writes it (`?estado=`); `papelera` is the Papelera (#170). */
-export type PostListState = 'borradores' | 'pendientes' | 'publicadas' | 'papelera'
+type PostListState = 'borradores' | 'pendientes' | 'publicadas' | 'papelera'
 
+// The state rule of src/utils/postState.ts, in SQL: keep both in step.
 /** Never published. */
 const isDraft = isNull(posts.publishedAt)
 /** Published once, then changed or taken off the site: work waiting (#105). */
@@ -190,18 +188,12 @@ export async function adminPostsPage({
     total,
     posts: rows.map(({ hasDraft, ...post }) => ({
       ...post,
-      state: !post.publishedAt
-        ? ('borrador' as const)
-        : post.published && !hasDraft
-          ? ('publicada' as const)
-          : ('pendiente' as const),
+      state: postState({ ...post, hasDraft }),
       /** On the site now: "Ver en el sitio" (#142). */
       live: post.published && !post.deletedAt,
     })),
   }
 }
-
-export type AdminListPost = Awaited<ReturnType<typeof adminPostsPage>>['posts'][number]
 
 /** Sends a post to the Papelera: off the site at once, its address kept (#170). */
 export async function trashPost(id: number) {
@@ -213,14 +205,29 @@ export async function trashPost(id: number) {
 }
 
 /**
- * Takes posts out of the Papelera. Restaurar brings them back off the site, as borradores (#170); their address,
- * first publish time and unpublished changes stay. Deshacer, right after sending one there, passes `asBefore`.
+ * Takes posts out of the Papelera. Restaurar brings them back as Borradores (#142, #170): off the site, never
+ * published, their latest changes (`draft`) in the row; their address stays. Deshacer, right after sending one
+ * there, passes `asBefore`: back exactly as they were.
  */
 export async function restorePosts(ids: number[], { asBefore = false } = {}) {
-  await db
-    .update(posts)
-    .set(asBefore ? { deletedAt: null } : { deletedAt: null, published: false })
-    .where(and(inArray(posts.id, ids), isNotNull(posts.deletedAt)))
+  const trashed = and(inArray(posts.id, ids), isNotNull(posts.deletedAt))
+  if (asBefore) await db.update(posts).set({ deletedAt: null }).where(trashed)
+  else {
+    await db.transaction(async (tx) => {
+      const rows = await tx
+        .select()
+        .from(posts)
+        .where(and(trashed, isNotNull(posts.draft)))
+      for (const row of rows) {
+        const saved = rowFields(row, await categoryIdsOf(row.id))
+        await writeRow(tx, row.id, postFields.parse({ ...saved, ...row.draft }))
+      }
+      await tx
+        .update(posts)
+        .set({ deletedAt: null, published: false, publishedAt: null, draft: null })
+        .where(trashed)
+    })
+  }
   refreshSite()
 }
 
@@ -248,20 +255,12 @@ export async function livePost(slug: string) {
   return { ...rest, categories: categories.map((c) => c.category) }
 }
 
-/**
- * Más leídas (#93): the live posts most read in the last 7 days, most read first, each with its main category's
- * name (null without one) and its first publish time.
- */
-export async function mostReadPosts(now: Date, limit = 5) {
-  const ranked = await mostRead(now)
-  if (ranked.length === 0) return []
-  // The ranking leaves out the Papelera, not unpublished posts; read a few spare ones.
-  const ids = ranked.slice(0, limit * 2).map((r) => r.post)
+/** These live posts, as lists show them, in the order of `ids` (Más leídas). */
+export async function livePostsByIds(ids: number[]) {
+  if (ids.length === 0) return []
   const rows = await livePosts(inArray(posts.id, ids))
-  return ids.flatMap((id) => rows.filter((p) => p.id === id)).slice(0, limit)
+  return ids.flatMap((id) => rows.filter((p) => p.id === id))
 }
-
-export type MostReadPost = Awaited<ReturnType<typeof mostReadPosts>>[number]
 
 /** Borradores plus Pendientes (#141): posts with work to finish, outside the Papelera. The menu and start screen show it. */
 export const openPostsCount = () => db.$count(posts, and(notTrashed, or(isDraft, isPending)))
@@ -274,10 +273,9 @@ export function postsForStats(filter: { from: string; to: string } | { ids: numb
   const which =
     'ids' in filter
       ? inArray(posts.id, filter.ids)
-      : // Argentina has no summer time: its days are always UTC−3.
-        and(
-          gte(posts.publishedAt, new Date(`${filter.from}T00:00:00-03:00`)),
-          lt(posts.publishedAt, new Date(`${addDays(filter.to, 1)}T00:00:00-03:00`)),
+      : and(
+          gte(posts.publishedAt, dayStart(filter.from)),
+          lt(posts.publishedAt, dayStart(addDays(filter.to, 1))),
         )
   return db
     .select({
@@ -296,8 +294,6 @@ export function postsForStats(filter: { from: string; to: string } | { ids: numb
     .where(and(which, isNotNull(posts.publishedAt), isNull(posts.deletedAt)))
     .orderBy(asc(posts.publishedAt), asc(posts.id))
 }
-
-export type StatsPost = Awaited<ReturnType<typeof postsForStats>>[number]
 
 type NewPost = {
   title: string
@@ -319,14 +315,14 @@ type NewPost = {
    * Changes not yet published (a Pendiente when the post is published). The form saves PostFields
    * (src/utils/postInput.ts); tests may pass only the keys they need.
    */
-  draft?: unknown
+  draft?: Partial<PostFields>
   /** Set: the post is in the Papelera. */
   deletedAt?: Date
 }
 
 /**
- * Creates a post, published when `publishedAt` is given; its address is made from the title. shortcut: no checks,
- * for the seed and tests only; the post form goes through savePost and publishPost.
+ * Creates a post, published when `publishedAt` is given; its address is made from the title, without `freeSlug`, so
+ * two posts with one title collide. No checks: for the seed and tests only; the post form uses savePost/publishPost.
  */
 export async function addPost({ categoryIds, publishedAt, published, ...values }: NewPost) {
   const post = await db.transaction(async (tx) => {
@@ -352,9 +348,6 @@ export async function addPost({ categoryIds, publishedAt, published, ...values }
   return post
 }
 
-/** A save or publish the rules refused, in Spanish for staff (#170). Actions show its message. */
-export class PostRefused extends Error {}
-
 const refused = {
   body: 'El texto tiene partes que el sitio no puede mostrar.',
   image: 'Una de las fotos ya no existe. Súbala de nuevo.',
@@ -362,8 +355,6 @@ const refused = {
   gone: 'La nota ya no existe.',
   trashed: 'La nota está en la Papelera.',
 }
-
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
 /** The title's address, or the next free `-2`, `-3`… Posts in the Papelera keep theirs, so they count (#142). */
 async function freeSlug(tx: Tx, title: string, id?: number) {
@@ -387,17 +378,17 @@ async function freeSlug(tx: Tx, title: string, id?: number) {
 
 /**
  * The safety check of every save, autosave included (#169): a text with only our parts and `http(s)` links, and
- * photos, cover and categories that exist. A refused save throws PostRefused.
+ * photos, cover and categories that exist. A refused save throws Refused.
  */
 async function checkSafe(fields: PostFields) {
   let photos: number[] = []
   if (fields.body !== null) {
     try {
-      if (!safeBody.safeParse(fields.body).success) throw new PostRefused(refused.body)
+      if (!safeBody.safeParse(fields.body).success) throw new Refused(refused.body)
       photos = photoIds(fields.body)
     } catch (error) {
       // An absurdly deep text overflows the check's stack: refused too.
-      if (error instanceof RangeError) throw new PostRefused(refused.body)
+      if (error instanceof RangeError) throw new Refused(refused.body)
       throw error
     }
   }
@@ -408,8 +399,8 @@ async function checkSafe(fields: PostFields) {
       ? db.$count(categories, inArray(categories.id, fields.categoryIds))
       : 0,
   ])
-  if (found.length !== imageIds.length) throw new PostRefused(refused.image)
-  if (categoryCount !== new Set(fields.categoryIds).size) throw new PostRefused(refused.category)
+  if (found.length !== imageIds.length) throw new Refused(refused.image)
+  if (categoryCount !== new Set(fields.categoryIds).size) throw new Refused(refused.category)
 }
 
 /** The fields the form edits, as the row has them. */
@@ -455,7 +446,7 @@ async function categoryIdsOf(id: number) {
 /**
  * The post form's autosave (#170). Without `id` it creates the post, signed by `authorId`. Before the first
  * publish it writes the row, its address following the title; after, it writes `draft` only, so the site doesn't
- * change until Publicar cambios. Draft saves don't refresh the site (#166). A refused save throws PostRefused.
+ * change until Publicar cambios. Draft saves don't refresh the site (#166). A refused save throws Refused.
  */
 export async function savePost(input: z.input<typeof postFormInput>, authorId: number) {
   const { id, ...fields } = postFormInput.parse(input)
@@ -469,8 +460,8 @@ export async function savePost(input: z.input<typeof postFormInput>, authorId: n
     })
   }
   const [row] = await db.select().from(posts).where(eq(posts.id, id))
-  if (!row) throw new PostRefused(refused.gone)
-  if (row.deletedAt) throw new PostRefused(refused.trashed)
+  if (!row) throw new Refused(refused.gone)
+  if (row.deletedAt) throw new Refused(refused.trashed)
   if (row.publishedAt) {
     // Changed back to what is published: nothing waits any more.
     const same = isDeepStrictEqual(fields, rowFields(row, await categoryIdsOf(id)))
@@ -488,49 +479,57 @@ export async function savePost(input: z.input<typeof postFormInput>, authorId: n
   return { id, slug, hasDraft: false }
 }
 
-/**
- * A post as the form shows it: the unpublished changes (`draft`) on top of the row, its author's name, its state
- * (Borrador, Pendiente, Publicada, as the list words them) and its cover image. Undefined when it doesn't exist.
- */
-export async function postForEdit(id: number) {
+/** A post's row with its author, and the fields the form edits: the changes in `draft` on top of the row. */
+async function rowAndFields(id: number) {
   const row = await db.query.posts.findFirst({
     where: eq(posts.id, id),
     with: { author: { columns: { name: true } } },
   })
   if (!row) return undefined
-  const fields = (row.draft as PostFields | null) ?? rowFields(row, await categoryIdsOf(id))
+  // Drafts are whole PostFields (the form saves them all); the row fills in for a partial test fixture.
+  const fields = row.draft
+    ? postFields.parse({ ...rowFields(row, await categoryIdsOf(id)), ...row.draft })
+    : rowFields(row, await categoryIdsOf(id))
+  return { row, fields }
+}
+
+/**
+ * A post as the form shows it: the unpublished changes (`draft`) on top of the row, its author's name, its state
+ * (Borrador, Pendiente, Publicada, as the list words them) and its cover image with its address. Undefined when it
+ * doesn't exist.
+ */
+export async function postForEdit(id: number) {
+  const found = await rowAndFields(id)
+  if (!found) return undefined
+  const { row, fields } = found
   const [[cover], photos] = await Promise.all([
     fields.coverImageId ? imagesByIds([fields.coverImageId]) : [],
     imagesByIds(photoIds(fields.body)),
   ])
+  const hasDraft = row.draft !== null
   return {
     id,
     ...fields,
-    cover: cover ?? null,
+    cover: cover ? { ...cover, url: imageUrl(cover) } : null,
     /** The images the text's Foto cards show, loaded once for the editor (#169). */
     photos: photos.map((image) => ({ ...image, url: imageUrl(image) })),
     slug: row.slug,
     author: row.author?.name ?? null,
     published: row.published,
     publishedAt: row.publishedAt,
-    hasDraft: row.draft !== null,
+    hasDraft,
     deletedAt: row.deletedAt,
-    updatedAt: row.updatedAt,
-    state: !row.publishedAt
-      ? ('borrador' as const)
-      : row.published && row.draft === null
-        ? ('publicada' as const)
-        : ('pendiente' as const),
+    state: postState({ ...row, hasDraft }),
   }
 }
 
 export type PostForEdit = NonNullable<Awaited<ReturnType<typeof postForEdit>>>
 
-/** A post outside the Papelera, or PostRefused. */
+/** A post outside the Papelera, or Refused. */
 async function editable(id: number) {
   const post = await postForEdit(id)
-  if (!post) throw new PostRefused(refused.gone)
-  if (post.deletedAt) throw new PostRefused(refused.trashed)
+  if (!post) throw new Refused(refused.gone)
+  if (post.deletedAt) throw new Refused(refused.trashed)
   return post
 }
 
@@ -573,26 +572,30 @@ export async function unpublishPost(id: number) {
  * `draft` on top, published or not. Undefined when it doesn't exist or is in the Papelera.
  */
 export async function previewPost(id: number) {
-  const post = await postForEdit(id)
-  if (!post || post.deletedAt) return undefined
-  const [row, picked] = await Promise.all([
-    db.query.posts.findFirst({
-      where: eq(posts.id, id),
-      with: { author: { columns: { name: true } } },
-    }),
-    post.categoryIds.length
+  const found = await rowAndFields(id)
+  if (!found || found.row.deletedAt) return undefined
+  const { row, fields } = found
+  const [[cover], picked] = await Promise.all([
+    fields.coverImageId ? imagesByIds([fields.coverImageId]) : [],
+    fields.categoryIds.length
       ? db
           .select({ id: categories.id, name: categories.name, slug: categories.slug })
           .from(categories)
-          .where(inArray(categories.id, post.categoryIds))
+          .where(inArray(categories.id, fields.categoryIds))
       : [],
   ])
-  const { categoryIds, cover, ...fields } = post
   return {
-    ...row!,
-    ...fields,
-    cover,
-    author: row!.author,
-    categories: categoryIds.flatMap((c) => picked.filter((p) => p.id === c)),
+    id,
+    title: fields.title,
+    summary: fields.summary,
+    slug: row.slug,
+    publishedAt: row.publishedAt,
+    body: fields.body,
+    credits: fields.credits,
+    coverCaption: fields.coverCaption,
+    photoCredit: fields.photoCredit,
+    cover: cover ?? null,
+    author: row.author,
+    categories: fields.categoryIds.flatMap((c) => picked.filter((p) => p.id === c)),
   }
 }

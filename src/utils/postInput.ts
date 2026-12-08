@@ -1,6 +1,7 @@
 import * as z from 'zod'
 
-const id = z.number().int().positive()
+import { dbId } from '@/utils/dbId'
+
 const optionalText = (max: number) => z.string().trim().max(max).default('')
 
 /**
@@ -12,8 +13,8 @@ export const postFields = z.object({
   title: optionalText(80),
   summary: optionalText(200),
   /** The first is the main one. */
-  categoryIds: z.array(id).max(20).default([]),
-  coverImageId: id.nullable().default(null),
+  categoryIds: z.array(dbId).max(20).default([]),
+  coverImageId: dbId.nullable().default(null),
   coverCaption: optionalText(300),
   photoCredit: optionalText(200),
   body: z.unknown().nullable().default(null),
@@ -21,6 +22,6 @@ export const postFields = z.object({
 })
 
 /** The form sends the same fields, plus the post's `id` once the first autosave created it. */
-export const postFormInput = postFields.extend({ id: id.optional() })
+export const postFormInput = postFields.extend({ id: dbId.optional() })
 
 export type PostFields = z.output<typeof postFields>

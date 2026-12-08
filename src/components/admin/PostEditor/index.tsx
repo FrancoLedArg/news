@@ -14,7 +14,8 @@ import {
 } from 'lexical'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-import { countWords, isWebLink } from '@/utils/postBody'
+import { isWebLink } from '@/utils/links'
+import { countWords } from '@/utils/postBody'
 import { readingMinutes } from '@/utils/readingMinutes'
 
 import { CardsContext, type EditorPhoto } from './Card'

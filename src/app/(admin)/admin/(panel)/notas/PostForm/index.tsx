@@ -5,6 +5,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 
 import { restorePostsFromTrash, sendPostToTrash } from '@/actions/postTrash'
 import {
+  createPostAction,
   discardDraftAction,
   publishPostAction,
   savePostAction,
@@ -24,8 +25,11 @@ import { type Category, CategoryField } from './CategoryField'
 import { type Cover, CoverField } from './CoverField'
 import { MoreMenu } from './MoreMenu'
 import { useAutosave } from './useAutosave'
+import { timeZone } from '@/utils/argentinaTime'
+import { postState, postStateNames } from '@/utils/postState'
+import { failedMessage } from '@/utils/refused'
 
-type Saved = Omit<PostForEdit, 'cover' | 'updatedAt'> & { cover: Cover | null }
+type Saved = PostForEdit
 
 // Each field's id: the "Falta" buttons jump to it.
 const ids: Record<Missing['field'], string> = {
@@ -35,10 +39,7 @@ const ids: Record<Missing['field'], string> = {
   coverImageId: 'post-cover',
   body: 'post-body',
 }
-// The list's words (#105).
-const stateWords = { borrador: 'Borrador', pendiente: 'Pendiente', publicada: 'Publicada' }
 const failedSave = 'No se pudo guardar. Se reintentará.'
-const failedAction = 'No se pudo guardar. Intente de nuevo.'
 
 /** What the form holds that may not be saved yet. */
 type Held = {
@@ -78,7 +79,7 @@ const empty: PostFields = {
 }
 
 const publishedOn = new Intl.DateTimeFormat('es-AR', {
-  timeZone: 'America/Argentina/Buenos_Aires',
+  timeZone,
   day: '2-digit',
   month: '2-digit',
   year: 'numeric',
@@ -139,15 +140,19 @@ export function PostForm({
   const [busy, setBusy] = useState(false)
   const [asking, setAsking] = useState<'discard' | 'unpublish' | null>(null)
 
-  const state = !publishedAt ? 'borrador' : live && !hasDraft ? 'publicada' : 'pendiente'
+  const state = postState({ publishedAt, published: live, hasDraft })
   const set = <K extends keyof PostFields>(key: K, value: PostFields[K]) =>
     setValues((v) => ({ ...v, [key]: value }))
 
   const save = useCallback(async (fields: PostFields) => {
-    const result = await savePostAction({ ...fields, id: idRef.current })
+    const id = idRef.current
+    const result = await (id === undefined
+      ? createPostAction(fields)
+      : savePostAction({ ...fields, id }))
     const data = result?.data
-    if (!data || 'error' in data) {
-      setRefusal(data?.error)
+    if (!data) {
+      // A rule's reason stays on screen; any other failure is retried.
+      setRefusal(result?.serverError === failedMessage ? undefined : result?.serverError)
       return false
     }
     setRefusal(undefined)
@@ -197,7 +202,7 @@ export function PostForm({
     try {
       if (!(await flush())) return toast({ message: failedSave, tone: 'error' })
       const { ok, message } = await action()
-      if (!ok) return toast({ message: message ?? failedAction, tone: 'error' })
+      if (!ok) return toast({ message: message ?? failedMessage, tone: 'error' })
       if (message) toast({ message })
       // The menu's counts.
       router.refresh()
@@ -215,7 +220,7 @@ export function PostForm({
     void run(async () => {
       const result = await publishPostAction({ ...values, id: idRef.current })
       const data = result?.data
-      if (!data || 'error' in data) return { ok: false, message: data?.error }
+      if (!data) return { ok: false, message: result?.serverError }
       if (data.missing.length > 0)
         return { ok: false, message: 'No se pudo publicar. Revise los campos marcados.' }
       setPublishedAt(data.publishedAt)
@@ -228,9 +233,8 @@ export function PostForm({
   const discard = () =>
     run(async () => {
       const result = await discardDraftAction({ id: idRef.current! })
-      const data = result?.data
-      if (!data || !('post' in data)) return { ok: false, message: data?.error }
-      const { post: saved } = data
+      const saved = result?.data
+      if (!saved) return { ok: false, message: result?.serverError }
       const fields = fieldsOf(saved)
       reset(fields)
       setValues(fields)
@@ -244,7 +248,7 @@ export function PostForm({
   const unpublish = () =>
     run(async () => {
       const result = await unpublishPostAction({ id: idRef.current! })
-      if (!result?.data || result.data.error) return { ok: false, message: result?.data?.error }
+      if (!result || result.serverError) return { ok: false, message: result?.serverError }
       setLive(false)
       return { ok: true, message: 'Nota despublicada.' }
     })
@@ -253,7 +257,8 @@ export function PostForm({
     await flush()
     const postId = idRef.current!
     const result = await sendPostToTrash({ id: postId })
-    if (result?.serverError) return toast({ message: failedAction, tone: 'error' })
+    if (!result || result.serverError)
+      return toast({ message: result?.serverError ?? failedMessage, tone: 'error' })
     toast({
       message: 'Nota enviada a la Papelera',
       action: {
@@ -294,7 +299,7 @@ export function PostForm({
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
           <h1 className="sr-only">{post ? values.title || 'Nota sin título' : 'Nueva nota'}</h1>
           <span className="flex items-center gap-2">
-            Estado: <b className="font-semibold text-fg">{stateWords[state]}</b>
+            Estado: <b className="font-semibold text-fg">{postStateNames[state]}</b>
           </span>
           {(failed || refusal) && (
             <p role="alert" className="font-medium text-hot-fg">

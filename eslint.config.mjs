@@ -11,6 +11,8 @@ export default defineConfig([
         'error',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' },
       ],
+      // Plain <img>: one WebP per image, made at upload (ADR 0016); next/image would make more.
+      '@next/next/no-img-element': 'off',
     },
   },
   globalIgnores([

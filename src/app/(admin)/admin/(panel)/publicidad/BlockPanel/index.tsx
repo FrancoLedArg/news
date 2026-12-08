@@ -6,7 +6,6 @@ import {
   Cancel01Icon,
   Delete02Icon,
   MinusSignIcon,
-  MoreHorizontalIcon,
   PlusSignIcon,
 } from '@hugeicons/core-free-icons'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
@@ -14,7 +13,6 @@ import { useRouter } from 'next/navigation'
 import { type ReactNode, useEffect, useId, useRef, useState, useTransition } from 'react'
 
 import {
-  duplicateBlockAction,
   restoreBlocksAction,
   saveBlockAction,
   setBlockActiveAction,
@@ -25,7 +23,8 @@ import { Dialog } from '@/components/admin/Dialog'
 import { PhotoWindow, photoShapes } from '@/components/admin/PhotoWindow'
 import { useToast } from '@/components/admin/Toasts'
 import { blockFormSchema, maxSlots, widgetNames } from '@/utils/blockInput'
-import { argentinaDay, runDays } from '@/utils/blockStatus'
+import { argentinaDay } from '@/utils/argentinaTime'
+import { runDays } from '@/utils/blockStatus'
 
 import {
   type AdBlock,
@@ -128,7 +127,6 @@ function Drawer({ editing, onClose }: { editing: Editing; onClose: () => void })
   const [draft, setDraft] = useState(first)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [photo, setPhoto] = useState<'main' | 'phone'>()
-  const [menu, setMenu] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [guard, setGuard] = useState(false)
   const panelRef = useRef<HTMLDivElement>(null)
@@ -158,8 +156,7 @@ function Drawer({ editing, onClose }: { editing: Editing; onClose: () => void })
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault()
-        if (menu) setMenu(false)
-        else closeRef.current()
+        closeRef.current()
         return
       }
       if (event.key !== 'Tab') return
@@ -176,7 +173,7 @@ function Drawer({ editing, onClose }: { editing: Editing; onClose: () => void })
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [layered, menu])
+  }, [layered])
 
   const run = (
     work: () => Promise<{ serverError?: string; validationErrors?: unknown } | undefined>,
@@ -235,14 +232,6 @@ function Drawer({ editing, onClose }: { editing: Editing; onClose: () => void })
             : 'Activada: vuelve al sitio',
         }),
     )
-  const duplicate = () => {
-    setMenu(false)
-    if (block)
-      run(
-        () => duplicateBlockAction({ id: block.id }),
-        () => toast({ message: 'Copia creada, inactiva, al final de su lugar' }),
-      )
-  }
   const remove = () => {
     setConfirming(false)
     if (block)
@@ -332,35 +321,6 @@ function Drawer({ editing, onClose }: { editing: Editing; onClose: () => void })
             <button type="submit" form={formId} className="btn px-3.5 py-2" disabled={pending}>
               Guardar
             </button>
-          )}
-          {block && (
-            <div className="relative">
-              <button
-                type="button"
-                aria-label="Más acciones"
-                aria-haspopup="menu"
-                aria-expanded={menu}
-                onClick={() => setMenu(!menu)}
-                className="btn-ghost size-[38px] p-0"
-              >
-                {icon(MoreHorizontalIcon, 18)}
-              </button>
-              {menu && (
-                <div
-                  role="menu"
-                  className="absolute top-11 right-0 z-20 grid min-w-[210px] rounded-ui border border-line bg-pop p-1 shadow-[0_10px_30px_var(--shadow)]"
-                >
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={duplicate}
-                    className="cursor-pointer rounded-[4px] px-2.5 py-2 text-left hover:bg-chip"
-                  >
-                    Duplicar
-                  </button>
-                </div>
-              )}
-            </div>
           )}
           <button
             type="button"
@@ -686,7 +646,6 @@ function InPlace({
       style={side ? { height: 150 * slots + 12 * (slots - 1) } : { aspectRatio: '970 / 250' }}
     >
       {image ? (
-        // eslint-disable-next-line @next/next/no-img-element -- one file per image, no optimizer (#168)
         <img src={image.url} alt="" className="size-full object-contain" />
       ) : (
         <span className="text-[13px] text-muted">Sin imagen</span>
@@ -771,7 +730,6 @@ function PhoneImage({
       <span className="text-[13px] font-semibold">Imagen para celulares (opcional)</span>
       {image ? (
         <div className="flex flex-wrap items-end gap-3">
-          {/* eslint-disable-next-line @next/next/no-img-element -- one file per image, no optimizer (#168) */}
           <img
             src={image.url}
             alt=""

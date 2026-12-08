@@ -10,10 +10,8 @@ import {
   keepReadingPosts,
   livePost,
   livePostsPage,
-  mostReadPosts,
   openPostsCount,
   postForEdit,
-  PostRefused,
   postsForStats,
   previewPost,
   publishPost,
@@ -23,7 +21,8 @@ import {
   unpublishPost,
 } from '@/utils/db/posts'
 import { addStaff } from '@/utils/db/staff'
-import { addVisit } from '@/utils/db/readerCounts'
+import { addVisit, mostReadPosts } from '@/utils/db/readerCounts'
+import { Refused } from '@/utils/refused'
 
 import { emptyDatabase } from '../../../tests/helpers/db'
 
@@ -57,6 +56,23 @@ describe('Posts on the site', () => {
     const last = await livePostsPage({ page: 3, perPage: 2 })
     expect(last.posts.map((p) => p.title)).toEqual(['Nota 1'])
     expect(last.total).toBe(5)
+  })
+
+  it('gives each listed post its author’s name, for Home’s first card (#160)', async () => {
+    const author = await addStaff({ name: 'Martín Ríos', email: 'martin@botica.test' })
+    await addPost({
+      title: 'Firmada',
+      summary: 'B',
+      categoryIds: [],
+      publishedAt: minutesAgo(2),
+      authorId: Number(author.id),
+    })
+    await addPost({ title: 'Sin firma', summary: 'B', categoryIds: [], publishedAt: minutesAgo(1) })
+    const { posts } = await livePostsPage({ page: 1, perPage: 12 })
+    expect(posts.map((p) => [p.title, p.author])).toEqual([
+      ['Sin firma', null],
+      ['Firmada', 'Martín Ríos'],
+    ])
   })
 
   it('lists a category’s posts, its secondary ones too', async () => {
@@ -407,7 +423,7 @@ describe('The admin’s post list and Papelera (#176)', () => {
     expect(await livePost('en-vivo')).toMatchObject({ id: post.id })
   })
 
-  it('restores posts off the site, keeping their address, publish time and changes', async () => {
+  it('restores posts as Borradores, keeping their address and their latest changes (#142)', async () => {
     const live = await addPost({
       title: 'Estaba publicada',
       summary: 'B',
@@ -425,8 +441,9 @@ describe('The admin’s post list and Papelera (#176)', () => {
     const { posts } = await list()
     expect(posts.map((p) => [p.title, p.state, p.slug, p.publishedAt])).toEqual([
       ['Era borrador', 'borrador', 'era-borrador', null],
-      ['Estaba publicada', 'pendiente', 'estaba-publicada', now],
+      ['Cambio', 'borrador', 'estaba-publicada', null],
     ])
+    expect(await postForEdit(live.id)).toMatchObject({ summary: 'B', hasDraft: false })
   })
 
   it('deletes for good only posts already in the Papelera', async () => {
@@ -516,7 +533,7 @@ describe('The post form (#177)', () => {
     link.root.children[0].children = [
       { type: 'link', url: 'javascript:alert(1)', children: [] },
     ] as never
-    await expect(savePost({ body: link }, writer)).rejects.toThrow(PostRefused)
+    await expect(savePost({ body: link }, writer)).rejects.toThrow(Refused)
 
     let deep: object = { type: 'text', text: 'x' }
     for (let i = 0; i < 20_000; i++)
@@ -527,14 +544,14 @@ describe('The post form (#177)', () => {
       }
     await expect(
       savePost({ body: { root: { type: 'root', children: [deep] } } }, writer),
-    ).rejects.toThrow(PostRefused)
+    ).rejects.toThrow(Refused)
 
     const photo = { root: { type: 'root', children: [{ type: 'photo', imageId: 999 }] } }
     await expect(savePost({ body: photo }, writer)).rejects.toThrow(
       'Una de las fotos ya no existe.',
     )
-    await expect(savePost({ coverImageId: 999 }, writer)).rejects.toThrow(PostRefused)
-    await expect(savePost({ categoryIds: [999] }, writer)).rejects.toThrow(PostRefused)
+    await expect(savePost({ coverImageId: 999 }, writer)).rejects.toThrow(Refused)
+    await expect(savePost({ categoryIds: [999] }, writer)).rejects.toThrow(Refused)
     expect((await adminPostsPage({ page: 1 })).total).toBe(0)
   })
 

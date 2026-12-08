@@ -1,4 +1,5 @@
-import { dayAndMonth, dayWeekday, number } from '@/utils/stats'
+import { dayAndMonth } from '@/utils/argentinaTime'
+import { dayWeekday, number } from '@/utils/stats'
 
 /**
  * Visits per day for the last 14 days, as in the #104 board: full days solid over a soft area, today an open dot on

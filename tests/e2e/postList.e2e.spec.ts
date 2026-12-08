@@ -136,7 +136,7 @@ test.describe('Post list and Papelera (#176)', () => {
     await page.getByRole('button', { name: 'Restaurar' }).click()
     await expect(toasts(page)).toContainText('Nota restaurada')
     await expect(row(page, 'Estaba en el sitio')).toHaveCount(0)
-    // Back off the site, with its publish time kept.
+    // Back off the site, as a Borrador at the same address (#142).
     expect((await page.request.get('/nota/estaba-en-el-sitio')).status()).toBe(404)
 
     await page.getByRole('checkbox', { name: 'Seleccionar todas' }).check()
@@ -153,7 +153,7 @@ test.describe('Post list and Papelera (#176)', () => {
     await expect(page.getByText('La Papelera está vacía.')).toBeVisible()
 
     await page.getByRole('link', { name: 'Notas', exact: true }).first().click()
-    await expect(row(page, 'Estaba en el sitio')).toContainText('Pendiente')
+    await expect(row(page, 'Estaba en el sitio')).toContainText('Borrador')
   })
 
   test('lets a guest restore but not delete for good', async ({ page }) => {

@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react'
 
 import { AdminLink } from '@/components/admin/AdminLink'
+import { timeZone } from '@/utils/argentinaTime'
 
 type Crumb = { label: string; href?: string }
 
 const today = new Intl.DateTimeFormat('es-AR', {
-  timeZone: 'America/Argentina/Buenos_Aires',
+  timeZone,
   weekday: 'long',
   day: '2-digit',
   month: '2-digit',

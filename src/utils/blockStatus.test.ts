@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { adCounts, adState, blockStatus, fitsIn, onSite, runDays } from '@/utils/blockStatus'
+import { adCounts, adState, isOnSite, runDays } from '@/utils/blockStatus'
 
 // Run dates are Argentina days, as the blocks table stores them.
 const day = (isoDay: string) => isoDay
@@ -9,31 +9,26 @@ const argentina = (isoDay: string, time: string) => new Date(`${isoDay}T${time}-
 
 const ad = { active: true, startDate: day('2026-11-24'), endDate: day('2026-11-30') }
 
-describe('blockStatus: whether a block is on the site on a date', () => {
+describe('isOnSite: whether a block is on the site on a date', () => {
   it('shows an active block from 00:00 on its start day to 23:59 on its end day, Argentina time', () => {
-    expect(blockStatus(ad, argentina('2026-11-24', '00:00:00'))).toBe(onSite)
-    expect(blockStatus(ad, argentina('2026-11-30', '23:59:59'))).toBe(onSite)
+    expect(isOnSite(ad, argentina('2026-11-24', '00:00:00'))).toBe(true)
+    expect(isOnSite(ad, argentina('2026-11-30', '23:59:59'))).toBe(true)
   })
 
-  it('says when a block starts, before its start day', () => {
-    expect(blockStatus(ad, argentina('2026-11-23', '23:59:59'))).toBe('Empieza el 24/11')
+  it('hides a block before its start day and after its end day', () => {
+    expect(isOnSite(ad, argentina('2026-11-23', '23:59:59'))).toBe(false)
+    expect(isOnSite(ad, argentina('2026-12-01', '00:00:00'))).toBe(false)
   })
 
-  it('calls a block past its end day "Vencida"', () => {
-    expect(blockStatus(ad, argentina('2026-12-01', '00:00:00'))).toBe('Vencida')
-  })
-
-  it('calls a switched-off block "Inactiva", whatever its dates', () => {
-    expect(blockStatus({ ...ad, active: false }, argentina('2026-11-25', '12:00:00'))).toBe(
-      'Inactiva',
-    )
+  it('hides a switched-off block, whatever its dates', () => {
+    expect(isOnSite({ ...ad, active: false }, argentina('2026-11-25', '12:00:00'))).toBe(false)
   })
 
   it('shows a block without run dates every day, and honours a single date', () => {
     const now = argentina('2026-11-25', '12:00:00')
-    expect(blockStatus({ active: true }, now)).toBe(onSite)
-    expect(blockStatus({ active: true, startDate: day('2026-11-20') }, now)).toBe(onSite)
-    expect(blockStatus({ active: true, endDate: day('2026-11-24') }, now)).toBe('Vencida')
+    expect(isOnSite({ active: true }, now)).toBe(true)
+    expect(isOnSite({ active: true, startDate: day('2026-11-20') }, now)).toBe(true)
+    expect(isOnSite({ active: true, endDate: day('2026-11-24') }, now)).toBe(false)
   })
 })
 
@@ -122,16 +117,6 @@ describe('adState: the state staff see for a block on the ads map (#111)', () =>
   it('files an active block past its last day under Terminadas; a switched-off one stays "Inactiva"', () => {
     expect(ending('2026-11-29')).toEqual({ group: 'ended', label: 'Terminó el 29/11', tone: 'off' })
     expect(adState({ active: false, endDate: day('2026-11-29') }, now).group).toBe('inactive')
-  })
-})
-
-describe('fitsIn: which blocks a location takes', () => {
-  it('takes ads and promos in both locations, and widgets only in the side column', () => {
-    expect(fitsIn('ad', 'banner')).toBe(true)
-    expect(fitsIn('promo', 'banner')).toBe(true)
-    expect(fitsIn('ad', 'side')).toBe(true)
-    expect(fitsIn('widget', 'side')).toBe(true)
-    expect(fitsIn('widget', 'banner')).toBe(false)
   })
 })
 

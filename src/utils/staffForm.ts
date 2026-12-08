@@ -1,8 +1,10 @@
 import * as z from 'zod'
 
+import { dbId } from '@/utils/dbId'
+
 /** The Staff form and Mi cuenta (#181), checked in the browser and again in the action. No `id` = a new person. */
 export const staffFormSchema = z.object({
-  id: z.number().int().positive().optional(),
+  id: dbId.optional(),
   name: z.string().trim().min(1, 'Escriba el nombre.').max(120, 'Use 120 letras como máximo.'),
   email: z
     .string()

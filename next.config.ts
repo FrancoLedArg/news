@@ -9,7 +9,6 @@ const nextConfig: NextConfig = {
   // A minimal server for the Docker image (Dockerfile, ADR 0001).
   output: 'standalone',
   // One WebP file per image, made at upload (#168).
-  images: { unoptimized: true },
   // One Spanish 404 for addresses that match no route; each side of the app has its own root layout.
   // forbidden(): requireStaff's "no permission" screen (#167).
   // Image uploads (#168): up to 15 MB plus the form's own bytes, through the server action and the proxy in front of it.

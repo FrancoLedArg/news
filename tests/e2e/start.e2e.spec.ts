@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { argentinaDay } from '../../src/utils/blockStatus'
+import { argentinaDay } from '@/utils/argentinaTime'
 import { addBlock } from '../../src/utils/db/blocks'
 import { addPost } from '../../src/utils/db/posts'
 import { addVisit } from '../../src/utils/db/readerCounts'

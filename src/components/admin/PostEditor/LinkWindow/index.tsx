@@ -3,7 +3,7 @@
 import { type FormEvent, useId, useState } from 'react'
 
 import { Dialog } from '@/components/admin/Dialog'
-import { isWebLink, webLinkMessage } from '@/utils/postBody'
+import { isWebLink, webLinkMessage } from '@/utils/links'
 
 /** What the window opens with: the selected text, and the link's address and node when editing one. */
 export type LinkForm = { text: string; url: string; editing: boolean }

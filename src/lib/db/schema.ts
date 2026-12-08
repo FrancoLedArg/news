@@ -14,6 +14,9 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core'
 
+import type { PostFields } from '@/utils/postInput'
+import type { Dollar, Weather } from '@/utils/readings'
+
 import { user } from './authSchema'
 
 // Staff and their logins: written by the Better Auth CLI (pnpm auth:generate), never by hand.
@@ -54,10 +57,13 @@ export const categories = pgTable('categories', {
 
 /** A renamed category's old addresses, which redirect to it. */
 export const categoryOldSlugs = pgTable('category_old_slugs', {
-  slug: text('slug').primaryKey(),
+  id: serial('id').primaryKey(),
+  slug: text('slug').notNull().unique(),
   categoryId: integer('category_id')
     .notNull()
     .references(() => categories.id, { onDelete: 'cascade' }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
 })
 
 /**
@@ -85,7 +91,8 @@ export const posts = pgTable(
     published: boolean('published').notNull().default(false),
     /** Set once, on the first publish. Empty: never published. */
     publishedAt: timestamp('published_at', { withTimezone: true }),
-    draft: jsonb('draft'),
+    // Written only through postFormInput (src/utils/postInput.ts); tests may store only the keys they need.
+    draft: jsonb('draft').$type<Partial<PostFields>>(),
     /** Set: in the Papelera. */
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
     createdAt: createdAt(),
@@ -106,8 +113,11 @@ export const postCategories = pgTable(
       .notNull()
       .references(() => categories.id),
     position: integer('position').notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
   },
   (t) => [
+    // A link table keeps its pair as its key: an `id` here would make the bare "id" in subqueries on it ambiguous.
     primaryKey({ columns: [t.postId, t.categoryId] }),
     index('post_categories_category_idx').on(t.categoryId),
   ],
@@ -148,7 +158,8 @@ export const socialNetwork = pgEnum('social_network', ['youtube', 'instagram', '
 
 /** The footer's links, one row per network. No row: not shown. */
 export const socialLinks = pgTable('social_links', {
-  network: socialNetwork('network').primaryKey(),
+  id: serial('id').primaryKey(),
+  network: socialNetwork('network').notNull().unique(),
   url: text('url').notNull(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
@@ -163,9 +174,11 @@ export const widgetChecks = pgTable(
     checkedAt: timestamp('checked_at', { withTimezone: true }).notNull(),
     ok: boolean('ok').notNull(),
     /** The numbers the site shows, only when ok. */
-    data: jsonb('data'),
+    data: jsonb('data').$type<Weather | Dollar>(),
     /** What went wrong, only when not ok. */
     error: text('error'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
   },
   (t) => [index('widget_checks_widget_checked_at_idx').on(t.widget, t.checkedAt)],
 )
@@ -177,6 +190,8 @@ const countColumns = () => ({
   kind: text('kind').notNull(),
   key: text('key').notNull(),
   count: integer('count').notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
 })
 
 /** Site-wide daily totals: `kind` is source, device or place. */

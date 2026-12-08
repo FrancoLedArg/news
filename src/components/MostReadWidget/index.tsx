@@ -2,7 +2,7 @@ import Link from 'next/link'
 
 import { AgeLabel } from '@/components/AgeLabel'
 import { WidgetCard } from '@/components/WidgetCard'
-import { mostReadPosts } from '@/utils/db/posts'
+import { mostReadPosts } from '@/utils/db/readerCounts'
 
 /**
  * Más leídas, design A (#93): the 5 most read posts of the last 7 days, numbered, each with its category and age.

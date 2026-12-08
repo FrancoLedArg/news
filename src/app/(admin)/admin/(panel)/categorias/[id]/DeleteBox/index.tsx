@@ -35,8 +35,7 @@ export function DeleteBox({ category, others }: Props) {
   const toast = useToast()
   const selectId = useId()
   const { execute, isPending } = useAction(deleteCategoryAction, {
-    onSuccess: ({ data }) => {
-      if (data?.error) return toast({ message: data.error, tone: 'error' })
+    onSuccess: () => {
       setOpen(false)
       toast({ message: 'Categoría eliminada' })
       router.push('/categorias')

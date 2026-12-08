@@ -25,7 +25,6 @@ export function Photo({ src, alt, className = '', ...img }: Props) {
           <Logo className="px-1.5 pt-[5px] pb-1 text-[13px] opacity-35" />
         </div>
       ) : (
-        // eslint-disable-next-line @next/next/no-img-element -- Next.js's image optimizer is off (ADR 0005)
         <img
           {...img}
           src={src ?? undefined}

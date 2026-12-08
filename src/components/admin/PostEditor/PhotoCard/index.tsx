@@ -91,7 +91,6 @@ function PhotoCard({
     <figure role="group" aria-label="Foto" className="my-5 grid gap-1.5 font-sans">
       <div className="relative aspect-video overflow-hidden rounded-[4px] bg-chip">
         {photo ? (
-          // eslint-disable-next-line @next/next/no-img-element -- one file per image, no optimizer (#168)
           <img
             src={photo.url}
             alt={photo.alt}

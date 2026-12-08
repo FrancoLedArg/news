@@ -16,7 +16,6 @@ export default defineConfig({
     // Database tests share one database (DATABASE_URL) and empty it; in parallel they would wipe each other's rows.
     fileParallelism: false,
     globalSetup: ['./tests/helpers/migrateTestDatabase.ts'],
-    setupFiles: ['./vitest.setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
   },
 })

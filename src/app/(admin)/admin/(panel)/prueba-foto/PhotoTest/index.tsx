@@ -34,7 +34,6 @@ export function PhotoTest() {
       </div>
       {saved && (
         <figure className="flex max-w-xl flex-col gap-2">
-          {/* eslint-disable-next-line @next/next/no-img-element -- a test page */}
           <img src={saved.url} alt={saved.alt} className="rounded-ui border border-line" />
           <figcaption className="text-muted">
             Guardada: {saved.width} × {saved.height} px

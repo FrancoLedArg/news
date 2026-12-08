@@ -17,6 +17,7 @@ import { uploadImage } from '@/actions/images'
 import { Dialog } from '@/components/admin/Dialog'
 
 import { cropArea, smallForSpace } from './cropArea'
+import { failedMessage } from '@/utils/refused'
 
 /** A space an image goes into: its proportions, and how many pixels wide the site shows it (for the warning). */
 export type PhotoShape = {
@@ -170,7 +171,7 @@ export function PhotoWindow({
     try {
       const result = await uploadImage(form)
       if (result?.data?.image) return onSave(result.data.image)
-      setError(result?.data?.error ?? 'No se pudo guardar. Intente de nuevo.')
+      setError(result?.serverError ?? failedMessage)
     } catch {
       setError('No se pudo guardar. Revise su conexión e intente de nuevo.')
     } finally {
@@ -273,7 +274,6 @@ export function PhotoWindow({
                   className="relative overflow-hidden rounded border border-line bg-white bg-[length:16px_16px] [background-image:conic-gradient(#e4e4e7_25%,transparent_0_50%,#e4e4e7_0_75%,transparent_0)] dark:bg-[#27272a] dark:[background-image:conic-gradient(#3f3f46_25%,transparent_0_50%,#3f3f46_0_75%,transparent_0)]"
                   style={frameSize(shape)}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element -- the browser's own copy of the picked file */}
                   <img
                     src={picked.src}
                     alt=""
@@ -467,7 +467,6 @@ function CropStage({
       className="cursor-grab touch-none bg-[#d4d4d8] active:cursor-grabbing dark:bg-[#3f3f46]"
     >
       <div ref={frame} className="relative" style={frameSize(shape)}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- the browser's own copy of the picked file */}
         <img
           src={picked.src}
           alt=""

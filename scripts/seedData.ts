@@ -155,7 +155,7 @@ export async function seedDemo(now = new Date()) {
   for (const [rank, i] of mostRead.entries()) {
     for (let v = 0; v < 2 * (mostRead.length - rank); v++) {
       await addVisit(
-        { post: posts[i].id, source: 'direct', device: 'phone', place: 'SE' },
+        { post: posts[i].id, source: 'direct', device: 'phone', place: 'Santiago del Estero' },
         yesterday,
       )
     }

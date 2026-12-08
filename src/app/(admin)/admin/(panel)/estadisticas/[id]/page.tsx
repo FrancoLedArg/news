@@ -9,13 +9,15 @@ import { ShareBars } from '@/components/admin/ShareBars'
 import { env } from '@/config/env'
 import { requireStaff } from '@/lib/auth/requireStaff'
 import { readPostStats } from '@/utils/db/readerCounts'
-import { dayAndMonth, dayWeekday, decimal, number, statsPath, when } from '@/utils/stats'
+import { dayAndMonth } from '@/utils/argentinaTime'
+import { dayWeekday, decimal, number, statsPath, when } from '@/utils/stats'
+import { idParam } from '@/utils/dbId'
 
 /** Una nota (#112): one post's numbers since it went up, opened from a title on Estadísticas. */
 export default async function PostStatsPage({ params }: { params: Promise<{ id: string }> }) {
   await requireStaff({ stats: ['see'] })
-  const id = Number((await params).id)
-  const s = Number.isSafeInteger(id) && id > 0 ? await readPostStats(id, new Date()) : null
+  const id = idParam((await params).id)
+  const s = id ? await readPostStats(id, new Date()) : null
   if (!s) notFound()
 
   const change =
@@ -60,7 +62,9 @@ export default async function PostStatsPage({ params }: { params: Promise<{ id: 
             value={s.firstWeekVisits === null ? '—' : number(s.firstWeekVisits)}
           >
             {s.firstWeekVisits === null ? (
-              <span className="text-[12.5px] text-muted">todavía cuenta</span>
+              <span className="text-[12.5px] text-muted">
+                {s.old ? 'antes de que contáramos' : 'todavía cuenta'}
+              </span>
             ) : (
               change !== null && (
                 <span

@@ -8,13 +8,25 @@ import sharp from 'sharp'
 import { env } from '@/config/env'
 import { db } from '@/lib/db'
 import { blocks, images, posts } from '@/lib/db/schema'
+import { oneDay } from '@/utils/argentinaTime'
+import { type CropBox, cropBox, imageAlt } from '@/utils/imageInput'
 import { photoIds } from '@/utils/postBody'
 import { refreshSite } from '@/utils/refreshSite'
+import { Refused } from '@/utils/refused'
 
 export type Image = Pick<typeof images.$inferSelect, 'id' | 'filename' | 'alt' | 'width' | 'height'>
 
 /** The folder with every image file (the Docker volume in production, ADR 0001). */
 export const mediaDir = path.resolve(env.MEDIA_DIR)
+
+/** The columns of `Image`, for selects that join `images`. */
+export const imageColumns = {
+  id: images.id,
+  filename: images.filename,
+  alt: images.alt,
+  width: images.width,
+  height: images.height,
+}
 
 /** The address the site shows an image at (`src/app/media/[file]/route.ts`). */
 export const imageUrl = (image: Pick<Image, 'filename'>) => `/media/${image.filename}`
@@ -22,18 +34,11 @@ export const imageUrl = (image: Pick<Image, 'filename'>) => `/media/${image.file
 /** The images with these IDs, in one query (a post's text loads all its photos at once, #169). */
 export async function imagesByIds(ids: number[]): Promise<Image[]> {
   if (ids.length === 0) return []
-  const { id, filename, alt, width, height } = images
-  return db.select({ id, filename, alt, width, height }).from(images).where(inArray(images.id, ids))
+  return db.select(imageColumns).from(images).where(inArray(images.id, ids))
 }
 
 /** The largest file staff can upload (#168); `serverActions.bodySizeLimit` in next.config.ts leaves room for it. */
 export const maxUploadBytes = 15 * 1024 * 1024
-
-/** A part of the image in its pixels, as staff see it (turned the right way up). */
-export type CropBox = { left: number; top: number; width: number; height: number }
-
-/** An upload refused for a reason staff can fix; the message is for them. */
-export class ImageRefused extends Error {}
 
 const formats = ['jpeg', 'png', 'webp']
 
@@ -51,28 +56,24 @@ export async function saveImage({
   alt: string
   crop?: CropBox
 }) {
-  alt = alt.trim()
-  if (!alt) throw new ImageRefused('Falta la descripción.')
-
+  // The upload action checks these too (src/utils/imageInput.ts); the seed and tests call this directly.
+  const text = imageAlt.safeParse(alt)
+  if (!text.success) throw new Refused('Falta la descripción.')
+  alt = text.data
+  if (crop && !cropBox.safeParse(crop).success)
+    throw new Refused('El recorte se sale de la imagen.')
   const meta = await sharp(file)
     .metadata()
     .catch(() => null)
   if (!meta || !formats.includes(meta.format)) {
-    throw new ImageRefused('El archivo no es una imagen JPG, PNG o WebP.')
+    throw new Refused('El archivo no es una imagen JPG, PNG o WebP.')
   }
 
   let image = sharp(file).autoOrient()
   if (crop) {
     const { width, height } = meta.autoOrient
-    const inside =
-      Object.values(crop).every(Number.isInteger) &&
-      crop.left >= 0 &&
-      crop.top >= 0 &&
-      crop.width > 0 &&
-      crop.height > 0 &&
-      crop.left + crop.width <= width &&
-      crop.top + crop.height <= height
-    if (!inside) throw new ImageRefused('El recorte se sale de la imagen.')
+    const inside = crop.left + crop.width <= width && crop.top + crop.height <= height
+    if (!inside) throw new Refused('El recorte se sale de la imagen.')
     image = image.extract(crop)
   }
   const { data, info } = await image
@@ -95,7 +96,6 @@ export async function addImage(image: Omit<Image, 'id'>) {
   return row
 }
 
-const oneDay = 24 * 60 * 60 * 1000
 const batch = 500
 
 /**
@@ -116,7 +116,7 @@ async function usedImageIds() {
       .orderBy(posts.id)
       .limit(batch)
     for (const post of rows) {
-      const draft = (post.draft ?? {}) as { coverImageId?: unknown; body?: unknown }
+      const draft = post.draft ?? {}
       ;[post.cover, draft.coverImageId, ...photoIds(post.body), ...photoIds(draft.body)].forEach(
         add,
       )

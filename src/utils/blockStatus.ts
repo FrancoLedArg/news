@@ -1,32 +1,19 @@
-export const onSite = 'En el sitio'
-
-export const timeZone = 'America/Argentina/Buenos_Aires'
-// en-CA writes YYYY-MM-DD, so days compare as strings.
-export const argentinaDay = new Intl.DateTimeFormat('en-CA', { timeZone }).format
-/** One day in milliseconds. Argentina has no summer time, so its days are always this long. */
-export const oneDay = 86_400_000
-export const dayMonth = new Intl.DateTimeFormat('es-AR', {
-  day: 'numeric',
-  month: 'numeric',
-  timeZone,
-}).format
-// Noon, so an Argentina day string never slips to its neighbour.
-const dayMonthOf = (day: string) => dayMonth(new Date(`${day}T12:00:00-03:00`))
+import { argentinaDay, dayAndMonth, daysBetween } from './argentinaTime'
 
 /** What the rules read from a block. Run dates are Argentina days, `YYYY-MM-DD` (the `blocks` table's `date`s). */
 type Run = { active: boolean; startDate?: string | null; endDate?: string | null }
 
 /**
  * The one rule for whether a block is on the site at a moment (ADR 0013): active, and that moment's Argentina day
- * within its run dates, if it has them. Anything else returns the reason staff see: "Inactiva", "Vencida" or
- * "Empieza el 24/11".
+ * within its run dates, if it has them.
  */
-export function blockStatus(block: Run, now: Date) {
-  if (!block.active) return 'Inactiva'
+export function isOnSite(block: Run, now: Date) {
   const today = argentinaDay(now)
-  if (block.startDate && block.startDate > today) return `Empieza el ${dayMonthOf(block.startDate)}`
-  if (block.endDate && block.endDate < today) return 'Vencida'
-  return onSite
+  return (
+    block.active &&
+    !(block.startDate && block.startDate > today) &&
+    !(block.endDate && block.endDate < today)
+  )
 }
 
 /** The ads map's groups (#111), in the counters' order. Widgets have no dates, so they are only on the site or off. */
@@ -47,7 +34,7 @@ export type AdState = {
 }
 
 /**
- * The state staff see for a block (#111), built on `blockStatus`'s day rule: the one rule for the menu, the start
+ * The state staff see for a block (#111), built on `isOnSite`'s day rule: the one rule for the menu, the start
  * screen and the ads map. A switched-off block is "Inactiva" whatever its dates; an active one past its last day is
  * a record under Terminadas; "Vence pronto" starts 7 days before the last day.
  */
@@ -56,13 +43,16 @@ export function adState(block: Run, now: Date): AdState {
   const today = argentinaDay(now)
   const end = block.endDate ?? undefined
   if (end && end < today) {
-    return { group: 'ended', label: `Terminó el ${dayMonthOf(end)}`, tone: 'off' }
+    return { group: 'ended', label: `Terminó el ${dayAndMonth(end)}`, tone: 'off' }
   }
-  const status = blockStatus(block, now)
-  if (status !== onSite) return { group: 'startingSoon', label: status, tone: 'info' }
+  if (!isOnSite(block, now))
+    return {
+      group: 'startingSoon',
+      label: `Empieza el ${dayAndMonth(block.startDate!)}`,
+      tone: 'info',
+    }
   if (end === today) return { group: 'endingSoon', label: 'Termina hoy', tone: 'bad' }
-  // Both are YYYY-MM-DD, read as UTC midnights.
-  const left = end && (Date.parse(end) - Date.parse(today)) / oneDay
+  const left = end && daysBetween(today, end)
   if (left && left <= 7) {
     return {
       group: 'endingSoon',
@@ -70,7 +60,7 @@ export function adState(block: Run, now: Date): AdState {
       tone: 'warn',
     }
   }
-  return { group: 'onSite', label: onSite, tone: 'ok' }
+  return { group: 'onSite', label: adGroups.onSite, tone: 'ok' }
 }
 
 /** Whether an active block's run ends on the Argentina day of `now`: its last day on the site ("Termina hoy"). */
@@ -95,10 +85,5 @@ export function adCounts(blocks: (Run & { type: 'ad' | 'promo' | 'widget' })[], 
   return counts
 }
 
-/** How many days a run lasts, both ends included ("Dura 61 días"). Both are YYYY-MM-DD, read as UTC midnights. */
-export const runDays = (start: string, end: string) =>
-  (Date.parse(end) - Date.parse(start)) / oneDay + 1
-
-/** The banner holds only ads and promos; a widget goes only in the side column. */
-export const fitsIn = (type: 'ad' | 'promo' | 'widget', location: 'banner' | 'side') =>
-  !(type === 'widget' && location === 'banner')
+/** How many days a run lasts, both ends included ("Dura 61 días"). */
+export const runDays = (start: string, end: string) => daysBetween(start, end) + 1

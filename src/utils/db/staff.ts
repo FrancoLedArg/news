@@ -6,6 +6,8 @@ import type { Role } from '@/lib/auth/permissions'
 import { db } from '@/lib/db'
 import { posts, user } from '@/lib/db/schema'
 import { refreshSite } from '@/utils/refreshSite'
+import { Refused } from '@/utils/refused'
+import { emailTakenMessage } from '@/utils/staffForm'
 
 /** Every staff member, oldest first, for the Staff list. shortcut: no pages, staff are a handful (#152). */
 export function readStaff() {
@@ -39,6 +41,7 @@ export async function addStaff(staff: {
       data: { banned: staff.banned ?? false, emailVerified: true },
     },
   })
+  refreshSite()
   return added
 }
 
@@ -75,27 +78,30 @@ export async function staffMember(id: number) {
 
 /**
  * Saves the Staff form and Mi cuenta (#181): a new person (no `id`) joins as a guest with access; otherwise their
- * name and email change. Returns 'emailTaken' when someone else has that email.
+ * name and email change. Refused (`emailTakenMessage`) when someone else has that email.
  */
 export async function saveStaff(staff: { id?: number; name: string; email: string }) {
   const name = staff.name.trim()
   // Better Auth looks emails up in lower case.
   const email = staff.email.trim().toLowerCase()
+  // shortcut: writes through Better Auth's internalAdapter so tests need no admin session; switch to auth.api.* (banUser,
+  // setRole, removeUser, adminUpdateUser) if a Better Auth update changes what it writes.
   const { internalAdapter } = await auth.$context
   const owner = await internalAdapter.findUserByEmail(email)
-  if (owner && Number(owner.user.id) !== staff.id) return 'emailTaken' as const
+  if (owner && Number(owner.user.id) !== staff.id) throw new Refused(emailTakenMessage)
 
   let id = staff.id
-  if (id === undefined) id = Number((await addStaff({ name, email })).id)
-  else await internalAdapter.updateUser(String(id), { name, email })
-  refreshSite()
+  if (id !== undefined) {
+    await internalAdapter.updateUser(String(id), { name, email })
+    refreshSite()
+  } else id = Number((await addStaff({ name, email })).id)
   return { id }
 }
 
 // Nobody blocks themselves, changes their own role or deletes themselves, so there is always an admin (#167). The
 // screens hide these buttons on your own page; this is the guard behind them.
 function notYourself(by: number, id: number) {
-  if (by === id) throw new Error('Staff cannot change their own access, role or account')
+  if (by === id) throw new Refused('No puede cambiar su propio acceso, rol ni cuenta.')
 }
 
 /**
@@ -122,7 +128,7 @@ export async function setStaffRole(by: number, id: number, role: Role) {
 export async function deleteStaff(by: number, id: number) {
   notYourself(by, id)
   const found = await staffMember(id)
-  if (found && found.posts > 0) throw new Error('Staff with posts cannot be deleted')
+  if (found && found.posts > 0) throw new Refused('Tiene notas con su firma: no se puede eliminar.')
   await (await auth.$context).internalAdapter.deleteUser(String(id))
   refreshSite()
 }

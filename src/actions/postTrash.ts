@@ -4,8 +4,9 @@ import * as z from 'zod'
 
 import { staffAction } from '@/lib/safeAction'
 import { deletePostsForever, restorePosts, trashPost } from '@/utils/db/posts'
+import { dbId } from '@/utils/dbId'
 
-const id = z.number().int().positive()
+const id = dbId
 // One page of the Papelera at most.
 const ids = z.array(id).min(1).max(25)
 
@@ -15,7 +16,7 @@ export const sendPostToTrash = staffAction
   .inputSchema(z.object({ id }))
   .action(async ({ parsedInput }) => trashPost(parsedInput.id))
 
-/** Restaurar (back as borradores), or Deshacer right after a send (`asBefore`: back as they were). */
+/** Restaurar (back as Borradores, #142), or Deshacer right after a send (`asBefore`: back as they were). */
 export const restorePostsFromTrash = staffAction
   .metadata({ permission: { post: ['trash'] } })
   .inputSchema(z.object({ ids, asBefore: z.boolean().optional() }))
