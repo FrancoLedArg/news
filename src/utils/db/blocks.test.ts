@@ -45,4 +45,27 @@ describe('Blocks on the site', () => {
     expect([side1.position, banner1.position, side2.position]).toEqual([1, 1, 2])
     expect((await blocksOnSite('side', now)).map((b) => b.id)).toEqual([side1.id, side2.id])
   })
+
+  it('makes Más leídas 2 slots tall and weather and dollar 1, whatever height they are given', async () => {
+    const weather = await addBlock({
+      type: 'widget',
+      location: 'side',
+      widget: 'weather',
+      slots: 2,
+    })
+    const most = await addBlock({ type: 'widget', location: 'side', widget: 'mostRead', slots: 1 })
+    const dollar = await addBlock({ type: 'widget', location: 'side', widget: 'dollar' })
+    const ad = await addBlock({
+      type: 'ad',
+      location: 'side',
+      imageId: (await image('a.webp')).id,
+      slots: 2,
+    })
+    expect((await blocksOnSite('side', now)).map((b) => [b.id, b.slots])).toEqual([
+      [weather.id, 1],
+      [most.id, 2],
+      [dollar.id, 1],
+      [ad.id, 2],
+    ])
+  })
 })

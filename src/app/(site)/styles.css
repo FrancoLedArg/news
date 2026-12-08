@@ -48,13 +48,16 @@
   --text-row: clamp(20px, calc(20px + (100vw - 360px) * 0.0011), 21px);
   --text-most: clamp(19px, calc(19px + (100vw - 360px) * 0.0011), 20px);
   --text-most-number: clamp(40px, calc(40px + (100vw - 360px) * 0.0054), 45px);
-  --text-weather: clamp(45px, calc(45px + (100vw - 360px) * 0.0043), 49px);
+  /* Side column widgets (#93 changed #88's sizes): weather design C, dollar design B. */
+  --text-weather: 100px;
+  --text-price: 30px;
 
   /* Text: Archivo 400. */
   --text-dek: clamp(19px, calc(19px + (100vw - 360px) * 0.0022), 21px);
   --text-body: clamp(18px, calc(18px + (100vw - 360px) * 0.0011), 19px);
   --text-summary: clamp(16px, calc(16px + (100vw - 360px) * 0.0011), 17px);
   --text-table: 16px;
+  --text-sky: 18px; /* the weather widget's sky, weight 500 (#93) */
   --text-meta: 14px;
   --text-source: 13px;
   --text-footer: 17px; /* footer links and line (#95) */
@@ -62,6 +65,7 @@
   /* Labels: Archivo 75% / 700, caps, 0.1em (the `label` utility). */
   --text-tab: 13px;
   --text-label: 12px;
+  --text-ad-tag: 11px; /* the "Publicidad" tab on ads (#93) */
 
   --color-paper: #f4f4f0;
   --color-paper-2: #e6e6df; /* grey card: side column cards, author box */

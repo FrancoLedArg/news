@@ -50,7 +50,7 @@ export default async function PostPage({ params }: Props) {
 
   // shortcut: no "Por <autor>" until ticket 2 (#174) adds staff and posts.author_id.
   return (
-    <WithSideColumn>
+    <WithSideColumn sticky>
       <article className="mx-auto max-w-2xl">
         <h1 className="text-3xl font-bold">{post.title}</h1>
         <p className="mt-3 text-lg text-neutral-700">{post.summary}</p>
