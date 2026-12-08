@@ -25,8 +25,7 @@ import { adCounts, adGroups, timeZone } from '@/utils/blockStatus'
 import { blockRuns } from '@/utils/db/blocks'
 import { openPostsCount } from '@/utils/db/posts'
 import { readersToday } from '@/utils/db/readerCounts'
-import { lastGoodReadings } from '@/utils/db/widgetChecks'
-import { serviceStatus } from '@/utils/readings'
+import { widgetHealth } from '@/utils/db/widgetChecks'
 import { number, statsPath } from '@/utils/stats'
 
 import { DaysChart } from './DaysChart'
@@ -55,10 +54,10 @@ export default async function StartPage() {
   const { user } = await requireStaff()
   const now = new Date()
   const ads = can(user.role, { block: ['manage'] })
-  const [blocks, drafts, readings, readers] = await Promise.all([
+  const [blocks, drafts, health, readers] = await Promise.all([
     ads ? blockRuns() : [],
     openPostsCount(),
-    lastGoodReadings(),
+    widgetHealth(now),
     readersToday(now),
   ])
   const counts = adCounts(blocks, now)
@@ -150,20 +149,8 @@ export default async function StartPage() {
               <MoreLink href="/notas" label="Ver" />
             </div>
           </Card>
-          <Service
-            icon={Sun03Icon}
-            name="Clima"
-            source="SMN"
-            readAt={readings.weather?.checkedAt}
-            now={now}
-          />
-          <Service
-            icon={Dollar01Icon}
-            name="Dólar"
-            source="DolarApi"
-            readAt={readings.dollar?.checkedAt}
-            now={now}
-          />
+          <Service icon={Sun03Icon} name="Clima" source="SMN" health={health.weather} />
+          <Service icon={Dollar01Icon} name="Dólar" source="DolarApi" health={health.dollar} />
         </div>
       </div>
     </AdminPage>
@@ -184,15 +171,14 @@ function Big({ value, label, icon: i }: { value: number; label: string; icon: Ic
   )
 }
 
-/** Clima or Dólar: only whether the service works (#104). Caído = no good reading for over 1 hour. */
+/** Clima or Dólar: only whether the service works (#104). Caído = no good reading for over 1 hour (`widgetHealth`). */
 function Service(props: {
   icon: IconSvgElement
   name: string
   source: string
-  readAt?: Date
-  now: Date
+  health: { down: boolean; time: string | null }
 }) {
-  const { down, time } = serviceStatus(props.readAt, props.now)
+  const { down, time } = props.health
   return (
     <section
       aria-label={props.name}
