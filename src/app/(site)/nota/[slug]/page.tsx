@@ -6,6 +6,7 @@ import { cache } from 'react'
 import { AgeLabel } from '@/components/AgeLabel'
 import { Caption } from '@/components/Caption'
 import { CountVisit } from '@/components/CountVisit'
+import { KeepReading } from '@/components/KeepReading'
 import { Photo } from '@/components/Photo'
 import { PostText } from '@/components/PostText'
 import { WithSideColumn } from '@/components/WithSideColumn'
@@ -107,7 +108,7 @@ export default async function PostPage({ params }: Props) {
           </figure>
         )}
       </header>
-      <WithSideColumn>
+      <WithSideColumn sticky>
         <div className="pt-10">
           <PostText body={post.body} />
           <PostEnd
@@ -117,6 +118,8 @@ export default async function PostPage({ params }: Props) {
             credits={post.credits}
             categories={post.categories}
           />
+          {/* In the news column, so on phones the side column comes after it (#92). */}
+          <KeepReading post={post} />
         </div>
       </WithSideColumn>
       <CountVisit post={post.id} />

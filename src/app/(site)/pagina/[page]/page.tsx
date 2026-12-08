@@ -1,5 +1,6 @@
 import { CountVisit } from '@/components/CountVisit'
-import { PostList } from '@/components/PostList'
+import { PostList, readListPage } from '@/components/PostList'
+import { SectionTab } from '@/components/SectionTab'
 import { WithSideColumn } from '@/components/WithSideColumn'
 
 // Also serves the Home page: next.config.ts rewrites / to /pagina/1.
@@ -9,10 +10,19 @@ export async function generateStaticParams() {
 }
 
 export default async function HomePage({ params }: { params: Promise<{ page: string }> }) {
-  const { page } = await params
+  const list = await readListPage((await params).page)
   return (
     <WithSideColumn>
-      <PostList heading="Últimas notas" basePath="" page={page} />
+      <PostList
+        {...list}
+        basePath=""
+        heading={
+          <SectionTab as="h1" className="mb-6">
+            Lo último{list.current > 1 && ` · Página ${list.current} de ${list.last}`}
+          </SectionTab>
+        }
+        empty={<p className="text-body">Todavía no hay notas.</p>}
+      />
       <CountVisit />
     </WithSideColumn>
   )
