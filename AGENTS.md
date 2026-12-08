@@ -35,8 +35,17 @@ Never cut: validation at trust boundaries, error handling that prevents data los
 
 Fetch current library docs with the Context7 MCP (configured in `.mcp.json`; full rule in `.claude/rules/context7.md`) instead of relying on memory.
 
-- **Payload is on stable v3 (ADR 0008).** Use the newest versioned Context7 ID for v3 (for example `/payloadcms/payload/v3.85.0`), not the unversioned `/payloadcms/payload` ID, which follows `main` and describes the v4 beta.
-- For other libraries, use the version ID that matches what's pinned in `package.json` when Context7 has one.
+- `docs/libraries.md` lists every package with its pinned version, its Context7 ID and its warnings. Read the docs for that version.
+
+## Code layout
+
+- `src/app/(site)/`: the public site. `src/app/(admin)/admin/`: the admin (ticket 2 on). `src/app/internal/`, `src/app/media/` and `src/app/api/` sit at the top. `src/app/` follows Next.js's own folder rules.
+- `src/lib/`: library setup only (`src/lib/db/`: Drizzle, `schema.ts`, migrations). `src/config/`: `env.ts` (t3-env) and `drizzle.ts`.
+- `src/utils/db/<thing>.ts`: the only code that reads and writes the database, with its rules. Every write calls `refreshSite()`, except draft saves.
+- `src/utils/`: flat files, `name.ts` + `name.test.ts`.
+- `src/components/`: one folder per component, `Name/index.tsx`, its tests next to it as `Name.test.tsx` (a `tests/` folder inside when there are more than about 3).
+- One user → it lives with its user: child components (`Parent/Child/index.tsx`), helpers (`name.ts` + `name.test.ts`) and hooks. Two or more users → it moves up to `src/components/`, `src/utils/` or `src/hooks/`. No group folders.
+- Tests: unit and database tests next to their file as `name.test.ts`, on real Postgres, no mocks. Browser tests in `tests/e2e/`, one file per screen, seeding through `src/utils/db/` (helpers in `tests/helpers/`).
 
 ## Agent skills
 
@@ -54,7 +63,7 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 ## Working on the app
 
-The user implements tickets in a normal Claude session (`/implement <ticket>`), not through a factory (ADR 0012). How to run the app, its database and its tests: `docs/running-the-app.md`. Before saving work, `scripts/checks.sh` must pass.
+The user implements tickets in a normal Claude session (`/implement <ticket>`), not through a factory (ADR 0012). How to run the app, its database and its tests: `docs/running-the-app.md`. Before saving work, `scripts/checks.sh` must pass. The git pre-commit hook runs it (`.githooks/pre-commit`, turned on by `pnpm install`). Never commit with `--no-verify`: fix what fails.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
@@ -65,3 +74,11 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

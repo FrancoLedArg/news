@@ -76,8 +76,12 @@ _Avoid_: House banner, house ad, internal ad
 A block that shows live information instead of an image, such as the weather or the dollar price. Widgets go only in the side column.
 _Avoid_: Box, gadget, info box, module
 
+**Widget check** (_chequeo_):
+One call the timer makes to SMN (weather) or DolarApi (dollar), saved good or failed with its time. The good ones carry the numbers. Checks are kept, so the admin can show each source's health and outages.
+_Avoid_: Ping, poll, log entry
+
 **Reading** (_última lectura_):
-The last good weather or dollar numbers the site fetched from its sources, with the time they were read. Widgets show the reading, never a live call. Staff can see the readings in the admin but not edit them.
+The newest good widget check of a source: the numbers a widget shows, with the time they were read. Widgets show the reading, never a live call. Staff can see the readings in the admin but not edit them.
 _Avoid_: Cache, snapshot, feed, live data
 
 **Active** (_activa_):
@@ -95,6 +99,10 @@ _Avoid_: Layout editor, slot drawing, placement screen, builder
 **Ad state** (_estado_):
 What the ads map says about a block today (#111): En el sitio, Vence pronto (from 7 days before its last day; "Termina hoy" on it), Empieza pronto, Inactiva (switched off, whatever its dates), or Terminada (switched on and past its last day, kept as a record under "Terminadas"). The menu, the start screen and the map use this one rule; widgets never count.
 _Avoid_: Status, expired, vencida
+
+**Social links** (_redes_):
+The publication's own pages on YouTube, Instagram and Facebook, at most one each, linked from the site. A network with no link is not shown. Staff set them in Datos del sitio.
+_Avoid_: Socials, profiles, social media settings
 
 ## Statistics
 

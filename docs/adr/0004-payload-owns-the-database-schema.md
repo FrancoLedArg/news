@@ -1,3 +1,7 @@
+---
+status: superseded by ADR-0015
+---
+
 # Payload owns the database schema and migrations, not drizzle-kit
 
 Payload's PostgreSQL adapter is built on Drizzle. It generates the schema from our collection definitions, and `payload migrate:create` writes Drizzle-based migration files, which we commit. In production, `prodMigrations` applies them when the app starts. In development, the adapter updates the local database to match the code automatically.

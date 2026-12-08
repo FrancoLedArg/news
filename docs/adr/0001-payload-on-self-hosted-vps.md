@@ -1,3 +1,7 @@
+---
+status: superseded by ADR-0015
+---
+
 # Next.js + Payload + PostgreSQL, self-hosted on a DonWeb VPS behind Cloudflare
 
 The site is one Next.js app with Payload CMS inside it. Payload provides the staff admin area, staff login, image uploads and the formatted-text editor, and we build the public site ourselves. Data lives in PostgreSQL. Everything runs with Docker Compose (the app, PostgreSQL and Caddy) on a single DonWeb VPS with 2 vCPU and 8 GB of RAM. Cloudflare's free plan sits in front, managing DNS and caching images and static files. Uploaded images are stored on the VPS disk.
