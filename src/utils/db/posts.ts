@@ -125,21 +125,8 @@ export async function mostReadPosts(now: Date, limit = 5) {
   if (ranked.length === 0) return []
   // The ranking leaves out the Papelera, not unpublished posts; read a few spare ones.
   const ids = ranked.slice(0, limit * 2).map((r) => r.post)
-  const rows = await db.query.posts.findMany({
-    where: and(live, inArray(posts.id, ids)),
-    columns: { id: true, title: true, slug: true, publishedAt: true },
-    with: {
-      categories: {
-        orderBy: asc(postCategories.position),
-        limit: 1,
-        with: { category: { columns: { name: true } } },
-      },
-    },
-  })
-  return ids
-    .flatMap((id) => rows.filter((p) => p.id === id))
-    .slice(0, limit)
-    .map(({ categories, ...post }) => ({ ...post, category: categories[0]?.category.name ?? null }))
+  const rows = await livePosts(inArray(posts.id, ids))
+  return ids.flatMap((id) => rows.filter((p) => p.id === id)).slice(0, limit)
 }
 
 export type MostReadPost = Awaited<ReturnType<typeof mostReadPosts>>[number]

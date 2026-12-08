@@ -22,5 +22,7 @@ export default defineConfig([
     'test-results/**',
     'playwright-report/**',
     '.vitest/**',
+    // Agent worktrees: other checkouts of this repo.
+    '.claude/**',
   ]),
 ])
