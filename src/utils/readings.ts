@@ -20,7 +20,7 @@ export type Check<T> = { data: T; checkedAt: Date }
 const hour = 60 * 60_000
 const degrees = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 })
 // es-AR groups thousands with a dot: 1655 is "$1.655"; cents only when there are some.
-const pesos = (n: number) =>
+export const pesos = (n: number) =>
   `$${n.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`
 const clock = new Intl.DateTimeFormat('es-AR', {
   timeZone,
