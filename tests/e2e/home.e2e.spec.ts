@@ -48,8 +48,14 @@ test.describe('Home', () => {
     page,
   }) => {
     await page.goto('/')
+    await page.getByRole('button', { name: 'Menú' }).click()
     const menu = page.getByRole('navigation', { name: 'Categorías' }).getByRole('listitem')
-    await expect(menu).toHaveText([...categoryNames].sort((a, b) => a.localeCompare(b, 'es')))
+    // Each row ends in an arrow.
+    const rows = [...categoryNames]
+      .sort((a, b) => a.localeCompare(b, 'es'))
+      .map((name) => `${name}→`)
+    await expect(menu).toHaveText(rows)
+    await page.getByRole('button', { name: 'Menú' }).click()
     await expect(page.getByRole('img', { name: 'Publicidad 970×250' })).toBeVisible()
     const side = page.getByRole('complementary', { name: 'Columna lateral' })
     await expect(side.getByRole('heading', { name: /Clima/ })).toBeVisible()

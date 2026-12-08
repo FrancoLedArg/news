@@ -15,6 +15,7 @@ test.describe('Category page', () => {
     page,
   }) => {
     await page.goto('/')
+    await page.getByRole('button', { name: 'Menú' }).click()
     await page
       .getByRole('navigation', { name: 'Categorías' })
       .getByRole('link', { name: 'Interior' })

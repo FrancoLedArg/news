@@ -3,8 +3,8 @@ import './styles.css'
 
 import { fontVariables } from '@/app/fonts'
 import { Banner } from '@/components/Banner'
-import { CategoryMenu } from '@/components/CategoryMenu'
 import { SiteFooter } from '@/components/SiteFooter'
+import { SiteHeader } from '@/components/SiteHeader'
 import { env } from '@/config/env'
 
 export const metadata = {
@@ -20,7 +20,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
   return (
     <html lang="es" className={fontVariables}>
       <body>
-        <CategoryMenu />
+        <SiteHeader />
         <Banner />
         <main>{children}</main>
         <SiteFooter />
