@@ -24,7 +24,7 @@ export function RedesForm({ links, children }: { links: SocialLinksForm; childre
       actionProps: {
         onSuccess: ({ data }) => {
           form.reset(data)
-          toast({ message: 'Cambios guardados' })
+          toast({ message: 'Cambios guardados.' })
         },
         onError: ({ error }) => {
           if (error.serverError) toast({ message: error.serverError, tone: 'error' })
