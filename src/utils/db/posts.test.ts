@@ -6,15 +6,23 @@ import {
   addPost,
   adminPostsPage,
   deletePostsForever,
+  discardDraft,
   keepReadingPosts,
   livePost,
   livePostsPage,
   mostReadPosts,
   openPostsCount,
+  postForEdit,
+  PostRefused,
   postsForStats,
+  previewPost,
+  publishPost,
   restorePosts,
+  savePost,
   trashPost,
+  unpublishPost,
 } from '@/utils/db/posts'
+import { addStaff } from '@/utils/db/staff'
 import { addVisit } from '@/utils/db/readerCounts'
 
 import { emptyDatabase } from '../../../tests/helpers/db'
@@ -434,5 +442,166 @@ describe('The admin’s post list and Papelera (#176)', () => {
     // Its address is free again.
     const again = await addPost({ title: 'Repetida', summary: 'B', categoryIds: [] })
     expect(again.slug).toBe('repetida')
+  })
+})
+
+describe('The post form (#177)', () => {
+  let writer: number
+  beforeEach(async () => {
+    await emptyDatabase()
+    sports = (await addCategory({ name: 'Deportes' })).id
+    politics = (await addCategory({ name: 'Política' })).id
+    writer = Number(
+      (await addStaff({ name: 'Lucía Paz', email: 'lucia@botica.test', role: 'admin' })).id,
+    )
+  })
+
+  it('creates a post on the first save, signed by who wrote it, with an address from its title', async () => {
+    const { id } = await savePost(
+      { title: 'Lluvia en la capital', categoryIds: [politics, sports] },
+      writer,
+    )
+
+    expect(await postForEdit(id)).toMatchObject({
+      title: 'Lluvia en la capital',
+      summary: '',
+      categoryIds: [politics, sports],
+      slug: 'lluvia-en-la-capital',
+      author: 'Lucía Paz',
+      state: 'borrador',
+    })
+  })
+
+  it('picks a free address when another post, even one in the Papelera, has it', async () => {
+    const old = await addPost({ title: 'Lluvia', summary: 'B', categoryIds: [] })
+    await trashPost(old.id)
+    const { id } = await savePost({ title: 'Lluvia' }, writer)
+    expect((await postForEdit(id))?.slug).toBe('lluvia-2')
+    // Saving it again keeps its own address.
+    await savePost({ id, title: 'Lluvia' }, writer)
+    expect((await postForEdit(id))?.slug).toBe('lluvia-2')
+  })
+
+  const paragraph = (text: string) => ({
+    root: {
+      type: 'root',
+      children: [{ type: 'paragraph', children: [{ type: 'text', text, format: 0 }] }],
+    },
+  })
+
+  it('refuses a text the site cannot show, a deep one, and photos or categories that do not exist', async () => {
+    const link = paragraph('x')
+    link.root.children[0].children = [
+      { type: 'link', url: 'javascript:alert(1)', children: [] },
+    ] as never
+    await expect(savePost({ body: link }, writer)).rejects.toThrow(PostRefused)
+
+    let deep: object = { type: 'text', text: 'x' }
+    for (let i = 0; i < 20_000; i++)
+      deep = {
+        type: 'list',
+        listType: 'bullet',
+        children: [{ type: 'listitem', children: [deep] }],
+      }
+    await expect(
+      savePost({ body: { root: { type: 'root', children: [deep] } } }, writer),
+    ).rejects.toThrow(PostRefused)
+
+    const photo = { root: { type: 'root', children: [{ type: 'photo', imageId: 999 }] } }
+    await expect(savePost({ body: photo }, writer)).rejects.toThrow(
+      'Una de las fotos ya no existe.',
+    )
+    await expect(savePost({ coverImageId: 999 }, writer)).rejects.toThrow(PostRefused)
+    await expect(savePost({ categoryIds: [999] }, writer)).rejects.toThrow(PostRefused)
+    expect((await adminPostsPage({ page: 1 })).total).toBe(0)
+  })
+
+  it('publishes only a complete post, sets the publish time once, and puts it on the site', async () => {
+    const { id } = await savePost({ title: 'Lluvia', body: paragraph('Llovió.') }, writer)
+    expect(await publishPost(id, now)).toMatchObject({
+      missing: ['Categorías', 'Bajada', 'Foto de portada'],
+    })
+    expect(await livePost('lluvia')).toBeUndefined()
+
+    const cover = await addImage({ filename: 'a.webp', alt: 'A', width: 1200, height: 675 })
+    await savePost(
+      {
+        id,
+        title: 'Lluvia',
+        summary: 'Mucha.',
+        categoryIds: [sports],
+        coverImageId: cover.id,
+        body: paragraph('Llovió.'),
+      },
+      writer,
+    )
+    expect((await publishPost(id, now)).missing).toEqual([])
+    expect(await livePost('lluvia')).toMatchObject({
+      title: 'Lluvia',
+      publishedAt: now,
+      author: { name: 'Lucía Paz' },
+    })
+    expect((await postForEdit(id))?.state).toBe('publicada')
+  })
+
+  it('saves changes to a published post aside until Publicar cambios, or drops them with Descartar', async () => {
+    const cover = await addImage({ filename: 'a.webp', alt: 'A', width: 1200, height: 675 })
+    const live = {
+      title: 'Lluvia',
+      summary: 'Mucha.',
+      categoryIds: [sports],
+      coverImageId: cover.id,
+    }
+    const { id } = await savePost(live, writer)
+    await publishPost(id, minutesAgo(60))
+
+    await savePost({ ...live, id, title: 'Lluvia fuerte', categoryIds: [politics, sports] }, writer)
+    expect(await postForEdit(id)).toMatchObject({
+      title: 'Lluvia fuerte',
+      state: 'pendiente',
+      slug: 'lluvia',
+    })
+    expect((await livePost('lluvia'))?.title).toBe('Lluvia')
+    expect((await previewPost(id))?.title).toBe('Lluvia fuerte')
+    expect((await previewPost(id))?.categories.map((c) => c.name)).toEqual(['Política', 'Deportes'])
+
+    await discardDraft(id)
+    expect(await postForEdit(id)).toMatchObject({ title: 'Lluvia', state: 'publicada' })
+
+    await savePost({ ...live, id, title: 'Lluvia fuerte' }, writer)
+    // Changed back by hand: nothing waits.
+    await savePost({ ...live, id }, writer)
+    expect((await postForEdit(id))?.state).toBe('publicada')
+
+    await savePost({ ...live, id, title: 'Lluvia fuerte' }, writer)
+    expect((await publishPost(id, now)).missing).toEqual([])
+    const post = await livePost('lluvia')
+    expect(post).toMatchObject({ title: 'Lluvia fuerte', publishedAt: minutesAgo(60), draft: null })
+  })
+
+  it('takes a post off the site with Despublicar, keeping its changes, and Publicar puts it back', async () => {
+    const cover = await addImage({ filename: 'a.webp', alt: 'A', width: 1200, height: 675 })
+    const live = {
+      title: 'Lluvia',
+      summary: 'Mucha.',
+      categoryIds: [sports],
+      coverImageId: cover.id,
+    }
+    const { id } = await savePost(live, writer)
+    await publishPost(id, now)
+    await unpublishPost(id)
+    expect(await livePost('lluvia')).toBeUndefined()
+    expect((await postForEdit(id))?.state).toBe('pendiente')
+
+    await publishPost(id, now)
+    expect(await livePost('lluvia')).toBeDefined()
+  })
+
+  it('refuses to save a post in the Papelera', async () => {
+    const { id } = await savePost({ title: 'Lluvia' }, writer)
+    await trashPost(id)
+    await expect(savePost({ id, title: 'Otra' }, writer)).rejects.toThrow(
+      'La nota está en la Papelera.',
+    )
   })
 })

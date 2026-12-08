@@ -1,8 +1,8 @@
 import Link from 'next/link'
 import { Fragment } from 'react'
 
-import { AuthorBox } from './AuthorBox'
-import { ShareStrip } from './ShareStrip'
+import { AuthorBox } from '../AuthorBox'
+import { ShareStrip } from '../ShareStrip'
 
 const row = 'flex flex-wrap items-center py-[18px]'
 
