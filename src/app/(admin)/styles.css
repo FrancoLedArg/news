@@ -23,6 +23,13 @@
   --ok-fg: #1e6b35;
   --pop: #fff;
   --shadow: rgb(0 0 0 / 0.14);
+  /* State lines and charts (#104, #112). */
+  --hot-line: #d64545;
+  --ok-line: #3f9a5b;
+  --warn-bg: #fdf3dc;
+  --warn-line: #d39b22;
+  --grid: #ececec;
+  --ghost: #b5b5b5;
   --focus: #d64545;
 
   /* React Bits Pro's theme (ADR 0019), set to look A so its blocks match. */
@@ -62,6 +69,12 @@
   --ok-fg: #9fd8ae;
   --pop: #222;
   --shadow: rgb(0 0 0 / 0.55);
+  --hot-line: #ef6a6a;
+  --ok-line: #5cbf7a;
+  --warn-bg: #3a3018;
+  --warn-line: #e2b04a;
+  --grid: #262626;
+  --ghost: #5a5a5a;
   --focus: #ff7a6a;
   --rb-accent: #ececec;
   --rb-accent-fg: #141414;
@@ -89,6 +102,12 @@
   --color-ok: var(--ok-bg);
   --color-ok-fg: var(--ok-fg);
   --color-pop: var(--pop);
+  --color-hot-line: var(--hot-line);
+  --color-ok-line: var(--ok-line);
+  --color-warn: var(--warn-bg);
+  --color-warn-line: var(--warn-line);
+  --color-grid: var(--grid);
+  --color-ghost: var(--ghost);
   --color-shadow: var(--shadow);
   --color-focus: var(--focus);
   --color-rb-accent: var(--rb-accent);

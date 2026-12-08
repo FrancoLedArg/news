@@ -2,7 +2,15 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { addCategory } from '@/utils/db/categories'
 import { addImage } from '@/utils/db/images'
-import { addPost, keepReadingPosts, livePost, livePostsPage, mostReadPosts } from '@/utils/db/posts'
+import {
+  addPost,
+  keepReadingPosts,
+  livePost,
+  livePostsPage,
+  mostReadPosts,
+  openPostsCount,
+  postsForStats,
+} from '@/utils/db/posts'
 import { addVisit } from '@/utils/db/readerCounts'
 
 import { emptyDatabase } from '../../../tests/helpers/db'
@@ -221,5 +229,65 @@ describe('Posts on the site', () => {
     ])
     expect(most[0]).toMatchObject({ category: 'Política', publishedAt: minutesAgo(1) })
     expect(most[1].category).toBe('Deportes')
+  })
+})
+
+describe('Posts for the start screen and Estadísticas', () => {
+  beforeEach(async () => {
+    await emptyDatabase()
+    sports = (await addCategory({ name: 'Deportes' })).id
+    politics = (await addCategory({ name: 'Política' })).id
+  })
+
+  it('counts borradores and pendientes, not published posts without changes or the Papelera', async () => {
+    await addPost({ title: 'Borrador', summary: '', categoryIds: [] })
+    await addPost({
+      title: 'Pendiente',
+      summary: 'B',
+      categoryIds: [],
+      publishedAt: now,
+      draft: {},
+    })
+    await addPost({ title: 'Publicada', summary: 'B', categoryIds: [], publishedAt: now })
+    await addPost({ title: 'Tirada', summary: '', categoryIds: [], deletedAt: now })
+
+    expect(await openPostsCount()).toBe(2)
+  })
+
+  it('reads posts that went up between two Argentina days, with their categories in order', async () => {
+    const at = (time: string) => new Date(`${time}-03:00`)
+    const inside = await addPost({
+      title: 'Dentro',
+      summary: 'B',
+      categoryIds: [politics, sports],
+      publishedAt: at('2026-11-01T00:10:00'),
+    })
+    await addPost({
+      title: 'Antes',
+      summary: 'B',
+      categoryIds: [],
+      publishedAt: at('2026-10-31T23:50:00'),
+    })
+    await addPost({ title: 'Borrador', summary: '', categoryIds: [] })
+    await addPost({
+      title: 'Tirada',
+      summary: 'B',
+      categoryIds: [],
+      publishedAt: at('2026-11-02T10:00:00'),
+      deletedAt: now,
+    })
+
+    const rows = await postsForStats({ from: '2026-11-01', to: '2026-11-30' })
+    expect(rows).toEqual([
+      {
+        id: inside.id,
+        title: 'Dentro',
+        slug: inside.slug,
+        published: true,
+        publishedAt: at('2026-11-01T00:10:00'),
+        categories: ['Política', 'Deportes'],
+      },
+    ])
+    expect((await postsForStats({ ids: [inside.id] })).map((p) => p.title)).toEqual(['Dentro'])
   })
 })

@@ -20,11 +20,14 @@ const today = new Intl.DateTimeFormat('es-AR', {
  */
 export function AdminPage({
   title,
+  subtitle,
   crumbs = [],
   actions,
   children,
 }: {
   title: string
+  /** A quiet line under the title. */
+  subtitle?: ReactNode
   /** After "Inicio"; the last one is this page (no link). */
   crumbs?: Crumb[]
   actions?: ReactNode
@@ -58,8 +61,11 @@ export function AdminPage({
         <span className="hidden first-letter:uppercase sm:block">{date}</span>
       </div>
       <div className="grid content-start gap-5 px-4 py-[18px] lg:p-7">
-        <div className="flex items-center justify-between gap-4">
-          <h1 className="text-[24px] font-semibold tracking-[-0.01em] lg:text-[28px]">{title}</h1>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-[24px] font-semibold tracking-[-0.01em] lg:text-[28px]">{title}</h1>
+            {subtitle && <p className="mt-0.5 text-muted">{subtitle}</p>}
+          </div>
           {actions}
         </div>
         {children}

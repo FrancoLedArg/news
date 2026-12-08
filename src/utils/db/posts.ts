@@ -1,10 +1,26 @@
-import { and, asc, desc, eq, exists, inArray, isNull, notInArray, sql, type SQL } from 'drizzle-orm'
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  exists,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  notInArray,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm'
 
 import { db } from '@/lib/db'
 import { categories, images, postCategories, posts } from '@/lib/db/schema'
 import { mostRead } from '@/utils/db/readerCounts'
 import { refreshSite } from '@/utils/refreshSite'
 import { slugify } from '@/utils/slugify'
+import { addDays } from '@/utils/stats'
 
 /** On the site: published and not in the Papelera. */
 const live = and(eq(posts.published, true), isNull(posts.deletedAt))
@@ -131,6 +147,47 @@ export async function mostReadPosts(now: Date, limit = 5) {
 
 export type MostReadPost = Awaited<ReturnType<typeof mostReadPosts>>[number]
 
+/** Borradores plus Pendientes (#141): posts with work to finish, outside the Papelera. The menu and start screen show it. */
+export function openPostsCount() {
+  return db.$count(
+    posts,
+    and(isNull(posts.deletedAt), or(eq(posts.published, false), isNotNull(posts.draft))),
+  )
+}
+
+/**
+ * Posts that went up (between two Argentina days, both included, or by id), outside the Papelera, oldest first,
+ * with their category names, main one first: what the statistics page (#112) ranks.
+ */
+export function postsForStats(filter: { from: string; to: string } | { ids: number[] }) {
+  const which =
+    'ids' in filter
+      ? inArray(posts.id, filter.ids)
+      : // Argentina has no summer time: its days are always UTC−3.
+        and(
+          gte(posts.publishedAt, new Date(`${filter.from}T00:00:00-03:00`)),
+          lt(posts.publishedAt, new Date(`${addDays(filter.to, 1)}T00:00:00-03:00`)),
+        )
+  return db
+    .select({
+      id: posts.id,
+      title: posts.title,
+      slug: posts.slug,
+      published: posts.published,
+      publishedAt: sql<Date>`${posts.publishedAt}`.mapWith(posts.publishedAt),
+      categories: sql<string[]>`coalesce((${db
+        .select({ names: sql`array_agg(${categories.name} order by ${postCategories.position})` })
+        .from(postCategories)
+        .innerJoin(categories, eq(categories.id, postCategories.categoryId))
+        .where(eq(postCategories.postId, posts.id))}), '{}')`,
+    })
+    .from(posts)
+    .where(and(which, isNotNull(posts.publishedAt), isNull(posts.deletedAt)))
+    .orderBy(asc(posts.publishedAt), asc(posts.id))
+}
+
+export type StatsPost = Awaited<ReturnType<typeof postsForStats>>[number]
+
 type NewPost = {
   title: string
   summary: string
@@ -145,6 +202,8 @@ type NewPost = {
   publishedAt?: Date
   /** Set: the post is in the Papelera. */
   deletedAt?: Date
+  /** Changes not yet published (a Pendiente when the post is published). */
+  draft?: unknown
 }
 
 /**
