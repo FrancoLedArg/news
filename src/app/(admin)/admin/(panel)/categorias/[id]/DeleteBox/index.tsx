@@ -56,11 +56,11 @@ export function DeleteBox({ category, others }: Props) {
       Cancelar
     </button>
   )
-  const danger = 'btn border-hot-fg bg-hot-fg text-canvas'
+  const danger = 'btn border-danger bg-danger text-danger-fg'
 
   return (
     <>
-      <button type="button" className="btn-ghost text-hot-fg" onClick={() => setOpen(true)}>
+      <button type="button" className="btn-ghost text-danger-text" onClick={() => setOpen(true)}>
         <HugeiconsIcon icon={Delete02Icon} size={16} strokeWidth={1.8} aria-hidden="true" />
         Eliminar
       </button>

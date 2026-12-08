@@ -21,6 +21,19 @@ export async function blocksOnSite(location: Location, now: Date) {
   return rows.filter((block) => blockStatus(block, now) === onSite)
 }
 
+/** Every block outside the Papelera, with what its state needs (`adState` in src/utils/blockStatus.ts). */
+export function blockRuns() {
+  return db
+    .select({
+      type: blocks.type,
+      active: blocks.active,
+      startDate: blocks.startDate,
+      endDate: blocks.endDate,
+    })
+    .from(blocks)
+    .where(isNull(blocks.deletedAt))
+}
+
 export type SiteBlock = Awaited<ReturnType<typeof blocksOnSite>>[number]
 
 /**
