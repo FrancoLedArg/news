@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 
+import { addCategory } from '../../src/utils/db/categories'
 import { addPost } from '../../src/utils/db/posts'
 import { seedSite } from '../helpers/seed'
 
@@ -15,7 +16,8 @@ test.describe('Post page', () => {
   }) => {
     await page.goto('/')
     await page.getByRole('link', { name: titles[0] }).click()
-    const article = page.getByRole('article')
+    // The first article is the post; the cards of "Seguí leyendo" come after it.
+    const article = page.getByRole('article').first()
     await expect(article.getByRole('heading', { level: 1 })).toHaveText(titles[0])
     await expect(article.getByText('Una bajada corta')).toBeVisible()
     await expect(article.getByRole('img', { name: 'Foto 1' })).toBeVisible()
@@ -34,5 +36,28 @@ test.describe('Post page', () => {
     const response = await page.goto('/nota/borrador-secreto')
     expect(response?.status()).toBe(404)
     await expect(page.getByRole('heading', { name: 'Nota no encontrada' })).toBeVisible()
+  })
+
+  test('ends with "Seguí leyendo": the 3 newest other posts of its main category', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await page.getByRole('link', { name: titles[0] }).click()
+    await expect(page.getByRole('heading', { name: 'Seguí leyendo' })).toBeVisible()
+    // Seed: post 1's main category is Política, like every sixth post.
+    await expect(page.locator('article h3')).toHaveText([titles[6], titles[12], titles[18]])
+  })
+
+  test('fills "Seguí leyendo" with the newest posts of any category', async ({ page }) => {
+    const lonely = await addCategory({ name: 'Turismo' })
+    await addPost({
+      title: 'Nota sola en su categoría',
+      summary: 'Bajada',
+      categoryIds: [lonely.id],
+      publishedAt: new Date(),
+    })
+    await page.goto('/nota/nota-sola-en-su-categoria')
+    await expect(page.getByRole('heading', { name: 'Seguí leyendo' })).toBeVisible()
+    await expect(page.locator('article h3')).toHaveText(titles.slice(0, 3))
   })
 })
