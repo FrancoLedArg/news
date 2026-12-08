@@ -10,6 +10,8 @@ export const env = createEnv({
     SITE_URL: z.url().default('http://localhost:3000'),
     // Checked by the private /internal addresses the timer calls (ADR 0013). Empty: every call is refused.
     REFRESH_SECRET: z.string().default(''),
+    // The folder with the uploaded images (#168), from the app's folder. Tests use their own, which they empty.
+    MEDIA_DIR: z.string().default('media'),
     // Signs the staff login cookies (Better Auth, ADR 0017).
     BETTER_AUTH_SECRET: z.string().min(32),
     // The staff login email (ADR 0017). Empty in development: the link and code go to the server log instead.

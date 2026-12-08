@@ -55,7 +55,7 @@ docker compose -f docker-compose.prod.yml down -v           # stop and delete th
 - Logging in here needs `RESEND_API_KEY`: in production the app never writes login codes to its log, so without the key no code arrives anywhere.
 - To rebuild after a code change, run the first command again. The app applies new migrations when it starts.
 - The cron container calls the refresh address at :00 and :30. Each call shows "Refreshed the readings and the site" in the app's log.
-- At 4:00 (Argentina time) it calls the image clean-up. That address comes back with ticket 3 (#175); until then the call gets a 404.
+- At 4:00 (Argentina time) it calls the image clean-up (`/internal/clean-images`, ADR 0016). It deletes images older than 24 hours that nothing uses, and old files in `media/` with no row; the app's log shows "Cleaned up unused images" with the counts.
 
 ## Before launch
 

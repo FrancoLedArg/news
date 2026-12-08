@@ -5,6 +5,8 @@ import { switchToTestDatabase } from './tests/helpers/testDatabase'
 
 // Browser tests empty and seed the database: the dev server they start and the tests share the test database.
 switchToTestDatabase()
+// The seed and the upload tests write images: never in the media/ folder of your dev server.
+process.env.MEDIA_DIR = 'tests/.media-e2e'
 
 // Never 3000: the tests start their own server on the test database, next to yours (scripts/checks.sh uses 3100).
 const port = Number(process.env.PORT || 3001)

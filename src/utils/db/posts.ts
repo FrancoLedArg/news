@@ -138,6 +138,8 @@ type NewPost = {
   coverCaption?: string
   photoCredit?: string
   body?: unknown
+  /** The unpublished changes; #177 fixes their shape. */
+  draft?: unknown
   credits?: string
   /** The first is the main one. */
   categoryIds: number[]
