@@ -24,6 +24,17 @@
   --pop: #fff;
   --shadow: rgb(0 0 0 / 0.14);
   --focus: #d64545;
+  /* Risky actions (#152): yellow for Acceso, red for Eliminar. */
+  --warn: #f2a11f;
+  --warn-fg: #231400;
+  --warn-line: #e6bd73;
+  --warn-soft: #fff7e6;
+  --warn-text: #7d4b00;
+  --danger: #d02f35;
+  --danger-fg: #fff;
+  --danger-line: #e8a2a4;
+  --danger-soft: #fdf1f1;
+  --danger-text: #a82025;
 
   /* React Bits Pro's theme (ADR 0019), set to look A so its blocks match. */
   --rb-accent: #141414;
@@ -63,6 +74,12 @@
   --pop: #222;
   --shadow: rgb(0 0 0 / 0.55);
   --focus: #ff7a6a;
+  --warn-line: #6b5222;
+  --warn-soft: #262012;
+  --warn-text: #f4c46e;
+  --danger-line: #6f2b2d;
+  --danger-soft: #261314;
+  --danger-text: #ff9a9a;
   --rb-accent: #ececec;
   --rb-accent-fg: #141414;
   color-scheme: dark;
@@ -91,6 +108,16 @@
   --color-pop: var(--pop);
   --color-shadow: var(--shadow);
   --color-focus: var(--focus);
+  --color-warn: var(--warn);
+  --color-warn-fg: var(--warn-fg);
+  --color-warn-line: var(--warn-line);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-text: var(--warn-text);
+  --color-danger: var(--danger);
+  --color-danger-fg: var(--danger-fg);
+  --color-danger-line: var(--danger-line);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-text: var(--danger-text);
   --color-rb-accent: var(--rb-accent);
   --color-rb-accent-fg: var(--rb-accent-fg);
 }

@@ -145,6 +145,8 @@ type NewPost = {
   publishedAt?: Date
   /** Set: the post is in the Papelera. */
   deletedAt?: Date
+  /** The staff member who signs it. */
+  authorId?: number | null
 }
 
 /**
