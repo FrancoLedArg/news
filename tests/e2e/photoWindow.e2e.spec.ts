@@ -91,7 +91,7 @@ test.describe('The photo window (#175, 1B v3/v4)', () => {
   test('zooms in with + and −', async ({ page }) => {
     await page.getByRole('button', { name: 'Portada' }).click()
     await pickFile(page, await photo(2400, 1350))
-    const zoom = window(page).getByRole('slider', { name: 'Acercar' })
+    const zoom = window(page).getByRole('slider', { name: 'Zoom' })
     await expect(zoom).toHaveValue('1')
     await window(page).getByRole('button', { name: 'Acercar' }).click()
     await window(page).getByRole('button', { name: 'Acercar' }).click()
@@ -112,7 +112,7 @@ test.describe('The photo window (#175, 1B v3/v4)', () => {
     await window(page).getByRole('button', { name: 'Sin recortar' }).click()
     await expect(window(page)).toContainText('Lo cuadriculado es espacio vacío.')
     await expect(window(page)).toContainText('970 × 250')
-    await expect(window(page).getByRole('slider', { name: 'Acercar' })).toHaveCount(0)
+    await expect(window(page).getByRole('slider', { name: 'Zoom' })).toHaveCount(0)
 
     await window(page).getByLabel('Descripción').fill('Aviso de la óptica')
     await window(page).getByRole('button', { name: 'Guardar' }).click()

@@ -294,7 +294,7 @@ export function PhotoWindow({
                 onClick={() => setZoom(Math.max(1, zoom - 0.25))}
               />
               <label htmlFor={ids.zoom} className="sr-only">
-                Acercar
+                Zoom
               </label>
               <input
                 id={ids.zoom}
