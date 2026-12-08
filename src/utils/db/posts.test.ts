@@ -489,6 +489,28 @@ describe('The post form (#177)', () => {
     },
   })
 
+  it('loads the photos of the text being edited, with their addresses, for the editor', async () => {
+    const a = await addImage({ filename: 'a.webp', alt: 'A', width: 1200, height: 675 })
+    const b = await addImage({ filename: 'b.webp', alt: 'B', width: 800, height: 800 })
+    const photo = (imageId: number) => ({
+      root: { type: 'root', children: [{ type: 'photo', imageId, caption: '', credit: '' }] },
+    })
+    const { id } = await savePost({ body: photo(a.id) }, writer)
+    expect((await postForEdit(id))?.photos).toEqual([
+      { id: a.id, filename: 'a.webp', alt: 'A', width: 1200, height: 675, url: '/media/a.webp' },
+    ])
+
+    // A published post shows its draft's text, so the draft's photos.
+    const other = await addPost({
+      title: 'Otra',
+      summary: 'B',
+      categoryIds: [],
+      body: photo(a.id),
+      draft: { body: photo(b.id) },
+    })
+    expect((await postForEdit(other.id))?.photos.map((p) => p.url)).toEqual(['/media/b.webp'])
+  })
+
   it('refuses a text the site cannot show, a deep one, and photos or categories that do not exist', async () => {
     const link = paragraph('x')
     link.root.children[0].children = [

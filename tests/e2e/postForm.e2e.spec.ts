@@ -62,14 +62,12 @@ test.describe('The post form (#177)', () => {
     await expect(page.getByText('/nota/lluvia-en-la-capital')).toBeVisible()
     await expect(page.getByText('Escrita por Martín Ruiz')).toBeVisible()
 
-    await page.getByLabel('Texto').fill('Llovió toda la noche.\n\nY siguió a la mañana.')
+    await page.getByRole('textbox', { name: 'Texto' }).fill('Llovió toda la noche.')
     const id = Number(page.url().split('/').pop())
     await expect.poll(async () => (await postForEdit(id))?.body).not.toBeNull()
     await page.reload()
     await expect(page.getByLabel('Título')).toHaveValue('Lluvia en la capital')
-    await expect(page.getByLabel('Texto')).toHaveValue(
-      'Llovió toda la noche.\n\nY siguió a la mañana.',
-    )
+    await expect(page.getByRole('textbox', { name: 'Texto' })).toHaveText('Llovió toda la noche.')
     await expect(page.getByText('20 / 80')).toBeVisible()
     expect((await adminPostsPage({ page: 1 })).total).toBe(1)
   })

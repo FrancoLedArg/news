@@ -13,6 +13,7 @@ import {
 import { useLeaveGuard } from '@/components/admin/AdminLink'
 import { AdminCrumbs } from '@/components/admin/AdminPage'
 import { Dialog } from '@/components/admin/Dialog'
+import { type EditorPhoto, PostEditor } from '@/components/admin/PostEditor'
 import { useToast } from '@/components/admin/Toasts'
 import type { PostForEdit } from '@/utils/db/posts'
 import type { PostFields } from '@/utils/postInput'
@@ -22,7 +23,6 @@ import { readingMinutes } from '@/utils/readingMinutes'
 import { type Category, CategoryField } from './CategoryField'
 import { type Cover, CoverField } from './CoverField'
 import { MoreMenu } from './MoreMenu'
-import { bodyToText, isPlain, textToBody } from './plainBody'
 import { useAutosave } from './useAutosave'
 
 type Saved = Omit<PostForEdit, 'cover' | 'updatedAt'> & { cover: Cover | null }
@@ -41,7 +41,12 @@ const failedSave = 'No se pudo guardar. Se reintentará.'
 const failedAction = 'No se pudo guardar. Intente de nuevo.'
 
 /** What the form holds that may not be saved yet. */
-type Held = { values: PostFields; cover: Cover | null; text: string; categories: Category[] }
+type Held = {
+  values: PostFields
+  cover: Cover | null
+  photos: EditorPhoto[]
+  categories: Category[]
+}
 
 /**
  * After Nueva nota's first save the address becomes /notas/[id] (#170). A later refresh of the page (a server action
@@ -108,7 +113,7 @@ export function PostForm({
         : {
             values: saved,
             cover: post?.cover ?? null,
-            text: bodyToText(post?.body ?? null),
+            photos: post?.photos ?? [],
             categories: allCategories,
           }
     return { saved, held }
@@ -116,8 +121,13 @@ export function PostForm({
   const [values, setValues] = useState(start.held.values)
   const [cover, setCover] = useState(start.held.cover)
   const [categories, setCategories] = useState(start.held.categories)
-  const [text, setText] = useState(start.held.text)
-  const [plain] = useState(() => isPlain(post?.body ?? null))
+  const [photos, setPhotos] = useState(start.held.photos)
+  // A new key loads the text again in the editor (Descartar).
+  const [textVersion, setTextVersion] = useState(0)
+  const addPhoto = useCallback(
+    (photo: EditorPhoto) => setPhotos((all) => [...all.filter((p) => p.id !== photo.id), photo]),
+    [],
+  )
   const [id, setId] = useState(post?.id)
   const idRef = useRef(post?.id)
   const [slug, setSlug] = useState(post?.slug ?? null)
@@ -154,9 +164,22 @@ export function PostForm({
 
   // Hand what this form holds to the form that may replace it (see `carried`); gone once this one is.
   useEffect(() => {
-    if (id !== undefined) carried = { id, values, cover, text, categories }
+    if (id !== undefined) carried = { id, values, cover, photos, categories }
   })
   useEffect(() => () => void (carried = null), [])
+  // On a phone the editor's toolbar sticks right under this bar, whose height changes as its buttons wrap (#122).
+  const bar = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const page = document.documentElement.style
+    const observer = new ResizeObserver(([entry]) =>
+      page.setProperty('--post-bar', `${entry.borderBoxSize[0].blockSize}px`),
+    )
+    observer.observe(bar.current!)
+    return () => {
+      observer.disconnect()
+      page.removeProperty('--post-bar')
+    }
+  }, [])
   // Leaving through a link inside the admin saves first; a reload or closing the tab gets the browser's warning.
   useLeaveGuard(unsaved, flush)
 
@@ -212,7 +235,8 @@ export function PostForm({
       reset(fields)
       setValues(fields)
       setCover(saved.cover)
-      setText(bodyToText(saved.body))
+      setPhotos(saved.photos)
+      setTextVersion((v) => v + 1)
       setHasDraft(false)
       return { ok: true, message: 'Cambios descartados.' }
     })
@@ -263,7 +287,10 @@ export function PostForm({
       <AdminCrumbs
         crumbs={[{ label: 'Notas', href: '/notas' }, { label: values.title || 'Nueva nota' }]}
       />
-      <div className="sticky top-0 z-20 flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-2.5 border-b border-line bg-canvas px-4 py-2.5 lg:px-9 lg:py-3">
+      <div
+        ref={bar}
+        className="sticky top-0 z-20 flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-2.5 border-b border-line bg-canvas px-4 py-2.5 lg:px-9 lg:py-3"
+      >
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
           <h1 className="sr-only">{post ? values.title || 'Nota sin título' : 'Nueva nota'}</h1>
           <span className="flex items-center gap-2">
@@ -405,26 +432,17 @@ export function PostForm({
           {required('coverImageId')}
         </Field>
 
-        {/* shortcut: a plain text box until the Lexical editor (#178) takes this place, saving to `body`. */}
+        {/* The cards show what is missing in them (red lines), once Publicar was tried. */}
         <Field label="Texto" htmlFor={ids.body}>
-          <textarea
+          <PostEditor
+            key={textVersion}
             id={ids.body}
-            rows={14}
-            readOnly={!plain}
-            className="field resize-y px-5 py-4 text-[17px] leading-[1.65] read-only:text-muted"
-            aria-describedby="post-body-help"
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value)
-              set('body', textToBody(e.target.value))
-            }}
+            body={values.body}
+            photos={photos}
+            onPhoto={addPhoto}
+            tried={tried}
+            onChange={(body) => set('body', body)}
           />
-          <p id="post-body-help" className="text-[12.5px] text-muted">
-            {plain
-              ? 'Deje una línea en blanco entre párrafos.'
-              : 'Este texto tiene partes que este cuadro no muestra: no se puede cambiar aquí.'}
-          </p>
-          {required('body')}
         </Field>
 
         <Field label="Créditos de la nota" htmlFor="post-credits">

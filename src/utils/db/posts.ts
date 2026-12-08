@@ -20,7 +20,7 @@ import type * as z from 'zod'
 
 import { db } from '@/lib/db'
 import { categories, images, postCategories, posts } from '@/lib/db/schema'
-import { imagesByIds } from '@/utils/db/images'
+import { imagesByIds, imageUrl } from '@/utils/db/images'
 import { mostRead } from '@/utils/db/readerCounts'
 import { photoIds, safeBody } from '@/utils/postBody'
 import { type PostFields, postFields, postFormInput } from '@/utils/postInput'
@@ -499,11 +499,16 @@ export async function postForEdit(id: number) {
   })
   if (!row) return undefined
   const fields = (row.draft as PostFields | null) ?? rowFields(row, await categoryIdsOf(id))
-  const [cover] = fields.coverImageId ? await imagesByIds([fields.coverImageId]) : []
+  const [[cover], photos] = await Promise.all([
+    fields.coverImageId ? imagesByIds([fields.coverImageId]) : [],
+    imagesByIds(photoIds(fields.body)),
+  ])
   return {
     id,
     ...fields,
     cover: cover ?? null,
+    /** The images the text's Foto cards show, loaded once for the editor (#169). */
+    photos: photos.map((image) => ({ ...image, url: imageUrl(image) })),
     slug: row.slug,
     author: row.author?.name ?? null,
     published: row.published,
