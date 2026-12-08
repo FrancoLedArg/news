@@ -1,6 +1,7 @@
 import React from 'react'
 import './styles.css'
 
+import { fontVariables } from '@/app/fonts'
 import { Banner } from '@/components/Banner'
 import { CategoryMenu } from '@/components/CategoryMenu'
 import { PreviewBar } from '@/components/PreviewBar'
@@ -16,7 +17,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
   const { children } = props
 
   return (
-    <html lang="es">
+    <html lang="es" className={fontVariables}>
       <body>
         <PreviewBar />
         <CategoryMenu />

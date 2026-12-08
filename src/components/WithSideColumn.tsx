@@ -22,8 +22,8 @@ export async function WithSideColumn({ children }: { children: ReactNode }) {
     ? await payload.findGlobal({ slug: 'readings' })
     : undefined
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8 lg:flex-row lg:items-start">
-      <div className="min-w-0 flex-1">{children}</div>
+    <div className="page page-columns">
+      <div>{children}</div>
       {blocks.length > 0 && (
         <aside
           aria-label="Columna lateral"
