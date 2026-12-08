@@ -59,7 +59,7 @@ export default async function StatsPage({
     <AdminPage
       title="Estadísticas"
       crumbs={[{ label: 'Estadísticas' }]}
-      subtitle={
+      description={
         <span className="text-[13px]">
           {p.prev
             ? `Comparado con ${vs}${p.current ? ' · hoy cuenta hasta ahora' : ''}`

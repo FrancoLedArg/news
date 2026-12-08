@@ -115,12 +115,13 @@ export async function keepReadingPosts(post: { id: number; mainCategoryId: numbe
   return [...picked, ...others]
 }
 
-/** The live post at an address, with its cover and its categories (main first), or undefined. */
+/** The live post at an address, with its cover, its author's name and its categories (main first), or undefined. */
 export async function livePost(slug: string) {
   const post = await db.query.posts.findFirst({
     where: and(live, eq(posts.slug, slug)),
     with: {
       cover: true,
+      author: { columns: { name: true } },
       categories: {
         orderBy: asc(postCategories.position),
         with: { category: { columns: { id: true, name: true, slug: true } } },
@@ -196,6 +197,8 @@ type NewPost = {
   photoCredit?: string
   body?: unknown
   credits?: string
+  /** The staff member who wrote it. */
+  authorId?: number
   /** The first is the main one. */
   categoryIds: number[]
   /** Set: the post is published, first at this time. */

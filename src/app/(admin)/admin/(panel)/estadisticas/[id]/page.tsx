@@ -27,11 +27,9 @@ export default async function PostStatsPage({ params }: { params: Promise<{ id: 
     <AdminPage
       title={s.title}
       crumbs={[{ label: 'Estadísticas', href: statsPath }, { label: s.title }]}
-      subtitle={
-        <span className="grid gap-1 text-[13px]">
-          <AdminLink href={statsPath} className="hover:text-fg">
-            ← Estadísticas
-          </AdminLink>
+      back={{ label: 'Estadísticas', href: statsPath }}
+      description={
+        <span className="text-[13px]">
           {[s.categories[0], `publicada el ${when(s.publishedAt)}`].filter(Boolean).join(' · ')} ·
           números desde que se publicó
         </span>

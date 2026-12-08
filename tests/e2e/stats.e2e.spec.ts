@@ -81,7 +81,8 @@ test.describe('Estadísticas (#112)', () => {
       'href',
       `/notas/${postId}`,
     )
-    await page.getByRole('link', { name: '← Estadísticas' }).click()
+    // The back link above the title: its arrow is hidden from screen readers.
+    await page.locator('a', { hasText: '← Estadísticas' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Estadísticas' })).toBeVisible()
   })
 

@@ -67,7 +67,7 @@ export default async function StartPage() {
   return (
     <AdminPage
       title={`Hola, ${user.name.split(' ')[0]}`}
-      subtitle={today[0].toUpperCase() + today.slice(1)}
+      description={<span className="text-[14px]">{today[0].toUpperCase() + today.slice(1)}</span>}
       actions={
         <div className="flex gap-2 max-lg:w-full">
           <AdminLink href="/notas/nueva" className="btn max-lg:flex-1">
