@@ -145,6 +145,8 @@ type NewPost = {
   publishedAt?: Date
   /** Set: the post is in the Papelera. */
   deletedAt?: Date
+  /** Unpublished changes; shortcut: any shape until #177 fixes it (categories: `categoryIds`, main first). */
+  draft?: unknown
 }
 
 /**

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { addCategory } from '../../src/utils/db/categories'
+import { addCategory, updateCategory } from '../../src/utils/db/categories'
 import { addPost } from '../../src/utils/db/posts'
 import { seedSite } from '../helpers/seed'
 
@@ -67,6 +67,19 @@ test.describe('Category page', () => {
     await page.getByRole('heading', { level: 1 }).getByRole('link', { name: 'Judiciales' }).click()
     await expect(page).toHaveURL('/categoria/judiciales')
     expect((await page.goto('/categoria/judiciales/pagina/3'))?.status()).toBe(404)
+  })
+
+  test('an old address of a renamed category leads to its new one, page numbers too', async ({
+    page,
+  }) => {
+    const { id } = await addCategory({ name: 'Espectáculos' })
+    await updateCategory(id, { name: 'Cultura y espectáculos' })
+    const response = await page.goto('/categoria/espectaculos')
+    expect(response?.request().redirectedFrom()?.url()).toMatch(/\/categoria\/espectaculos$/)
+    await expect(page).toHaveURL('/categoria/cultura-y-espectaculos')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cultura y espectáculos')
+    await page.goto('/categoria/espectaculos/pagina/1')
+    await expect(page).toHaveURL('/categoria/cultura-y-espectaculos')
   })
 
   test('an unknown category gets its own 404', async ({ page }) => {
