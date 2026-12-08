@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { adCounts, adState, blockStatus, fitsIn, onSite } from '@/utils/blockStatus'
+import { adCounts, adState, blockStatus, fitsIn, onSite, runDays } from '@/utils/blockStatus'
 
 // Run dates are Argentina days, as the blocks table stores them.
 const day = (isoDay: string) => isoDay
@@ -132,5 +132,13 @@ describe('fitsIn: which blocks a location takes', () => {
     expect(fitsIn('ad', 'side')).toBe(true)
     expect(fitsIn('widget', 'side')).toBe(true)
     expect(fitsIn('widget', 'banner')).toBe(false)
+  })
+})
+
+describe('runDays: how long a run lasts ("Dura N días")', () => {
+  it('counts both ends, across months and years', () => {
+    expect(runDays('2026-11-30', '2026-11-30')).toBe(1)
+    expect(runDays('2026-11-01', '2026-12-31')).toBe(61)
+    expect(runDays('2026-12-30', '2027-01-02')).toBe(4)
   })
 })
