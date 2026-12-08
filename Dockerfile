@@ -23,6 +23,8 @@ ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
 RUN mkdir .next media && chown node:node .next media
 COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static
+# The app applies these at start (src/lib/db/migrate.ts reads them from here).
+COPY --from=builder --chown=node:node /app/src/lib/db/migrations ./src/lib/db/migrations
 USER node
 EXPOSE 3000
 CMD ["node", "server.js"]

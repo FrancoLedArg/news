@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation'
 import { useEffect } from 'react'
 
-import { readerSource } from '@/lib/readerSource'
+import { readerSource } from '@/utils/readerSource'
 
 const key = 'reader-source'
 // Storage can be off; the visit still counts.

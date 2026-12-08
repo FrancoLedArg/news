@@ -23,7 +23,8 @@
 .LSOverride
 
 # Icon must end with two \r
-Icon
+Icon
+
 
 # Thumbnails
 ._*
@@ -230,7 +231,7 @@ $RECYCLE.BIN/
 *.dump
 *.sql.gz
 
-# Payload uploads stored on disk (ADR 0001)
+# Uploaded images stored on disk (ADR 0001, #168)
 /media
 
 # Next.js

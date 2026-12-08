@@ -1,4 +1,4 @@
-import { smnSite } from '@/lib/readings'
+import { smnSite } from '@/utils/readings'
 
 // React Bits Pro card-9 ("Profile card with stats"), cut down to one square slot of the side column: the header
 // holds the weather, the stat row today's high and low. The avatar, tags, buttons and icons are gone, so it needs no

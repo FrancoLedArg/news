@@ -1,9 +1,9 @@
 import type { CSSProperties, ReactNode } from 'react'
 
 import Card7 from '@/components/blocks/card-7'
-import type { Block } from '@/payload-types'
+import type { SiteBlock } from '@/utils/db/blocks'
 
-type Props = { block: Block; style?: CSSProperties; children: ReactNode }
+type Props = { block: Pick<SiteBlock, 'type' | 'link'>; style?: CSSProperties; children: ReactNode }
 
 /**
  * One block in a location, as a list item: its image (children), linked if it has a link. Ads carry the

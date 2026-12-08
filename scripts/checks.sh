@@ -31,20 +31,14 @@ step "lint"
 pnpm -s lint
 
 step "formatting"
-pnpm exec prettier --check --log-level warn src tests || fail "run pnpm exec prettier --write src tests, then commit the result"
-
-step "generated files are committed"
-pnpm -s generate:types >/dev/null
-pnpm -s generate:importmap >/dev/null
-git diff --exit-code -- src/payload-types.ts 'src/app/(payload)/admin/importMap.js' \
-  || fail "run pnpm generate:types and pnpm generate:importmap, then commit the result"
+pnpm exec prettier --check --log-level warn src tests scripts || fail "run pnpm exec prettier --write src tests scripts, then commit the result"
 
 step "schema changes have a migration"
-saved="$(mktemp -d)"; cp -R src/migrations "$saved/"
-pnpm -s payload migrate:create checks_drift --skip-empty >/dev/null
-if ! diff -rq src/migrations "$saved/migrations" >/dev/null; then
-  rm -rf src/migrations; mv "$saved/migrations" src/migrations
-  fail "collections changed without a migration: run pnpm payload migrate:create <name> and commit it"
+saved="$(mktemp -d)"; cp -R src/lib/db/migrations "$saved/"
+pnpm -s db:generate >/dev/null
+if ! diff -rq src/lib/db/migrations "$saved/migrations" >/dev/null; then
+  rm -rf src/lib/db/migrations; mv "$saved/migrations" src/lib/db/migrations
+  fail "src/lib/db/schema.ts changed without a migration: run pnpm db:generate and commit the new files"
 fi
 rm -rf "$saved"
 

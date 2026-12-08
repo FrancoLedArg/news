@@ -1,15 +1,20 @@
 import { defineConfig } from 'vitest/config'
 import tsconfigPaths from 'vite-tsconfig-paths'
+import 'dotenv/config'
+
+import { switchToTestDatabase } from './tests/helpers/testDatabase'
+
+// Before the workers start, so they and the global setup all get the test database.
+switchToTestDatabase()
 
 export default defineConfig({
   plugins: [tsconfigPaths()],
   test: {
     environment: 'node',
-    // Every file starts Payload, which pushes the schema into the shared database; in parallel they race on an empty one.
+    // Database tests share one database (DATABASE_URL) and empty it; in parallel they would wipe each other's rows.
     fileParallelism: false,
+    globalSetup: ['./tests/helpers/migrateTestDatabase.ts'],
     setupFiles: ['./vitest.setup.ts'],
-    include: ['tests/int/**/*.int.spec.ts', 'src/**/*.test.{ts,tsx}'],
-    // payload-auth ships extensionless ESM imports that only a bundler resolves, so Vite transforms it.
-    server: { deps: { inline: ['payload-auth'] } },
+    include: ['src/**/*.test.{ts,tsx}'],
   },
 })

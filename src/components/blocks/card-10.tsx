@@ -1,4 +1,4 @@
-import { dolarApiSite } from '@/lib/readings'
+import { dolarApiSite } from '@/utils/readings'
 
 // React Bits Pro card-10 ("Balance card with recent activity"), cut down to one square slot of the side column: the
 // balance header names the dollar and the price's time, the activity rows become a compra/venta table. The buttons

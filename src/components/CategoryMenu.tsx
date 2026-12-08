@@ -1,12 +1,10 @@
-import config from '@payload-config'
 import Link from 'next/link'
-import { getPayload } from 'payload'
 
-import { menuCategories } from '@/lib/menuCategories'
+import { categoriesAZ } from '@/utils/db/categories'
 
 /** The menu at the top of every public page: the site's name, then the categories readers can browse. */
 export async function CategoryMenu() {
-  const categories = await menuCategories(await getPayload({ config }))
+  const categories = await categoriesAZ()
 
   return (
     <header className="border-b border-neutral-200">

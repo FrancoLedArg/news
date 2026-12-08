@@ -1,13 +1,12 @@
-import config from '@payload-config'
-import { getPayload } from 'payload'
 import type { ReactNode } from 'react'
 
 import { BlockCard } from '@/components/BlockCard'
 import DollarWidget from '@/components/blocks/card-10'
 import WeatherWidget from '@/components/blocks/card-9'
-import { asImage, UploadedImage } from '@/components/UploadedImage'
-import { blocksOnSite } from '@/lib/blockStatus'
-import { dollarToShow, weatherToShow } from '@/lib/readings'
+import { UploadedImage } from '@/components/UploadedImage'
+import { blocksOnSite } from '@/utils/db/blocks'
+import { lastGoodReadings } from '@/utils/db/widgetChecks'
+import { dollarToShow, weatherToShow } from '@/utils/readings'
 
 /**
  * A page's news with the side column beside it, or below it on phones. The column is one slot wide
@@ -15,12 +14,9 @@ import { dollarToShow, weatherToShow } from '@/lib/readings'
  * the full width.
  */
 export async function WithSideColumn({ children }: { children: ReactNode }) {
-  const payload = await getPayload({ config })
   const now = new Date()
-  const blocks = await blocksOnSite(payload, 'side', now)
-  const readings = blocks.some((b) => b.type === 'widget')
-    ? await payload.findGlobal({ slug: 'readings' })
-    : undefined
+  const blocks = await blocksOnSite('side', now)
+  const readings = blocks.some((b) => b.type === 'widget') ? await lastGoodReadings() : undefined
   return (
     <div className="page page-columns">
       <div>{children}</div>
@@ -43,17 +39,15 @@ export async function WithSideColumn({ children }: { children: ReactNode }) {
                 }
                 return null
               }
-              const image = asImage(block.image)
-              if (!image) return null
+              if (!block.image) return null
               return (
                 <BlockCard
                   key={block.id}
                   block={block}
-                  style={{ aspectRatio: `1 / ${block.slots ?? 1}` }}
+                  style={{ aspectRatio: `1 / ${block.slots}` }}
                 >
                   <UploadedImage
-                    image={image}
-                    size="side"
+                    image={block.image}
                     loading="lazy"
                     className="h-full w-full object-contain"
                   />

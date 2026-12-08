@@ -1,8 +1,13 @@
 import { defineConfig, devices } from '@playwright/test'
 import 'dotenv/config'
 
-// scripts/checks.sh sets PORT so the tests never reuse your own dev server on 3000.
-const port = Number(process.env.PORT || 3000)
+import { switchToTestDatabase } from './tests/helpers/testDatabase'
+
+// Browser tests empty and seed the database: the dev server they start and the tests share the test database.
+switchToTestDatabase()
+
+// Never 3000: the tests start their own server on the test database, next to yours (scripts/checks.sh uses 3100).
+const port = Number(process.env.PORT || 3001)
 const baseURL = `http://localhost:${port}`
 
 export default defineConfig({
@@ -23,11 +28,10 @@ export default defineConfig({
   ],
   webServer: {
     command: `pnpm dev --port ${port}`,
-    // With an explicit PORT (checks, QA) always start this copy's own server, never a leftover one.
-    reuseExistingServer: !process.env.PORT,
+    // Always this copy's own server on the test database, never a leftover one.
+    reuseExistingServer: false,
     url: baseURL,
     timeout: 180_000,
-    // The login only accepts calls from the site's own address (Better Auth's origin check).
-    env: { SITE_URL: baseURL },
+    env: { SITE_URL: baseURL, DATABASE_URL: process.env.DATABASE_URL! },
   },
 })

@@ -1,38 +1,21 @@
 import type { ComponentProps } from 'react'
 
-import type { Image } from '@/payload-types'
+import { type Image, imageUrl } from '@/utils/db/images'
 
 type Props = Omit<ComponentProps<'img'>, 'src' | 'alt' | 'width' | 'height'> & {
-  image: Image
-  size: Size
+  image: Pick<Image, 'filename' | 'alt' | 'width' | 'height'>
 }
 
-type Size = 'card' | 'wide' | 'large' | 'side'
-
-/** The file of one size made at upload, or the original when the upload was smaller than that size. */
-export function madeFile(image: Image, size: Size) {
-  const made = image.sizes?.[size]
-  return made?.url ? made : image
-}
-
-/**
- * Shows one of the sizes made at upload (ADR 0005), never the original photo. An upload smaller than the size
- * has none, and is shown as uploaded.
- */
-export function UploadedImage({ image, size, ...props }: Props) {
-  const file = madeFile(image, size)
+/** An uploaded image: its one WebP file, at most 1200 px wide (#168). */
+export function UploadedImage({ image, ...props }: Props) {
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- Next.js's image optimizer is off (ADR 0005)
+    // eslint-disable-next-line @next/next/no-img-element -- Next.js's image optimizer is off: one file per image (#168)
     <img
-      src={file.url ?? undefined}
-      width={file.width ?? undefined}
-      height={file.height ?? undefined}
+      src={imageUrl(image)}
+      width={image.width}
+      height={image.height}
       alt={image.alt}
       {...props}
     />
   )
 }
-
-/** A deleted image leaves an id or null behind. */
-export const asImage = (value: number | Image | null | undefined) =>
-  typeof value === 'object' && value ? value : undefined

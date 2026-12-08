@@ -1,4 +1,4 @@
-import { argentinaDay, oneDay } from '@/lib/blockStatus'
+import { argentinaDay, oneDay } from '@/utils/blockStatus'
 
 const minute = 60_000
 const hour = 60 * minute

@@ -1,33 +1,29 @@
-import config from '@payload-config'
-import { getPayload } from 'payload'
-
 import { BlockCard } from '@/components/BlockCard'
-import { asImage, madeFile, UploadedImage } from '@/components/UploadedImage'
-import { blocksOnSite } from '@/lib/blockStatus'
+import { UploadedImage } from '@/components/UploadedImage'
+import { blocksOnSite } from '@/utils/db/blocks'
+import { imageUrl } from '@/utils/db/images'
 
 /** The banner under the menu, on every page. Not drawn when no block is showing; two stack in staff's order. */
 export async function Banner() {
-  const blocks = await blocksOnSite(await getPayload({ config }), 'banner', new Date())
+  const blocks = await blocksOnSite('banner', new Date())
   if (blocks.length === 0) return null
   return (
     <ul className="mx-auto flex max-w-6xl flex-col gap-4 px-4 pt-4">
       {blocks.map((block) => {
-        const image = asImage(block.image)
+        const { image, phoneImage: phone } = block
         if (!image) return null
-        const phone = asImage(block.phoneImage)
-        const phoneFile = phone && madeFile(phone, 'large')
         return (
           <BlockCard key={block.id} block={block}>
             <picture>
-              {phoneFile?.url && (
+              {phone && (
                 <source
                   media="(max-width: 639px)"
-                  srcSet={phoneFile.url}
-                  width={phoneFile.width ?? undefined}
-                  height={phoneFile.height ?? undefined}
+                  srcSet={imageUrl(phone)}
+                  width={phone.width}
+                  height={phone.height}
                 />
               )}
-              <UploadedImage image={image} size="large" className="h-auto w-full object-contain" />
+              <UploadedImage image={image} className="h-auto w-full object-contain" />
             </picture>
           </BlockCard>
         )

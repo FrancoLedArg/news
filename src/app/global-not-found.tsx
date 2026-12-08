@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import './(frontend)/styles.css'
+import './(site)/styles.css'
 
 import { fontVariables } from '@/app/fonts'
 import { NotFoundMessage } from '@/components/NotFoundMessage'
