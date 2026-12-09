@@ -2,8 +2,10 @@
 
 import { Image01Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
+import { useController, useFormContext } from 'react-hook-form'
 
+import { useField } from '@/components/admin/Field'
 import { PhotoWindow, photoShapes } from '@/components/admin/PhotoWindow'
 
 export type Cover = { id: number; url: string; alt: string; width: number; height: number }
@@ -16,28 +18,29 @@ const quiet =
 /**
  * Foto de portada (#170, 3A → 3B/3C): a dashed 16:9 area that opens the photo window; with a photo, the photo as the
  * site shows it (a cropped one fills the frame, a whole one sits on grey), Cambiar and Quitar on it, and Epígrafe
- * and Crédito de la foto under it as quiet fields.
+ * and Crédito de la foto under it as quiet fields. Its `Field`'s control: the photo's id; `cover` is the photo to
+ * show, and `onCover` hears of a new one.
  */
 export function CoverField({
-  id,
   cover,
-  caption,
-  credit,
-  invalid,
   onCover,
-  onCaption,
-  onCredit,
 }: {
-  id: string
   cover: Cover | null
-  caption: string
-  credit: string
-  invalid: boolean
   onCover: (cover: Cover | null) => void
-  onCaption: (value: string) => void
-  onCredit: (value: string) => void
 }) {
+  // A button takes no aria-invalid: the empty frame shows it with data-invalid.
+  const { name, 'aria-invalid': invalid, ...control } = useField()
+  const {
+    field: { onChange, ref },
+  } = useController({ name })
+  const { register } = useFormContext()
+  const pick = (picked: Cover | null) => {
+    onCover(picked)
+    onChange(picked?.id ?? null)
+  }
   const [open, setOpen] = useState(false)
+  const captionId = useId()
+  const creditId = useId()
   // Uploads are 16:9 when cropped (#168); anything else is shown whole.
   const cropped = cover && Math.abs(cover.width / cover.height - 16 / 9) < 0.01
 
@@ -52,44 +55,49 @@ export function CoverField({
               className={`size-full ${cropped ? 'object-cover' : 'object-contain'}`}
             />
             <div className="absolute top-2.5 right-2.5 flex gap-2">
-              <button id={id} type="button" className={floating} onClick={() => setOpen(true)}>
+              <button
+                {...control}
+                ref={ref}
+                type="button"
+                className={floating}
+                onClick={() => setOpen(true)}
+              >
                 Cambiar
               </button>
-              <button type="button" className={floating} onClick={() => onCover(null)}>
+              <button type="button" className={floating} onClick={() => pick(null)}>
                 Quitar
               </button>
             </div>
           </div>
           <div className="flex flex-wrap gap-x-3 gap-y-1.5">
-            <label className="sr-only" htmlFor="post-caption">
+            <label className="sr-only" htmlFor={captionId}>
               Epígrafe
             </label>
             <input
-              id="post-caption"
+              id={captionId}
               className={`${quiet} flex-1 basis-[240px]`}
               placeholder="Epígrafe (opcional)"
               maxLength={300}
-              value={caption}
-              onChange={(e) => onCaption(e.target.value)}
+              {...register('coverCaption')}
             />
-            <label className="sr-only" htmlFor="post-credit">
+            <label className="sr-only" htmlFor={creditId}>
               Crédito de la foto
             </label>
             <input
-              id="post-credit"
+              id={creditId}
               className={`${quiet} w-full text-[13px] sm:w-[220px] sm:text-right`}
               placeholder="Foto: crédito (opcional)"
               maxLength={200}
-              value={credit}
-              onChange={(e) => onCredit(e.target.value)}
+              {...register('photoCredit')}
             />
           </div>
         </div>
       ) : (
         <button
-          id={id}
+          {...control}
+          ref={ref}
           type="button"
-          data-invalid={invalid || undefined}
+          data-invalid={invalid}
           onClick={() => setOpen(true)}
           className="grid aspect-video w-full cursor-pointer place-content-center justify-items-center gap-2.5 rounded-[6px] border-2 border-dashed border-muted bg-nav px-4 text-center hover:bg-chip data-invalid:border-hot-line"
         >
@@ -106,7 +114,7 @@ export function CoverField({
         shape={photoShapes.cover}
         onClose={() => setOpen(false)}
         onSave={(image) => {
-          onCover({
+          pick({
             id: image.id,
             url: image.url,
             alt: image.alt,

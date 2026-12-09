@@ -13,6 +13,9 @@ import {
   type SerializedEditorState,
 } from 'lexical'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useController } from 'react-hook-form'
+
+import { useField } from '@/components/admin/Field'
 
 import { isWebLink } from '@/utils/links'
 import { countWords } from '@/utils/postBody'
@@ -47,25 +50,22 @@ const theme = {
  * on top, the box is about one screen tall and scrolls inside itself, and the footer counts words and minutes. On a
  * phone the box grows with the text and the toolbar stays at the top (#122 4B).
  *
- * It saves nothing by itself: each change (not a cursor move) hands Lexical's full JSON to `onChange`, and the form's
- * autosave saves it. `body` is read once, when it mounts: give it a new `key` to load another text (Descartar).
+ * It is its `Field`'s control (#188): each change (not a cursor move) hands Lexical's full JSON to the form, whose
+ * autosave saves it. The form's value is read once, when it mounts: give it a new `key` to load another text
+ * (Descartar). Once the form was submitted (Publicar), every card shows its red line.
  */
 export function PostEditor({
-  id,
-  body,
   photos,
   onPhoto,
-  tried,
-  onChange,
 }: {
-  id: string
-  body: unknown
   photos: EditorPhoto[]
   onPhoto: (photo: EditorPhoto) => void
-  /** Publicar was tried: every card shows its red line. */
-  tried: boolean
-  onChange: (body: SerializedEditorState) => void
 }) {
+  const { name, ...control } = useField()
+  const {
+    field: { value: body, onChange, ref },
+    formState: { isSubmitted: tried },
+  } = useController({ name })
   const [extension] = useState(() =>
     defineExtension({
       name: '@botica/post-editor',
@@ -99,7 +99,8 @@ export function PostEditor({
           <Toolbar />
           <div className="relative sm:h-[70dvh] sm:overflow-y-auto">
             <ContentEditable
-              id={id}
+              {...control}
+              ref={ref}
               aria-label="Texto"
               aria-placeholder="Escriba el texto de la nota…"
               placeholder={
