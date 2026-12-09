@@ -38,6 +38,16 @@ test.describe('The login (/ingresar, ADR 0017)', () => {
     }
   })
 
+  test('links the email error to its field', async ({ page }) => {
+    await page.goto(admin('/ingresar'))
+    await page.getByLabel('Correo electrónico').fill('lucia')
+    await page.getByRole('button', { name: 'Enviar enlace' }).click()
+
+    await expect(page.getByLabel('Correo electrónico')).toHaveAccessibleDescription(
+      'Escriba un correo válido, como nombre@ejemplo.com.',
+    )
+  })
+
   test('refuses a blocked person even with a valid code', async ({ page }) => {
     const { email } = await seedStaff('guest', { banned: true })
     const code = await loginCode(email)
@@ -55,6 +65,31 @@ test.describe('The login (/ingresar, ADR 0017)', () => {
     await page.goto(admin(`/ingresar#${new URLSearchParams({ email, code: '000000' })}`))
 
     await expect(page.getByText('El código no sirve o ya venció. Pida otro.')).toBeVisible()
+  })
+
+  test('a typed wrong code shows the error; a pasted good one fills the boxes and logs in', async ({
+    page,
+  }) => {
+    const { email } = await seedStaff()
+    await page.goto(admin('/ingresar'))
+    await page.getByLabel('Correo electrónico').fill(email)
+    await page.getByRole('button', { name: 'Enviar enlace' }).click()
+    await page.getByLabel('Cifra 1').fill('000000')
+    await page.getByRole('button', { name: 'Ingresar' }).click()
+    const refused = page.getByText('El código no sirve o ya venció. Pida otro.')
+    await expect(refused).toBeVisible()
+
+    const code = await loginCode(email)
+    await page.getByLabel('Cifra 3').evaluate((box, text) => {
+      const data = new DataTransfer()
+      data.setData('text', text)
+      box.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true }))
+    }, code)
+    for (const [i, digit] of [...code].entries())
+      await expect(page.getByLabel(`Cifra ${i + 1}`)).toHaveValue(digit)
+    await page.getByRole('button', { name: 'Ingresar' }).click()
+    await expect(refused).toBeHidden()
+    await page.waitForURL(admin('/'))
   })
 
   test('sends a logged-out visit to the login', async ({ page }) => {
