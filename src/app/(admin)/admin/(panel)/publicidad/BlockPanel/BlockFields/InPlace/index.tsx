@@ -2,36 +2,38 @@
 
 import { Alert02Icon, MinusSignIcon, PlusSignIcon } from '@hugeicons/core-free-icons'
 import { useId } from 'react'
+import { ErrorMessage, useController } from 'react-hook-form'
 
 import { Icon } from '@/components/admin/Icon'
+import { photoShapes } from '@/components/admin/PhotoWindow'
 import { maxSlots } from '@/utils/blockInput'
 
 import type { AdBlock, PanelImage, Place } from '../../../adBlock'
 
-/** Layout C (#111): the ad drawn in its place, between the blocks above and below it, with Alto beside it. */
+/**
+ * Layout C (#111): the ad drawn in its place, between the blocks above and below it, with Alto beside it. Alto is
+ * the form's `slots` field; the image's error is `imageId`'s.
+ */
 export function InPlace({
   location,
   image,
-  slots,
   before,
   after,
-  where,
-  error,
   onPick,
-  onSlots,
 }: {
   location: Place
   image: PanelImage | null
-  slots: number
   before?: AdBlock
   after?: AdBlock
-  where: string
-  error?: string
   onPick: () => void
-  onSlots: (slots: number) => void
 }) {
+  const {
+    field: { value, onChange, ref },
+  } = useController<{ slots: number }, 'slots'>({ name: 'slots' })
+  const slots = value ?? 1
   const side = location === 'side'
   const altoId = useId()
+  const where = (side ? photoShapes.side(slots) : photoShapes.banner).where
   // An image cropped for another height is shown whole, with blank space around it (#168).
   const misfit = side && image && Math.abs(image.width / image.height - 1 / slots) * slots > 0.03
   const ghost = (block: AdBlock | undefined, height: number) =>
@@ -65,9 +67,10 @@ export function InPlace({
           <div className="flex items-center gap-2.5" role="group" aria-labelledby={altoId}>
             <button
               type="button"
+              ref={ref}
               aria-label="Menos alto"
               disabled={slots <= 1}
-              onClick={() => onSlots(slots - 1)}
+              onClick={() => onChange(slots - 1)}
               className="btn-ghost size-8 p-0"
             >
               <Icon icon={MinusSignIcon} />
@@ -79,7 +82,7 @@ export function InPlace({
               type="button"
               aria-label="Más alto"
               disabled={slots >= maxSlots}
-              onClick={() => onSlots(slots + 1)}
+              onClick={() => onChange(slots + 1)}
               className="btn-ghost size-8 p-0"
             >
               <Icon icon={PlusSignIcon} />
@@ -100,7 +103,10 @@ export function InPlace({
           La imagen no tiene la forma de este alto: se verá entera, con espacio vacío.
         </p>
       )}
-      {error && <p className="text-[13px] font-medium text-hot-fg">{error}</p>}
+      <ErrorMessage
+        name="imageId"
+        render={({ message }) => <p className="text-[13px] font-medium text-hot-fg">{message}</p>}
+      />
     </div>
   )
 

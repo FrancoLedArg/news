@@ -4,7 +4,9 @@ import { useRouter } from 'next/navigation'
 import { type ReactNode, useId } from 'react'
 
 import type { saveStaffAction } from '@/actions/staff'
+import { AdminForm } from '@/components/admin/AdminForm'
 import { AdminPage } from '@/components/admin/AdminPage'
+import { Field, Input } from '@/components/admin/Field'
 import { useAdminForm } from '@/hooks/useAdminForm'
 import { staffFormSchema } from '@/utils/staffForm'
 
@@ -45,33 +47,6 @@ export function StaffForm({
       return 'Cambios guardados.'
     },
   })
-  const { errors } = form.formState
-
-  const field = (name: 'name' | 'email', label: string, type = 'text') => {
-    const error = errors[name]?.message
-    return (
-      <div className="grid gap-1.5">
-        <label htmlFor={`${formId}-${name}`} className="text-[13px] font-semibold">
-          {label}
-        </label>
-        <input
-          id={`${formId}-${name}`}
-          type={type}
-          autoComplete={name}
-          className="field"
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${formId}-${name}-error` : undefined}
-          {...form.register(name)}
-        />
-        {error && (
-          <p id={`${formId}-${name}-error`} className="text-[13px] font-medium text-hot-fg">
-            {error}
-          </p>
-        )}
-      </div>
-    )
-  }
-
   return (
     <AdminPage
       title={title}
@@ -85,10 +60,19 @@ export function StaffForm({
       }
     >
       <div className="grid w-full max-w-[760px] gap-[22px]">
-        <form id={formId} onSubmit={handleSubmitWithAction} noValidate className="grid gap-[22px]">
-          {field('name', 'Nombre')}
-          {field('email', 'Correo', 'email')}
-        </form>
+        <AdminForm
+          form={form}
+          onSubmit={handleSubmitWithAction}
+          id={formId}
+          className="grid gap-[22px]"
+        >
+          <Field name="name" label="Nombre">
+            <Input autoComplete="name" />
+          </Field>
+          <Field name="email" label="Correo">
+            <Input type="email" autoComplete="email" />
+          </Field>
+        </AdminForm>
         {children}
       </div>
     </AdminPage>

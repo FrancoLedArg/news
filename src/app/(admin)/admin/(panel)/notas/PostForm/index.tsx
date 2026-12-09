@@ -1,8 +1,8 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
-import { type PathValue, useForm, useWatch } from 'react-hook-form'
+import { type ChangeEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { type FieldErrors, FormProvider, type Resolver, useForm, useWatch } from 'react-hook-form'
 
 import { restorePostsFromTrash, sendPostToTrash } from '@/actions/postTrash'
 import {
@@ -15,6 +15,7 @@ import {
 import { useLeaveGuard } from '@/components/admin/AdminLink'
 import { AdminCrumbs } from '@/components/admin/AdminPage'
 import { Dialog } from '@/components/admin/Dialog'
+import { Field, Input, Textarea } from '@/components/admin/Field'
 import { type EditorPhoto, PostEditor } from '@/components/admin/PostEditor'
 import { useToast } from '@/components/admin/Toasts'
 import { timeZone } from '@/utils/argentinaTime'
@@ -32,14 +33,6 @@ import { useAutosave } from './useAutosave'
 
 type Saved = PostForEdit
 
-// Each field's id: the "Falta" buttons jump to it.
-const ids: Record<Missing['field'], string> = {
-  categoryIds: 'post-categories',
-  title: 'post-title',
-  summary: 'post-summary',
-  coverImageId: 'post-cover',
-  body: 'post-body',
-}
 const failedSave = 'No se pudo guardar. Se reintentará.'
 
 /** What the form holds that may not be saved yet. */
@@ -79,6 +72,28 @@ const empty: PostFields = {
   photoCredit: '',
   body: null,
   credits: '',
+}
+
+/**
+ * Publicar is the form's submit (#188): each field still missing is that field's error. The text's error has no
+ * message: its cards show what they lack.
+ */
+const toPublish: Resolver<PostFields> = (values) => {
+  const missing = missingToPublish(values)
+  if (missing.length === 0) return { values, errors: {} }
+  const errors = Object.fromEntries(
+    missing.map(({ field }) => [
+      field,
+      { type: 'required', message: field === 'body' ? '' : 'Este campo es obligatorio.' },
+    ]),
+  ) as FieldErrors<PostFields>
+  return { values: {}, errors }
+}
+
+// Título and Bajada are one line: a typed or pasted line break becomes a space.
+const oneLine = (event: ChangeEvent<HTMLTextAreaElement>) => {
+  const box = event.target
+  if (box.value.includes('\n')) box.value = box.value.replace(/\n/g, ' ')
 }
 
 const publishedOn = new Intl.DateTimeFormat('es-AR', {
@@ -122,9 +137,13 @@ export function PostForm({
           }
     return { saved, held }
   })
-  // React Hook Form holds the fields (#165); the autosave follows them through useWatch. No resolver: nothing is
-  // submitted, and Publicar checks with missingToPublish.
-  const form = useForm<PostFields>({ defaultValues: start.held.values })
+  // React Hook Form holds the fields (#165); the autosave follows them through useWatch, and Publicar submits.
+  const form = useForm<PostFields>({
+    defaultValues: start.held.values,
+    resolver: toPublish,
+    // The "Falta" jump instead: it centres the field under the sticky bar.
+    shouldFocusError: false,
+  })
   // Every key has a default, so the watched values are whole PostFields.
   const values = useWatch({ control: form.control }) as PostFields
   const [cover, setCover] = useState(start.held.cover)
@@ -143,13 +162,10 @@ export function PostForm({
   const [publishedAt, setPublishedAt] = useState(post?.publishedAt ?? null)
   const [live, setLive] = useState(Boolean(post?.published))
   const [refusal, setRefusal] = useState<string>()
-  const [tried, setTried] = useState(false)
   const [busy, setBusy] = useState(false)
   const [asking, setAsking] = useState<'discard' | 'unpublish' | null>(null)
 
   const state = postState({ publishedAt, published: live, hasDraft })
-  const set = <K extends keyof PostFields>(key: K, value: PathValue<PostFields, K>) =>
-    form.setValue(key, value, { shouldDirty: true })
 
   const save = useCallback(async (fields: PostFields) => {
     const id = idRef.current
@@ -196,11 +212,9 @@ export function PostForm({
   useLeaveGuard(unsaved, flush)
 
   const missing = missingToPublish(values)
-  const isMissing = (field: Missing['field']) => tried && missing.some((m) => m.field === field)
   const jump = (field: Missing['field']) => {
-    const target = document.getElementById(ids[field])
-    target?.scrollIntoView({ block: 'center' })
-    target?.focus({ preventScroll: true })
+    form.setFocus(field)
+    document.activeElement?.scrollIntoView({ block: 'center' })
   }
 
   /** Runs an action after saving what was typed; a failure shows a toast. */
@@ -218,24 +232,25 @@ export function PostForm({
     }
   }
 
-  const publish = () => {
-    setTried(true)
-    if (missing.length > 0) {
-      toast({ message: 'No se pudo publicar. Revise los campos marcados.', tone: 'error' })
-      return jump(missing[0].field)
-    }
-    void run(async () => {
-      const result = await publishPostAction({ ...values, id: idRef.current })
-      const data = result?.data
-      if (!data) return { ok: false, message: result?.serverError }
-      if (data.missing.length > 0)
-        return { ok: false, message: 'No se pudo publicar. Revise los campos marcados.' }
-      setPublishedAt(data.publishedAt)
-      setHasDraft(false)
-      setLive(true)
-      return { ok: true, message: live ? 'Cambios publicados.' : 'Publicada.' }
-    })
-  }
+  const publish = () =>
+    void form.handleSubmit(
+      (fields) =>
+        run(async () => {
+          const result = await publishPostAction({ ...fields, id: idRef.current })
+          const data = result?.data
+          if (!data) return { ok: false, message: result?.serverError }
+          if (data.missing.length > 0)
+            return { ok: false, message: 'No se pudo publicar. Revise los campos marcados.' }
+          setPublishedAt(data.publishedAt)
+          setHasDraft(false)
+          setLive(true)
+          return { ok: true, message: live ? 'Cambios publicados.' : 'Publicada.' }
+        }),
+      () => {
+        toast({ message: 'No se pudo publicar. Revise los campos marcados.', tone: 'error' })
+        jump(missing[0].field)
+      },
+    )()
 
   const discard = () =>
     run(async () => {
@@ -244,7 +259,8 @@ export function PostForm({
       if (!saved) return { ok: false, message: result?.serverError }
       const fields = fieldsOf(saved)
       reset(fields)
-      form.reset(fields)
+      // Publicar was tried: the cards keep their red lines.
+      form.reset(fields, { keepIsSubmitted: true })
       setCover(saved.cover)
       setPhotos(saved.photos)
       setTextVersion((v) => v + 1)
@@ -286,16 +302,8 @@ export function PostForm({
     if (tab) tab.location.href = `/vista-previa/${idRef.current}`
   }
 
-  const counter = (value: string, max: number) => (
-    <span className="justify-self-end text-[12px] text-muted tabular-nums">
-      {value.length} / {max}
-    </span>
-  )
-  const required = (field: Missing['field']) =>
-    isMissing(field) && <p className="text-[12.5px] text-hot-fg">Este campo es obligatorio.</p>
-
   return (
-    <>
+    <FormProvider {...form}>
       <AdminCrumbs
         crumbs={[{ label: 'Notas', href: '/notas' }, { label: values.title || 'Nueva nota' }]}
       />
@@ -367,50 +375,33 @@ export function PostForm({
           </div>
         )}
 
-        <Field label="Categorías" htmlFor={ids.categoryIds} required>
+        <Field name="categoryIds" label="Categorías" required>
           <CategoryField
-            id={ids.categoryIds}
             categories={categories}
-            picked={values.categoryIds}
-            invalid={isMissing('categoryIds')}
-            onPick={(picked) => set('categoryIds', picked)}
             onCreated={(category) =>
               setCategories((all) =>
                 [...all, category].sort((a, b) => a.name.localeCompare(b.name, 'es')),
               )
             }
           />
-          {required('categoryIds')}
         </Field>
 
-        <Field label="Título" htmlFor={ids.title} required>
-          <textarea
-            id={ids.title}
+        <Field name="title" label="Título" required max={80}>
+          <Textarea
             rows={2}
-            maxLength={80}
             placeholder="Título de la nota"
-            className="field resize-none text-[14.5px] leading-[1.45] aria-invalid:border-hot-line max-sm:min-h-[84px]"
-            aria-invalid={isMissing('title') || undefined}
-            value={values.title}
-            onChange={(e) => set('title', e.target.value.replace(/\n/g, ' '))}
+            className="resize-none text-[14.5px] leading-[1.45] max-sm:min-h-[84px]"
+            onChange={oneLine}
           />
-          {counter(values.title, 80)}
-          {required('title')}
         </Field>
 
-        <Field label="Bajada" htmlFor={ids.summary} required>
-          <textarea
-            id={ids.summary}
+        <Field name="summary" label="Bajada" required max={200}>
+          <Textarea
             rows={2}
-            maxLength={200}
             placeholder="Una o dos frases que cuentan de qué se trata."
-            className="field resize-none text-[14.5px] leading-[1.45] aria-invalid:border-hot-line max-sm:min-h-[108px]"
-            aria-invalid={isMissing('summary') || undefined}
-            value={values.summary}
-            onChange={(e) => set('summary', e.target.value.replace(/\n/g, ' '))}
+            className="resize-none text-[14.5px] leading-[1.45] max-sm:min-h-[108px]"
+            onChange={oneLine}
           />
-          {counter(values.summary, 200)}
-          {required('summary')}
         </Field>
 
         <ul
@@ -427,44 +418,19 @@ export function PostForm({
           {slug && <li className="max-w-[360px] truncate">/nota/{slug}</li>}
         </ul>
 
-        <Field label="Foto de portada" htmlFor={ids.coverImageId} required>
-          <CoverField
-            id={ids.coverImageId}
-            cover={cover}
-            caption={values.coverCaption}
-            credit={values.photoCredit}
-            invalid={isMissing('coverImageId')}
-            onCover={(picked) => {
-              setCover(picked)
-              set('coverImageId', picked?.id ?? null)
-            }}
-            onCaption={(value) => set('coverCaption', value)}
-            onCredit={(value) => set('photoCredit', value)}
-          />
-          {required('coverImageId')}
+        <Field name="coverImageId" label="Foto de portada" required>
+          <CoverField cover={cover} onCover={setCover} />
         </Field>
 
-        {/* The cards show what is missing in them (red lines), once Publicar was tried. */}
-        <Field label="Texto" htmlFor={ids.body}>
-          <PostEditor
-            key={textVersion}
-            id={ids.body}
-            body={values.body}
-            photos={photos}
-            onPhoto={addPhoto}
-            tried={tried}
-            onChange={(body) => set('body', body)}
-          />
+        <Field name="body" label="Texto">
+          <PostEditor key={textVersion} photos={photos} onPhoto={addPhoto} />
         </Field>
 
-        <Field label="Créditos de la nota" htmlFor="post-credits">
-          <input
-            id="post-credits"
-            className="field text-[14.5px]"
+        <Field name="credits" label="Créditos de la nota">
+          <Input
+            className="text-[14.5px]"
             maxLength={500}
             placeholder="Por ejemplo: Texto: Martín Ríos"
-            value={values.credits}
-            onChange={(e) => set('credits', e.target.value)}
           />
         </Field>
       </div>
@@ -497,33 +463,6 @@ export function PostForm({
           </>
         }
       />
-    </>
-  )
-}
-
-/** A label over its field; required ones get the red "*". */
-function Field({
-  label,
-  htmlFor,
-  required,
-  children,
-}: {
-  label: string
-  htmlFor: string
-  required?: boolean
-  children: ReactNode
-}) {
-  return (
-    <div className="grid gap-[7px]">
-      <label htmlFor={htmlFor} className="text-[13px] font-semibold">
-        {label}
-        {required && (
-          <i aria-hidden="true" className="ms-0.5 text-hot-line not-italic">
-            *
-          </i>
-        )}
-      </label>
-      {children}
-    </div>
+    </FormProvider>
   )
 }

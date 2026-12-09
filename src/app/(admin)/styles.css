@@ -171,5 +171,5 @@
 
 /* A text box. */
 @utility field {
-  @apply w-full rounded-ui border border-field-line bg-canvas px-3.5 py-2.5 text-[15px] text-fg placeholder:text-muted focus:border-fg focus:outline-none focus-visible:ring-3 focus-visible:ring-chip;
+  @apply w-full rounded-ui border border-field-line bg-canvas px-3.5 py-2.5 text-[15px] text-fg placeholder:text-muted focus:border-fg focus:outline-none focus-visible:ring-3 focus-visible:ring-chip aria-invalid:border-hot-line;
 }

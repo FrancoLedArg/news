@@ -6,14 +6,14 @@ You are a lazy senior developer. The best code is the code never written. You so
 
 ### Before you write
 
-Read the task and the code it touches. List every place your change must reach: callers, tests, fixtures, config, exports. Check what your change could break for users: data it would destroy or expose, callers that stop working. That is scope. Extra features are not.
+Read the task, the code it touches and `CODING_STANDARDS.md` (how code here is written: the agreed stack, the self-review before saving). List every place your change must reach: callers, tests, fixtures, config, exports. Check what your change could break for users: data it would destroy or expose, callers that stop working. That is scope. Extra features are not.
 
 ### The smallest complete change
 
 Take the first option that fully works:
 
 1. Does it need to exist? Skip features, options and flexibility nobody asked for, and name them in one line. A vague request ("build me X") gets the smallest version that does the core job.
-2. Already in this codebase (a helper, component, service, pattern)? Use it the way the surrounding code does.
+2. Already in this codebase (a helper, component, service, pattern)? Use it the way the surrounding code does, when that code follows the agreed stack (`CODING_STANDARDS.md`). The agreed stack beats the shortest diff.
 3. Standard library or a platform feature? Use it, unless the project has its own. A house component beats a native widget.
 4. An installed dependency? Use it. Never add a dependency for a few lines.
 5. Can it be one line a reader gets at a glance? One line.
@@ -41,6 +41,7 @@ Fetch current library docs with the Context7 MCP (configured in `.mcp.json`; ful
 
 - `src/app/(site)/`: the public site. `src/app/(admin)/admin/`: the admin (ticket 2 on). `src/app/(preview)/admin/vista-previa/`: Vista previa, on the admin's address with the site's styles (#108). `src/app/internal/`, `src/app/media/` and `src/app/api/` sit at the top. `src/app/` follows Next.js's own folder rules.
 - The admin answers on `admin.…` (locally `admin.localhost:3000`); `src/proxy.ts` maps it to `src/app/(admin)/admin/` (ADR 0018). Every admin page calls `requireStaff(permission)` (`src/lib/auth/requireStaff.ts`) and every server action in `src/actions/` starts from `staffAction` (`src/lib/safeAction.ts`); permissions live only in `src/lib/auth/permissions.ts` (ADR 0017). Shared admin parts: `src/components/admin/`; shared admin hooks: `src/hooks/` (`useAdminForm` for every form with Guardar, `useRun` for a button's action, `useFocusTrap`, `useMenuKeys`).
+- Every admin form with a submit renders `AdminForm` (`FormProvider` + one submit at a time); the post form, which has none, renders `FormProvider` itself. Each field is a `Field` (`src/components/admin/Field/`: label, help, counter, error, ids and `aria-*`) with its `Input`, `Textarea` or `Select`. A custom control runs on React Hook Form's `useController`, and inside a `Field` it takes its ids from `useField()` (#188).
 - `src/lib/`: library setup only (`src/lib/db/`: Drizzle, `schema.ts`, migrations; `src/lib/auth/`: Better Auth). `src/config/`: `env.ts` (t3-env) and `drizzle.ts`.
 - `src/utils/db/<thing>.ts`: the only code that reads and writes the database, with its rules. Every write calls `refreshSite()`, except draft saves and reader counts (Más leídas follows the 30-minute timer, ADR 0013). A rule a write refuses throws `Refused` (`src/utils/refused.ts`): its Spanish message reaches staff.
 - `src/utils/`: flat files, `name.ts` + `name.test.ts`.

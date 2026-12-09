@@ -3,30 +3,30 @@
 import { Cancel01Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { useState } from 'react'
+import { useController } from 'react-hook-form'
 
 import { saveCategoryAction } from '@/actions/categories'
+import { useField } from '@/components/admin/Field'
 
 export type Category = { id: number; name: string }
 
 /**
  * Categorías (#106): chips in order, the first is the main one ("principal"); a list adds one. "+ Nueva categoría"
- * creates one here, guests too (#167).
+ * creates one here, guests too (#167). Its `Field`'s control: the picked ids.
  */
 export function CategoryField({
-  id,
   categories,
-  picked,
-  invalid,
-  onPick,
   onCreated,
 }: {
-  id: string
   categories: Category[]
-  picked: number[]
-  invalid: boolean
-  onPick: (ids: number[]) => void
   onCreated: (category: Category) => void
 }) {
+  const { name: field, ...control } = useField()
+  const {
+    field: { value, onChange: onPick, ref },
+    fieldState: { invalid },
+  } = useController({ name: field })
+  const picked: number[] = value
   const [creating, setCreating] = useState(false)
   const [name, setName] = useState('')
   const [error, setError] = useState<string>()
@@ -75,7 +75,8 @@ export function CategoryField({
         ))}
         {left.length > 0 && (
           <select
-            id={id}
+            {...control}
+            ref={ref}
             className="min-w-[160px] flex-1 cursor-pointer bg-transparent px-1 py-1 text-[14.5px] text-muted focus:outline-none"
             value=""
             onChange={(e) => onPick([...picked, Number(e.target.value)])}
