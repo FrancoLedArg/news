@@ -1,9 +1,12 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { useWatch } from 'react-hook-form'
 
 import { updateSocialLinks } from '@/actions/updateSocialLinks'
+import { AdminForm } from '@/components/admin/AdminForm'
 import { AdminPage } from '@/components/admin/AdminPage'
+import { Field, Input } from '@/components/admin/Field'
 import { useAdminForm } from '@/hooks/useAdminForm'
 import { type SocialLinksForm, socialLinksSchema, socialNetworks } from '@/utils/socialLinks'
 
@@ -17,7 +20,6 @@ export function RedesForm({ links, children }: { links: SocialLinksForm; childre
     socialLinksSchema,
     { defaultValues: links, onSaved: () => 'Cambios guardados.' },
   )
-  const { errors } = form.formState
 
   return (
     <AdminPage
@@ -30,10 +32,10 @@ export function RedesForm({ links, children }: { links: SocialLinksForm; childre
       }
     >
       <div className="grid max-w-[760px] gap-[22px]">
-        <form
-          id="redes"
+        <AdminForm
+          form={form}
           onSubmit={handleSubmitWithAction}
-          noValidate
+          id="redes"
           className="grid gap-[22px]"
           aria-labelledby="redes-title"
         >
@@ -44,41 +46,29 @@ export function RedesForm({ links, children }: { links: SocialLinksForm; childre
             Aparecen en el pie del sitio. Cada campo acepta solo un enlace de esa red. Al guardar,
             el sitio se actualiza enseguida.
           </p>
-          {(Object.keys(socialNetworks) as (keyof SocialLinksForm)[]).map((network) => {
-            const { label, domains } = socialNetworks[network]
-            const error = errors[network]?.message
-            const help = error ?? (form.watch(network) ? null : 'Vacío: no aparece en el sitio.')
-            return (
-              <div key={network} className="grid gap-[7px]">
-                <label htmlFor={network} className="text-[13px] font-semibold">
-                  {label}
-                </label>
-                <input
-                  id={network}
-                  type="url"
-                  inputMode="url"
-                  autoComplete="off"
-                  placeholder={`https://www.${domains[0]}/…`}
-                  aria-invalid={Boolean(error)}
-                  aria-describedby={help ? `${network}-help` : undefined}
-                  className={`field ${error ? 'border-hot-fg' : ''}`}
-                  {...form.register(network)}
-                />
-                {help && (
-                  <span
-                    id={`${network}-help`}
-                    className={`text-[12.5px] ${error ? 'font-semibold text-hot-fg' : 'text-muted'}`}
-                  >
-                    {help}
-                  </span>
-                )}
-              </div>
-            )
-          })}
-        </form>
+          {(Object.keys(socialNetworks) as (keyof SocialLinksForm)[]).map((network) => (
+            <NetworkField key={network} network={network} />
+          ))}
+        </AdminForm>
         <hr className="my-1.5 border-line" />
         {children}
       </div>
     </AdminPage>
+  )
+}
+
+/** One network's link; empty, it says it won't show on the site. */
+function NetworkField({ network }: { network: keyof SocialLinksForm }) {
+  const { label, domains } = socialNetworks[network]
+  const value = useWatch<SocialLinksForm>({ name: network })
+  return (
+    <Field name={network} label={label} help={value ? null : 'Vacío: no aparece en el sitio.'}>
+      <Input
+        type="url"
+        inputMode="url"
+        autoComplete="off"
+        placeholder={`https://www.${domains[0]}/…`}
+      />
+    </Field>
   )
 }
