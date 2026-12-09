@@ -3,8 +3,10 @@
 import { Cancel01Icon } from '@hugeicons/core-free-icons'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useId, useRef, useState } from 'react'
+import { useWatch } from 'react-hook-form'
 
 import { restoreBlocksAction, saveBlockAction, trashBlockAction } from '@/actions/blocks'
+import { AdminForm } from '@/components/admin/AdminForm'
 import { useConfirmLeave } from '@/components/admin/AdminLink'
 import { Dialog } from '@/components/admin/Dialog'
 import { Icon } from '@/components/admin/Icon'
@@ -125,7 +127,7 @@ function Drawer({ editing, onClose }: { editing: Editing; onClose: () => void })
       )
   }
 
-  const type = form.watch('type')
+  const [type, slots] = useWatch({ control: form.control, name: ['type', 'slots'] })
   const title = block ? block.name : type ? newTitles[type] : 'Nuevo bloque'
   const where = !block
     ? `${placeNames[location]} · al final`
@@ -137,7 +139,7 @@ function Drawer({ editing, onClose }: { editing: Editing; onClose: () => void })
       ? photoShapes.phone
       : location === 'banner'
         ? photoShapes.banner
-        : photoShapes.side(form.watch('slots') ?? 1)
+        : photoShapes.side(slots ?? 1)
 
   return (
     <>
@@ -187,18 +189,17 @@ function Drawer({ editing, onClose }: { editing: Editing; onClose: () => void })
           </button>
         </header>
 
-        <BlockFields
-          editing={editing}
-          form={form}
-          formId={formId}
-          onSubmit={handleSubmitWithAction}
-          images={images}
-          pending={pending}
-          run={run}
-          onPhoto={setPhoto}
-          onRemovePhoneImage={() => pickImage('phoneImage', null)}
-          onDelete={() => setConfirming(true)}
-        />
+        <AdminForm form={form} onSubmit={handleSubmitWithAction} id={formId} className="grid gap-4">
+          <BlockFields
+            editing={editing}
+            images={images}
+            pending={pending}
+            run={run}
+            onPhoto={setPhoto}
+            onRemovePhoneImage={() => pickImage('phoneImage', null)}
+            onDelete={() => setConfirming(true)}
+          />
+        </AdminForm>
       </motion.div>
 
       {/* Outside the drawer: its slide (a transform) would trap these fixed windows inside it. */}
