@@ -1,0 +1,245 @@
+@import 'tailwindcss';
+
+:root {
+  /* The side column's width, which is also the size of one square slot (#93). */
+  --side-column: 300px;
+  --rb-accent: oklch(20.5% 0 0);
+  --rb-accent-fg: oklch(100% 0 0);
+  /* Square corners everywhere (#89). */
+  --rb-radius: 0px;
+  --rb-r-xs: max(0px, calc(var(--rb-radius) - 6px));
+  --rb-r-sm: max(0px, calc(var(--rb-radius) - 4px));
+  --rb-r-md: max(0px, calc(var(--rb-radius) - 2px));
+  --rb-r-lg: var(--rb-radius);
+  --rb-r-xl: calc(var(--rb-radius) + min(2px, var(--rb-radius)));
+  --rb-r-2xl: calc(var(--rb-radius) + min(4px, var(--rb-radius)));
+  --rb-r-3xl: calc(var(--rb-radius) + min(6px, var(--rb-radius)));
+  --rb-r-4xl: calc(var(--rb-radius) + min(8px, var(--rb-radius)));
+  --rb-r-5xl: calc(var(--rb-radius) + min(12px, var(--rb-radius) * 2));
+  --rb-r-6xl: calc(var(--rb-radius) + min(16px, var(--rb-radius) * 3));
+  --rb-r-full: max(var(--rb-radius) * 1.5, (var(--rb-radius) - 8px) * 999);
+}
+
+@theme inline {
+  --color-rb-accent: var(--rb-accent);
+  --color-rb-accent-fg: var(--rb-accent-fg);
+}
+
+/* Type (#88, #91) and colours (#89). Components use these tokens, never raw sizes or colours. */
+@theme {
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-logo: var(--font-archivo-black), 'Arial Black', sans-serif;
+
+  /* Headlines: Archivo 62% / 640 (the `headline` utility). Fluid = phone size at 360px to desktop size at 1280px. */
+  --text-title: clamp(36px, calc(36px + (100vw - 360px) * 0.0293), 63px);
+  --text-lead: clamp(29px, calc(29px + (100vw - 360px) * 0.0152), 43px);
+  --text-split: clamp(27px, calc(27px + (100vw - 360px) * 0.0098), 36px);
+  --text-subhead: clamp(27px, calc(27px + (100vw - 360px) * 0.0076), 34px);
+  --text-half: clamp(24px, calc(24px + (100vw - 360px) * 0.0065), 30px);
+  --text-card: clamp(24px, calc(24px + (100vw - 360px) * 0.0022), 26px);
+  --text-breaking: clamp(21px, calc(21px + (100vw - 360px) * 0.0033), 24px);
+  --text-line: clamp(21px, calc(21px + (100vw - 360px) * 0.0011), 22px);
+  --text-row: clamp(20px, calc(20px + (100vw - 360px) * 0.0011), 21px);
+  --text-most: clamp(19px, calc(19px + (100vw - 360px) * 0.0011), 20px);
+  --text-most-number: clamp(40px, calc(40px + (100vw - 360px) * 0.0054), 45px);
+  /* Side column widgets (#93 changed #88's sizes): weather design C, dollar design B. */
+  --text-weather: 100px;
+  --text-price: 30px;
+
+  /* Text: Archivo 400. */
+  --text-dek: clamp(19px, calc(19px + (100vw - 360px) * 0.0022), 21px);
+  --text-body: clamp(18px, calc(18px + (100vw - 360px) * 0.0011), 19px);
+  --text-summary: clamp(16px, calc(16px + (100vw - 360px) * 0.0011), 17px);
+  --text-table: 16px;
+  --text-sky: 18px; /* the weather widget's sky, weight 500 (#93) */
+  --text-meta: 14px;
+  --text-source: 13px;
+  --text-footer: 17px; /* footer links and line (#95) */
+  --text-menu: 18px; /* the menu's category rows on phones (#90) */
+  --text-menu-wide: 17px; /* the menu's category rows on desktop, in 2 columns (#90) */
+
+  /* Labels: Archivo 75% / 700, caps, 0.1em (the `label` utility). */
+  --text-tab: 13px;
+  --text-label: 12px;
+  --text-ad-tag: 11px; /* the "Publicidad" tab on ads (#93) */
+  --text-logo-phone: 22px; /* the header's logo under 900px */
+  --text-logo-small: 13px; /* the faded logo in a photo that failed */
+
+  --color-paper: #f4f4f0;
+  --color-paper-2: #e6e6df; /* grey card: side column cards, author box */
+  --color-ink: #0d0d0d;
+  --color-text: #1b1b19;
+  --color-muted: #55554f; /* author, date, age, credits */
+  --color-rule: #cfcfc6; /* thin lines, on paper and in cards */
+  --color-photo: #d9d9d2; /* a photo while it loads */
+  --color-hot: #ff3b1f; /* only the focus ring, the button hover and the under-one-hour square */
+  --color-marker: #fff04d; /* only on hover, and the footer's line */
+  --color-on-ink: #e2e2da;
+  --color-on-ink-dim: #a9a9a1;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Page frame (header, Home and post prototypes). */
+  --container-page: 1320px;
+}
+
+@layer base {
+  body {
+    background: var(--color-paper);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-hot);
+    outline-offset: 3px;
+  }
+  ::selection {
+    background: var(--color-marker);
+    color: var(--color-ink);
+  }
+}
+
+/* The page's width and gutters: 16px on phones, 32px from 900px. */
+@utility page {
+  max-width: var(--container-page);
+  margin-inline: auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  @media (width >= 900px) {
+    padding-left: max(32px, env(safe-area-inset-left, 0px));
+    padding-right: max(32px, env(safe-area-inset-right, 0px));
+  }
+}
+
+/* The news beside the 300px side column from 1024px (when there is one); under it, the side column after the news. */
+@utility page-columns {
+  display: grid;
+  gap: 40px;
+  padding-block: 8px 64px;
+  & > * {
+    min-width: 0;
+  }
+  @media (width >= 1024px) {
+    align-items: start;
+    &:has(> :nth-child(2)) {
+      grid-template-columns: minmax(0, 1fr) var(--side-column);
+    }
+  }
+}
+
+/* The Logo component's box: a utility, so size and colour utilities passed to it win. */
+/* A link inside a post's text (#92): an ink underline, the highlighter on hover. */
+@utility text-link {
+  border-bottom: 2px solid var(--color-ink);
+  &:hover {
+    background-color: var(--color-marker);
+  }
+}
+
+@utility logo {
+  display: inline-block;
+  flex-shrink: 0;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-family: var(--font-logo);
+  font-size: 26px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  padding: 6px 12px 8px;
+}
+
+@utility headline {
+  font-stretch: 62%;
+  font-weight: 640;
+  line-height: 1.04;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+  color: var(--color-ink);
+}
+
+/* Category, menu, buttons, tabs. Set the size with text-label (12px) or text-tab (13px). */
+@utility label {
+  font-stretch: 75%;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: var(--text-label);
+  line-height: 1;
+}
+
+/* Square, ink; red fill with ink text on hover (#89). */
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  padding-inline: 22px;
+  border: 2px solid var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-stretch: 75%;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: var(--text-tab);
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 160ms linear,
+    color 160ms linear,
+    border-color 160ms linear;
+  &:hover {
+    background: var(--color-hot);
+    border-color: var(--color-hot);
+    color: var(--color-ink);
+  }
+}
+
+/*
+ * Hover marks. A card (or any link) with the `group` class triggers them for what it holds:
+ * a `sweep` span inside a headline gets the highlighter, a `Photo` zooms 2.5%.
+ */
+@layer components {
+  .sweep {
+    background-image: linear-gradient(
+      transparent 60%,
+      var(--color-marker) 60% 94%,
+      transparent 94%
+    );
+    background-repeat: no-repeat;
+    background-size: 0% 100%;
+    transition: background-size 420ms var(--ease-out-soft);
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  .group:hover .sweep,
+  .group:has(:focus-visible) .sweep,
+  .group:focus-visible .sweep {
+    background-size: 100% 100%;
+  }
+  .photo-zoom {
+    transition: transform 700ms var(--ease-out-soft);
+  }
+  .group:hover .photo-zoom,
+  .group:has(:focus-visible) .photo-zoom,
+  .group:focus-visible .photo-zoom {
+    transform: scale(1.025);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sweep {
+      transition: none;
+    }
+    .photo-zoom,
+    .group:hover .photo-zoom,
+    .group:has(:focus-visible) .photo-zoom,
+    .group:focus-visible .photo-zoom {
+      transition: none;
+      transform: none;
+    }
+  }
+}

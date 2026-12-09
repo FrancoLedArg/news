@@ -1,171 +1,222 @@
-import { test, expect } from '@playwright/test'
-import { readFile } from 'fs/promises'
-import path from 'path'
-import { getPayload } from 'payload'
+import { expect, type Page, test } from '@playwright/test'
 import sharp from 'sharp'
-import config from '../../src/payload.config.js'
-import { login } from '../helpers/login'
-import { seedTestStaff, cleanupTestStaff, testStaff } from '../helpers/seedStaff'
 
-// Selectors are ids, classes and our own words, so they hold when Payload's own words change language.
-const stamp = Date.now()
-const marker = `form e2e ${stamp}`
+import { addCategory } from '@/utils/db/categories'
+import { addImage } from '@/utils/db/images'
+import { adminPostsPage, postForEdit, publishPost, savePost, trashPost } from '@/utils/db/posts'
+import { emptyDatabase } from '../helpers/db'
+import { admin, login, seedStaff } from '../helpers/login'
 
-async function cleanup() {
-  const payload = await getPayload({ config })
-  await payload.delete({ collection: 'posts', where: { title: { like: marker } }, trash: true })
-  await payload.delete({ collection: 'images', where: { alt: { like: marker } } })
+const toast = (page: Page, message: string) =>
+  expect(page.getByRole('region', { name: 'Avisos' }).getByText(message)).toBeVisible()
+const state = (page: Page) => page.getByText(/^Estado:/)
+const falta = (page: Page) => page.getByText('Falta:').locator('..')
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+
+async function photo() {
+  return {
+    name: 'lluvia.jpg',
+    mimeType: 'image/jpeg',
+    buffer: await sharp({
+      create: { width: 1600, height: 900, channels: 3, background: '#3366aa' },
+    })
+      .jpeg()
+      .toBuffer(),
+  }
 }
 
-// A 4:3 photo, blue with a red band across its top tenth: the 16:9 cut shows the band only when moved to the top.
-async function bandedPhoto() {
-  const [width, height] = [4000, 3000]
-  const band = await sharp({
-    create: { width, height: 300, channels: 3, background: { r: 220, g: 30, b: 30 } },
-  })
-    .png()
-    .toBuffer()
-  const data = await sharp({
-    create: { width, height, channels: 3, background: { r: 30, g: 90, b: 160 } },
-  })
-    .composite([{ input: band, top: 0, left: 0 }])
-    .jpeg()
-    .toBuffer()
-  return { data, mimetype: 'image/jpeg', name: `banda-${stamp}.jpg`, size: data.length }
-}
+test.describe('The post form (#177)', () => {
+  let sports: number
+  let staffId: number
 
-// The colour of the top-left pixel of the image's 640×360 card, the 16:9 cut Payload made.
-async function cardTopColour(id: number) {
-  const payload = await getPayload({ config })
-  const image = await payload.findByID({ collection: 'images', id })
-  // Read the bytes each time: sharp caches files it opened by path.
-  const file = await readFile(path.resolve('media', image.sizes!.card!.filename!))
-  const { data } = await sharp(file)
-    .extract({ left: 0, top: 0, width: 1, height: 1 })
-    .raw()
-    .toBuffer({
-      resolveWithObject: true,
-    })
-  return data[0]! > 150 && data[2]! < 100 ? 'red' : 'blue'
-}
-
-test.describe('Post form', () => {
-  test.beforeAll(seedTestStaff)
-  test.afterAll(async () => {
-    await cleanup()
-    await cleanupTestStaff()
+  test.beforeEach(async ({ page }) => {
+    await emptyDatabase()
+    sports = (await addCategory({ name: 'Deportes' })).id
+    await addCategory({ name: 'Política' })
+    const staff = await seedStaff('guest')
+    staffId = Number(staff.id)
+    await login(page, staff.email)
   })
 
-  test('the "Falta" box jumps to each missing field; the "i" window draws the post as typed', async ({
-    page,
-  }) => {
-    const payload = await getPayload({ config })
-    const title = `Una nota ${marker}`
-    const { id } = await payload.create({ collection: 'posts', data: { title }, draft: true })
-    await login({ page, user: testStaff })
-    await page.goto(`/admin/collections/posts/${id}`)
-
-    const missing = page.locator('.post-missing')
-    await expect(missing.locator('button')).toHaveText(['Categorías', 'Bajada', 'Imagen principal'])
-    await missing.getByRole('button', { name: 'Bajada' }).click()
-    await expect(page.locator('#field-summary')).toBeFocused()
-    await page.keyboard.type('Una bajada')
-    await expect(missing.locator('button')).toHaveText(['Categorías', 'Imagen principal'])
-
-    // Epígrafe and Crédito de la foto are optional: they never show up in it.
-    await expect(missing).not.toContainText('Epígrafe')
-    await expect(missing).not.toContainText('Crédito')
-
-    await page.getByRole('button', { name: 'Dónde sale: Título' }).click()
-    const window = page.getByRole('dialog', { name: 'Dónde sale: Título' })
-    await expect(window).toBeVisible()
-    await expect(window.locator('figcaption')).toHaveText(['Nota', 'Portada', 'Al compartir'])
-    await expect(window.locator('.sheet__on')).toHaveCount(3)
-    await expect(window.locator('.sheet__on').first()).toHaveText(title)
-    await page.keyboard.press('Escape')
-    await expect(window).toBeHidden()
-
-    await expect(page.locator('.post-info')).toContainText(`Escrita por ${testStaff.name}`)
-    await expect(page.locator('.post-info')).toContainText('Sin publicar')
-    await expect(page.locator('.status__value')).toHaveText('Borrador')
-  })
-
-  test('the status says Publicada, and Pendiente once a live post has changes not yet on the site', async ({
-    page,
-  }) => {
-    const payload = await getPayload({ config })
-    const image = await payload.create({
-      collection: 'images',
-      data: { alt: `Estado ${marker}` },
-      file: await bandedPhoto(),
-    })
-    const category = await payload.create({ collection: 'categories', data: { name: marker } })
-    try {
-      const { id } = await payload.create({
-        collection: 'posts',
-        data: {
-          title: `Estado ${marker}`,
-          summary: 'Bajada',
-          coverImage: image.id,
-          categories: [category.id],
-          _status: 'published',
-        },
-      })
-      await login({ page, user: testStaff })
-      await page.goto(`/admin/collections/posts/${id}`)
-      await expect(page.locator('.status__value')).toHaveText('Publicada')
-
-      await payload.update({
-        collection: 'posts',
-        id,
-        data: { summary: 'Bajada nueva', _status: 'draft' },
-        draft: true,
-      })
-      await page.reload()
-      await expect(page.locator('.status__value')).toHaveText('Pendiente')
-    } finally {
-      await payload.delete({ collection: 'posts', where: { title: { like: marker } }, trash: true })
-      await payload.delete({ collection: 'categories', where: { name: { equals: marker } } })
-    }
-  })
-
-  test('dragging the main photo sets its punto focal, and the 16:9 cut follows', async ({
-    page,
-  }) => {
-    const payload = await getPayload({ config })
-    const image = await payload.create({
-      collection: 'images',
-      data: { alt: `Foto ${marker}` },
-      file: await bandedPhoto(),
-    })
-    const { id } = await payload.create({
-      collection: 'posts',
-      data: { title: `Con foto ${marker}`, coverImage: image.id },
-      draft: true,
-    })
-    // Centred, the cut starts below the band.
-    expect(await cardTopColour(image.id)).toBe('blue')
-
-    await login({ page, user: testStaff })
-    await page.goto(`/admin/collections/posts/${id}`)
-    await expect(page.locator('#field-coverAlt')).toHaveValue(`Foto ${marker}`)
-    const crop = page.locator('.cover-photo__crop')
-    await crop.scrollIntoViewIfNeeded()
-    const box = (await crop.boundingBox())!
-    // The photo is a third taller than the box: dragging it down by that much shows its top.
-    const saved = page.waitForResponse(
-      (r) =>
-        r.url().includes(`/api/images/${image.id}`) && r.request().method() === 'PATCH' && r.ok(),
+  /** A complete post, published at once. */
+  async function livePost(title: string) {
+    const cover = await addImage({ filename: 'tapa.webp', alt: 'Tapa', width: 1200, height: 675 })
+    const { id } = await savePost(
+      { title, summary: 'Bajada publicada.', categoryIds: [sports], coverImageId: cover.id },
+      staffId,
     )
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-    await page.mouse.down()
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height, { steps: 5 })
-    await page.mouse.up()
-    await saved
+    await publishPost(id)
+    return id
+  }
 
-    const after = await payload.findByID({ collection: 'images', id: image.id })
-    expect(after.focalY).toBe(38)
-    expect(after.focalX).toBe(50)
-    expect(await cardTopColour(image.id)).toBe('red')
+  test('saves nothing on opening; the first typing creates the post and moves to its address', async ({
+    page,
+  }) => {
+    await page.goto(admin('/notas/nueva'))
+    await expect(state(page)).toContainText('Borrador')
+    await page.waitForTimeout(2500)
+    expect((await adminPostsPage({ page: 1 })).total).toBe(0)
+
+    await page.getByLabel('Título').fill('Lluvia en la capital')
+    await page.waitForURL(/\/notas\/\d+$/)
+    await expect(page.getByText('/nota/lluvia-en-la-capital')).toBeVisible()
+    await expect(page.getByText('Escrita por Martín Ruiz')).toBeVisible()
+
+    await page.getByRole('textbox', { name: 'Texto' }).fill('Llovió toda la noche.')
+    const id = Number(page.url().split('/').pop())
+    await expect.poll(async () => (await postForEdit(id))?.body).not.toBeNull()
+    await page.reload()
+    await expect(page.getByLabel('Título')).toHaveValue('Lluvia en la capital')
+    await expect(page.getByRole('textbox', { name: 'Texto' })).toHaveText('Llovió toda la noche.')
+    await expect(page.getByText('20 / 80')).toBeVisible()
+    expect((await adminPostsPage({ page: 1 })).total).toBe(1)
+  })
+
+  test('lists what is missing, jumps to it, and publishes once the post is complete', async ({
+    page,
+  }) => {
+    const { id } = await savePost({ title: 'Lluvia en la capital' }, staffId)
+    await page.goto(admin(`/notas/${id}`))
+    await expect(falta(page).getByRole('button')).toHaveText([
+      'Categorías',
+      'Bajada',
+      'Foto de portada',
+    ])
+    await falta(page).getByRole('button', { name: 'Bajada' }).click()
+    await expect(page.getByLabel('Bajada')).toBeFocused()
+
+    await button(page, 'Publicar').click()
+    await toast(page, 'No se pudo publicar. Revise los campos marcados.')
+    await expect(page.getByText('Este campo es obligatorio.')).toHaveCount(3)
+
+    await page.getByLabel('Categorías').selectOption('Deportes')
+    await expect(page.getByText('Deportesprincipal')).toBeVisible()
+    await page.getByLabel('Bajada').fill('Cayeron 80 milímetros.')
+    await page.getByLabel('Foto de portada').click()
+    const window = page.getByRole('dialog')
+    await window.locator('input[type="file"]').setInputFiles(await photo())
+    await window.getByLabel('Descripción').fill('La plaza bajo la lluvia')
+    await window.getByRole('button', { name: 'Guardar' }).click()
+    await expect(page.getByRole('img', { name: 'La plaza bajo la lluvia' })).toBeVisible()
+    await page.getByLabel('Epígrafe').fill('La plaza, a la mañana.')
+    await expect(falta(page)).toBeHidden()
+
+    await button(page, 'Publicar').click()
+    await toast(page, 'Publicada.')
+    await expect(state(page)).toContainText('Publicada')
+    await page.goto('/nota/lluvia-en-la-capital')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lluvia en la capital')
+    await expect(page.getByText('La plaza, a la mañana.')).toBeVisible()
+  })
+
+  test('keeps changes to a live post aside: Vista previa shows them, Publicar cambios puts them up', async ({
+    page,
+  }) => {
+    const id = await livePost('Lluvia')
+    await page.goto(admin(`/notas/${id}`))
+    await expect(state(page)).toContainText('Publicada')
+    await expect(button(page, 'Publicar cambios')).toBeDisabled()
+
+    await page.getByLabel('Título').fill('Lluvia fuerte')
+    await expect(state(page)).toContainText('Pendiente')
+    await page.goto('/nota/lluvia')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lluvia')
+
+    await page.goto(admin(`/notas/${id}`))
+    const [preview] = await Promise.all([
+      page.waitForEvent('popup'),
+      button(page, 'Vista previa').click(),
+    ])
+    // Staff trying the preview are not readers: no visit and no share click is counted (#177).
+    const counted: string[] = []
+    preview.on('request', (request) => {
+      if (new URL(request.url()).pathname === '/count') counted.push(request.url())
+    })
+    await expect(preview.getByRole('heading', { level: 1 })).toHaveText('Lluvia fuerte')
+    await preview.getByRole('button', { name: 'Copiar enlace' }).first().click()
+    await preview.waitForTimeout(500)
+    expect(counted).toEqual([])
+    const bar = preview.getByRole('region', { name: 'Vista previa' })
+    await expect(bar.getByRole('link', { name: 'Salir' })).toBeVisible()
+    await bar.getByRole('link', { name: 'Volver a editar' }).click()
+    await expect(preview.getByLabel('Título')).toHaveValue('Lluvia fuerte')
+    await preview.close()
+
+    await button(page, 'Publicar cambios').click()
+    await toast(page, 'Cambios publicados.')
+    await expect(state(page)).toContainText('Publicada')
+    await page.goto('/nota/lluvia')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lluvia fuerte')
+  })
+
+  test('drops waiting changes with Descartar, and takes a post off the site with Despublicar', async ({
+    page,
+  }) => {
+    const id = await livePost('Lluvia')
+    await page.goto(admin(`/notas/${id}`))
+    await page.getByLabel('Título').fill('Otro título')
+    await expect(state(page)).toContainText('Pendiente')
+
+    await button(page, 'Descartar').click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Descartar' }).click()
+    await toast(page, 'Cambios descartados.')
+    await expect(page.getByLabel('Título')).toHaveValue('Lluvia')
+    await expect(state(page)).toContainText('Publicada')
+
+    await page.getByRole('button', { name: 'Más acciones' }).click()
+    await page.getByRole('menuitem', { name: 'Despublicar' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Despublicar' }).click()
+    await toast(page, 'Nota despublicada.')
+    await expect(button(page, 'Publicar')).toBeVisible()
+    const offline = await page.request.get('/nota/lluvia')
+    expect(offline.status()).toBe(404)
+  })
+
+  test('creates a category from the form, as a guest, keeping what was typed', async ({ page }) => {
+    await page.goto(admin('/notas/nueva'))
+    await page.getByLabel('Título').fill('Turismo en invierno')
+    await page.waitForURL(/\/notas\/\d+$/)
+    await page.getByLabel('Bajada').fill('Llegan más visitantes.')
+    await page.getByRole('button', { name: '+ Nueva categoría' }).click()
+    await page.getByLabel('Nombre de la categoría nueva').fill('deportes')
+    await button(page, 'Crear').click()
+    await expect(page.getByText('Ya existe una categoría con ese nombre.')).toBeVisible()
+    await page.getByLabel('Nombre de la categoría nueva').fill('Turismo')
+    await button(page, 'Crear').click()
+    await expect(page.getByText('Turismoprincipal')).toBeVisible()
+    await expect(page.getByLabel('Bajada')).toHaveValue('Llegan más visitantes.')
+    const id = Number(page.url().split('/').pop())
+    await expect.poll(async () => (await postForEdit(id))?.categoryIds.length).toBe(1)
+  })
+
+  test('sends the post to the Papelera from the ⋯ menu', async ({ page }) => {
+    const { id } = await savePost({ title: 'Para borrar' }, staffId)
+    await page.goto(admin(`/notas/${id}`))
+    await page.getByRole('button', { name: 'Más acciones' }).click()
+    await page.getByRole('menuitem', { name: 'Mover a la papelera' }).click()
+    await toast(page, 'Nota enviada a la Papelera')
+    await page.waitForURL(admin('/notas'))
+    expect((await adminPostsPage({ page: 1, state: 'papelera' })).total).toBe(1)
+  })
+
+  test('shows why a save was refused, in Spanish', async ({ page }) => {
+    const { id } = await savePost({ title: 'En otra pestaña' }, staffId)
+    await page.goto(admin(`/notas/${id}`))
+    // Someone sends it to the Papelera meanwhile: the next autosave is refused, and says why.
+    await trashPost(id)
+    await page.getByLabel('Título').fill('En otra pestaña, cambiada')
+    await expect(page.getByRole('alert').filter({ hasText: 'Papelera' })).toHaveText(
+      'La nota está en la Papelera.',
+    )
+  })
+
+  test('answers a bad or missing post address with the admin’s Spanish 404', async ({ page }) => {
+    for (const path of ['/notas/999999', '/notas/99999999999', '/notas/abc', '/estadisticas/0']) {
+      await page.goto(admin(path))
+      await expect(page.getByRole('heading', { name: 'Página no encontrada' })).toBeVisible()
+    }
+    // A wrong day in the address falls back to the opening period instead of failing.
+    await page.goto(admin('/estadisticas?periodo=mes&dia=2026-00-10'))
+    await expect(page.getByRole('heading', { name: 'Estadísticas', level: 1 })).toBeVisible()
   })
 })

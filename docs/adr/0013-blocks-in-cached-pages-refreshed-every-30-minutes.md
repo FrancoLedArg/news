@@ -1,5 +1,7 @@
 # Blocks go straight into cached pages, refreshed on save and every 30 minutes
 
+> 2026-12-08 (#173): readings now live in the `widget_checks` table, one row per call to SMN or DolarApi, good or failed. The site shows the newest good row. The Payload global is gone.
+
 Supersedes ADR 0003. Public pages (Home, Category, Post) are still cached by Next.js and refreshed on demand, so most visits never touch PostgreSQL. What changes is how ads get in. The client wants fixed space with no rotation (#47), so there is nothing to pick at random in the browser. Blocks (ads, promos and widgets) are drawn into the cached page on the server, like posts. Saving or deleting a post, category, image or block marks the whole site as old, and each page is rebuilt on its next visit.
 
 Some changes have no save to trigger them: a block's run dates start or end at midnight, and weather and dollar change on their own. So a timer also refreshes the site. Every 30 minutes, at :00 and :30, a tiny cron container in Docker Compose calls a private address in the app (`/internal/refresh`) over Docker's network with a secret. The app fetches SMN and DolarApi one at a time, saves each good reading with its time in a Payload global, then always refreshes the whole site, even when both fetches failed. The 00:00 run takes care of run dates, so there is no separate midnight job.

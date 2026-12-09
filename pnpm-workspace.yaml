@@ -4,13 +4,24 @@ allowBuilds:
   esbuild: true
   sharp: true
   unrs-resolver: true
-# Payload is pinned on purpose (ADR 0008), even when newer than pnpm's minimum release age.
 minimumReleaseAgeExclude:
-  - '@payloadcms/db-postgres@3.94.1'
-  - '@payloadcms/drizzle@3.94.1'
-  - '@payloadcms/graphql@3.94.1'
-  - '@payloadcms/next@3.94.1'
-  - '@payloadcms/richtext-lexical@3.94.1'
-  - '@payloadcms/translations@3.94.1'
-  - '@payloadcms/ui@3.94.1'
-  - payload@3.94.1
+  - '@better-auth/core@1.7.30'
+  - '@better-auth/drizzle-adapter@1.7.30'
+  - '@better-auth/kysely-adapter@1.7.30'
+  - '@better-auth/memory-adapter@1.7.30'
+  - '@better-auth/mongo-adapter@1.7.30'
+  - '@better-auth/prisma-adapter@1.7.30'
+  - '@better-auth/telemetry@1.7.30'
+  - '@next/env@16.5.1'
+  - '@next/eslint-plugin-next@16.5.1'
+  - '@next/swc-darwin-arm64@16.5.1'
+  - '@next/swc-darwin-x64@16.5.1'
+  - '@next/swc-linux-arm64-gnu@16.5.1'
+  - '@next/swc-linux-arm64-musl@16.5.1'
+  - '@next/swc-linux-x64-gnu@16.5.1'
+  - '@next/swc-linux-x64-musl@16.5.1'
+  - '@next/swc-win32-arm64-msvc@16.5.1'
+  - '@next/swc-win32-x64-msvc@16.5.1'
+  - better-auth@1.7.30
+  - eslint-config-next@16.5.1
+  - next@16.5.1

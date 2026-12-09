@@ -1,174 +1,166 @@
-import { test, expect, type Page } from '@playwright/test'
-import { getPayload } from 'payload'
-import config from '../../src/payload.config.js'
-import { login } from '../helpers/login'
-import { seedTestStaff, cleanupTestStaff, testStaff } from '../helpers/seedStaff'
+import { expect, type Page, test } from '@playwright/test'
 
-const stamp = Date.now()
-const writer = { name: `Con notas e2e ${stamp}`, email: `e2e-writer-${stamp}@example.com` }
-const idle = { name: `Sin notas e2e ${stamp}`, email: `e2e-idle-${stamp}@example.com` }
-const guest = { name: `Invitada e2e ${stamp}`, email: `e2e-guest-${stamp}@example.com` }
-const newcomer = { name: `Nueva e2e ${stamp}`, email: `e2e-new-${stamp}@example.com` }
-const postTitle = `Nota staff e2e ${stamp}`
-let writerId: number
-let idleId: number
-let guestId: number
+import { addPost } from '@/utils/db/posts'
+import { addStaff, staffMember } from '@/utils/db/staff'
+import { emptyDatabase } from '../helpers/db'
+import { admin, login, seedStaff } from '../helpers/login'
 
-/** Sets the guest's Acceso and name as saved, then opens their page. */
-async function openGuest(page: Page, access: boolean) {
-  const payload = await getPayload({ config })
-  await payload.update({ collection: 'staff', id: guestId, data: { ...guest, access } })
-  await page.goto(`/admin/collections/staff/${guestId}`)
-}
+const toasts = (page: Page) => page.getByRole('region', { name: 'Avisos' })
+const accessCard = (page: Page) => page.getByRole('region', { name: 'Acceso al panel' })
+const deleteCard = (page: Page) => page.getByRole('region', { name: 'Eliminar persona' })
 
-/** Clicks the card's Quitar acceso, then confirms it in the dialog. */
-async function removeAccess(page: Page) {
-  await page.getByRole('button', { name: 'Quitar acceso' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Quitar acceso' }).click()
-  await expect(page.getByRole('button', { name: 'Devolver acceso' })).toBeVisible()
-}
+test.describe('Staff (#181)', () => {
+  let me: { id: string; email: string }
 
-const savedGuest = async () =>
-  (await getPayload({ config })).findByID({ collection: 'staff', id: guestId })
-
-async function cleanup() {
-  const payload = await getPayload({ config })
-  await payload.delete({ collection: 'posts', where: { title: { equals: postTitle } } })
-  await payload.delete({
-    collection: 'staff',
-    where: { email: { in: [writer.email, idle.email, guest.email, newcomer.email] } },
-  })
-}
-
-test.describe('Staff', () => {
-  test.beforeAll(async () => {
-    await seedTestStaff()
-    const payload = await getPayload({ config })
-    writerId = (await payload.create({ collection: 'staff', data: writer })).id
-    idleId = (await payload.create({ collection: 'staff', data: idle })).id
-    guestId = (await payload.create({ collection: 'staff', data: guest })).id
-    await payload.create({
-      collection: 'posts',
-      data: { title: postTitle },
-      draft: true,
-      user: { collection: 'staff', id: writerId } as never,
-    })
-  })
-  test.afterAll(async () => {
-    await cleanup()
-    await cleanupTestStaff()
+  test.beforeEach(async ({ page }) => {
+    await emptyDatabase()
+    me = await seedStaff('admin')
+    await login(page, me.email)
   })
 
-  test('the list shows Nombre, Correo and Acceso', async ({ page }) => {
-    await login({ page, user: testStaff })
-    await page.goto('/admin/collections/staff')
-    const table = page.locator('.table')
-    for (const column of ['Nombre', 'Correo', 'Acceso']) {
-      await expect(table.getByRole('columnheader', { name: column })).toBeVisible()
-    }
-    await expect(table.getByRole('row').filter({ hasText: writer.email })).toContainText('Sí')
+  test('lists everyone with their role and access, and searches by name', async ({ page }) => {
+    await seedStaff('guest', { banned: true })
+    await page.goto(admin('/staff'))
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Staff' })).toBeVisible()
+    await expect(page.getByText('Las personas que pueden entrar al panel.')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Nuevo Staff' })).toBeVisible()
+    const rows = page.getByRole('row')
+    await expect(rows).toHaveText([
+      'NombreCorreoRolAcceso',
+      'Lucía Pazlucia@botica.testAdministradorSí',
+      'Martín Ruizmartin@botica.testInvitadoNo',
+    ])
+    await expect(page.getByText('1–2 de 2')).toBeVisible()
+
+    await page.getByRole('searchbox', { name: 'Buscar por Nombre' }).fill('martin')
+    await expect(rows).toHaveCount(2)
+    await expect(rows.nth(1)).toContainText('Martín Ruiz')
+
+    await page.getByRole('link', { name: 'Martín Ruiz' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Martín Ruiz' })).toBeVisible()
   })
 
-  test('Quitar acceso asks first, and confirming locks them out', async ({ page, browser }) => {
-    const theirs = await (await browser.newContext()).newPage()
-    await login({ page: theirs, user: guest })
-    await login({ page, user: testStaff })
-    await openGuest(page, true)
-    const dialog = page.getByRole('dialog')
+  test('adds a new person, who starts as a guest with access', async ({ page }) => {
+    await page.goto(admin('/staff'))
+    await page.getByRole('link', { name: 'Nuevo Staff' }).click()
 
-    await page.getByRole('button', { name: 'Quitar acceso' }).click()
-    await expect(dialog).toContainText(`¿Quitar el acceso a ${guest.name}?`)
-    await expect(dialog).toContainText('Su sesión se cierra y no puede volver a entrar al panel.')
-    await dialog.getByRole('button', { name: 'Cancelar' }).click()
-    await expect(dialog).toHaveCount(0)
-    expect((await savedGuest()).access).toBe(true)
+    await expect(page.getByRole('heading', { level: 1, name: 'Nuevo Staff' })).toBeVisible()
+    // No cards before the person exists.
+    await expect(accessCard(page)).toHaveCount(0)
+    await expect(deleteCard(page)).toHaveCount(0)
 
-    await removeAccess(page)
-    expect((await savedGuest()).access).toBe(false)
-    // The form holds the new value: nothing is left to save.
-    await expect(page.getByRole('button', { name: 'Guardar' })).toBeDisabled()
-
-    await theirs.goto('/admin')
-    await expect(theirs).toHaveURL(/\/admin\/login/)
-  })
-
-  test('Quitar acceso leaves an unsaved Nombre unsaved', async ({ page }) => {
-    await login({ page, user: testStaff })
-    await openGuest(page, true)
-    await page.locator('#field-name').fill(`${guest.name} cambiado`)
-    await removeAccess(page)
-    const saved = await savedGuest()
-    expect(saved.access).toBe(false)
-    expect(saved.name).toBe(guest.name)
-  })
-
-  test('Guardar after Quitar acceso keeps Acceso off', async ({ page }) => {
-    await login({ page, user: testStaff })
-    await openGuest(page, true)
-    await removeAccess(page)
-    await page.locator('#field-name').fill(`${guest.name} guardado`)
     await page.getByRole('button', { name: 'Guardar' }).click()
-    await expect.poll(async () => (await savedGuest()).name).toBe(`${guest.name} guardado`)
-    expect((await savedGuest()).access).toBe(false)
-    await page.reload()
-    await expect(page.getByRole('button', { name: 'Devolver acceso' })).toBeVisible()
-  })
+    await expect(page.getByText('Escriba el nombre.')).toBeVisible()
 
-  test('Devolver acceso gives it back at once, with no dialog', async ({ page }) => {
-    await login({ page, user: testStaff })
-    await openGuest(page, false)
-    await page.getByRole('button', { name: 'Devolver acceso' }).click()
-    await expect(page.getByRole('button', { name: 'Quitar acceso' })).toBeVisible()
-    await expect(page.getByRole('dialog')).toHaveCount(0)
-    expect((await savedGuest()).access).toBe(true)
-    await expect(page.getByRole('button', { name: 'Guardar' })).toBeDisabled()
-  })
-
-  test('Eliminar is greyed out, with the reason, for someone with posts', async ({ page }) => {
-    await login({ page, user: testStaff })
-    await page.goto(`/admin/collections/staff/${writerId}`)
-    await expect(page.getByRole('button', { name: 'Eliminar' })).toBeDisabled()
-    await expect(
-      page.getByText('Tiene 1 nota con su firma. Para quitarle la entrada, quite su acceso.'),
-    ).toBeVisible()
-  })
-
-  test('Eliminar asks first, then deletes someone with no posts', async ({ page }) => {
-    await login({ page, user: testStaff })
-    await page.goto(`/admin/collections/staff/${idleId}`)
-    await page.getByRole('button', { name: 'Eliminar' }).click()
-    await page.locator('#confirm-action').click()
-    await expect(page).toHaveURL(/\/admin\/collections\/staff(\?|$)/)
-    await expect(page.getByText(idle.email)).toHaveCount(0)
-  })
-
-  test('Mi cuenta and your own page have no cards', async ({ page }) => {
-    await login({ page, user: testStaff })
-    const payload = await getPayload({ config })
-    const [me] = (
-      await payload.find({ collection: 'staff', where: { email: { equals: testStaff.email } } })
-    ).docs
-    for (const path of ['/admin/account', `/admin/collections/staff/${me.id}`]) {
-      await page.goto(path)
-      await expect(page.locator('#field-name')).toHaveValue(testStaff.name)
-      await expect(page.locator('#field-email')).toHaveValue(testStaff.email)
-      await expect(
-        page.getByRole('heading', { name: /Acceso al panel|Eliminar persona/ }),
-      ).toHaveCount(0)
-    }
-  })
-
-  test('a new person has no cards, and starts with Acceso on', async ({ page }) => {
-    await login({ page, user: testStaff })
-    await page.goto('/admin/collections/staff/create')
-    await expect(page.locator('#field-name')).toBeVisible()
-    await expect(
-      page.getByRole('heading', { name: /Acceso al panel|Eliminar persona/ }),
-    ).toHaveCount(0)
-    await page.locator('#field-name').fill(newcomer.name)
-    await page.locator('#field-email').fill(newcomer.email)
+    await page.getByLabel('Nombre').fill('Sol Díaz')
+    await page.getByLabel('Correo').fill('lucia@botica.test')
     await page.getByRole('button', { name: 'Guardar' }).click()
-    await expect(page).toHaveURL(/\/admin\/collections\/staff\/\d+/)
-    await expect(page.getByRole('button', { name: 'Quitar acceso' })).toBeVisible()
+    await expect(page.getByText('Ya hay una persona con ese correo.')).toBeVisible()
+
+    await page.getByLabel('Correo').fill('sol@botica.test')
+    await page.getByRole('button', { name: 'Guardar' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Sol Díaz' })).toBeVisible()
+    await expect(toasts(page)).toContainText('Persona agregada.')
+    await expect(accessCard(page).getByLabel('Rol')).toHaveValue('guest')
+    await expect(accessCard(page).getByRole('button', { name: 'Quitar acceso' })).toBeVisible()
   })
+
+  test('saves a name and email with Guardar, and asks before leaving unsaved changes', async ({
+    page,
+  }) => {
+    const guest = await seedStaff('guest')
+    await page.goto(admin(`/staff/${guest.id}`))
+
+    await expect(page.getByText(/^Modificado hace/)).toBeVisible()
+    await page.getByLabel('Nombre').fill('Martín Ruiz Díaz')
+    await page.getByRole('link', { name: 'Volver a Staff' }).click()
+    const leave = page.getByRole('dialog', { name: 'Hay cambios sin guardar. ¿Salir igual?' })
+    await expect(leave).toBeVisible()
+    await leave.getByRole('button', { name: 'Quedarse' }).click()
+
+    await page.getByRole('button', { name: 'Guardar' }).click()
+    await expect(toasts(page)).toContainText('Cambios guardados.')
+    await expect(page.getByRole('heading', { level: 1, name: 'Martín Ruiz Díaz' })).toBeVisible()
+
+    // Saved: nothing to ask.
+    await page.getByRole('link', { name: 'Volver a Staff' }).click()
+    await expect(page.getByRole('link', { name: 'Martín Ruiz Díaz' })).toBeVisible()
+  })
+
+  test('takes access away after a confirm, and gives it back at once', async ({ page }) => {
+    const guest = await seedStaff('guest')
+    await page.goto(admin(`/staff/${guest.id}`))
+
+    await accessCard(page).getByRole('button', { name: 'Quitar acceso' }).click()
+    const confirm = page.getByRole('dialog', { name: '¿Quitar el acceso a Martín Ruiz?' })
+    await expect(confirm).toContainText('Su sesión se cierra y no puede volver a entrar al panel.')
+    await confirm.getByRole('button', { name: 'Quitar acceso' }).click()
+
+    await expect(accessCard(page).getByRole('button', { name: 'Devolver acceso' })).toBeVisible()
+    expect((await staffMember(Number(guest.id)))?.banned).toBe(true)
+
+    await accessCard(page).getByRole('button', { name: 'Devolver acceso' }).click()
+    await expect(accessCard(page).getByRole('button', { name: 'Quitar acceso' })).toBeVisible()
+    expect((await staffMember(Number(guest.id)))?.banned).toBe(false)
+  })
+
+  test('changes the role at once', async ({ page }) => {
+    const guest = await seedStaff('guest')
+    await page.goto(admin(`/staff/${guest.id}`))
+
+    await accessCard(page).getByLabel('Rol').selectOption('Administrador')
+    await expect(toasts(page)).toContainText('Rol cambiado.')
+    expect((await staffMember(Number(guest.id)))?.role).toBe('admin')
+  })
+
+  test('deletes a person with no posts, after a confirm', async ({ page }) => {
+    const guest = await seedStaff('guest')
+    await page.goto(admin(`/staff/${guest.id}`))
+
+    await expect(deleteCard(page)).toContainText('No tiene notas. Se pide confirmación.')
+    await deleteCard(page).getByRole('button', { name: 'Eliminar' }).click()
+    const confirm = page.getByRole('dialog', { name: '¿Eliminar a Martín Ruiz?' })
+    await confirm.getByRole('button', { name: 'Eliminar' }).click()
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Staff' })).toBeVisible()
+    await expect(toasts(page)).toContainText('Persona eliminada.')
+    await expect(page.getByRole('link', { name: 'Martín Ruiz' })).toHaveCount(0)
+  })
+
+  test('keeps a person with posts from being deleted, and says why', async ({ page }) => {
+    const guest = await seedStaff('guest')
+    await addPost({ title: 'Una nota', summary: '', categoryIds: [], authorId: Number(guest.id) })
+    await page.goto(admin(`/staff/${guest.id}`))
+
+    await expect(deleteCard(page).getByRole('button', { name: 'Eliminar' })).toBeDisabled()
+    await expect(deleteCard(page)).toContainText(
+      'Tiene 1 nota con su firma. Para quitarle la entrada, quite su acceso.',
+    )
+  })
+
+  test('shows no Acceso or Eliminar on your own page', async ({ page }) => {
+    await page.goto(admin(`/staff/${me.id}`))
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Lucía Paz' })).toBeVisible()
+    await expect(accessCard(page)).toHaveCount(0)
+    await expect(deleteCard(page)).toHaveCount(0)
+  })
+
+  test('answers an unknown person with Not found', async ({ page }) => {
+    const response = await page.goto(admin('/staff/999'))
+    expect(response?.status()).toBe(404)
+  })
+})
+
+test('keeps a guest out of Staff (#181)', async ({ page }) => {
+  await emptyDatabase()
+  const other = await addStaff({ name: 'Ana', email: 'ana@botica.test', role: 'admin' })
+  const { email } = await seedStaff('guest')
+  await login(page, email)
+
+  for (const path of ['/staff', '/staff/nuevo', `/staff/${other.id}`]) {
+    await page.goto(admin(path))
+    await expect(page.getByRole('heading', { level: 1, name: 'Sin permiso' })).toBeVisible()
+  }
 })

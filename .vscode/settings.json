@@ -1,0 +1,9 @@
+{
+  // Tabs show the component's folder, not "index.tsx" (#169 folder rule).
+  "workbench.editor.customLabels.patterns": {
+    "**/src/components/**/index.tsx": "${dirname}",
+    "**/src/app/**/page.tsx": "${dirname} (page)",
+    "**/src/app/**/layout.tsx": "${dirname} (layout)",
+    "**/src/app/**/route.ts": "${dirname} (route)"
+  }
+}

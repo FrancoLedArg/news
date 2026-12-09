@@ -11,6 +11,8 @@ export default defineConfig([
         'error',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' },
       ],
+      // Plain <img>: one WebP per image, made at upload (ADR 0016); next/image would make more.
+      '@next/next/no-img-element': 'off',
     },
   },
   globalIgnores([
@@ -18,11 +20,11 @@ export default defineConfig([
     'out/**',
     'build/**',
     'next-env.d.ts',
-    'src/payload-types.ts',
-    'src/payload-generated-schema.ts',
-    'src/app/(payload)/**',
-    'src/migrations/**',
+    'src/lib/db/migrations/**',
     'test-results/**',
     'playwright-report/**',
+    '.vitest/**',
+    // Agent worktrees: other checkouts of this repo.
+    '.claude/**',
   ]),
 ])
