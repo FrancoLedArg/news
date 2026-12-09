@@ -8,7 +8,13 @@ How code in this repo is written. `scripts/checks.sh` enforces types, lint, Pret
 - Work test first with the `tdd` skill: a failing test for each acceptance criterion, then the code.
 - A ticket that touches several parts goes in this order: platform (packages, config, Docker), then data (schema and `src/utils/db/`), then pages and actions.
 - Public pages also need no browser console errors and a layout that works at phone width (390px).
-- Before saving work: `scripts/checks.sh` is green, and `/code-review` passes against the ticket. Changes to logins, stored data, user input, dependencies or secrets also get `/security-review`.
+- Before saving work, self-review the diff (`git diff main`) and put the result in your final message. Done means every item in the diff is accounted for:
+  - Each new `useEffect`, `useState`, `useRef` and context: why it is needed, and the documented library way you checked first.
+  - Each job the diff touches is done the agreed-stack way (below).
+  - Each library call checked against the pinned version's docs for this exact case.
+  - React components checked against the `vercel-composition-patterns` skill and the `rerender-` rules of `vercel-react-best-practices`.
+  - Deviations: each place the diff differs from the ticket or the docs, and why.
+- Then: `scripts/checks.sh` is green, and `/code-review` passes against the ticket. Changes to logins, stored data, user input, dependencies or secrets also get `/security-review`.
 - Before calling a ticket done, check each acceptance criterion in the running app the way the user will (`docs/running-the-app.md`).
 - Commit messages say what changed for readers or staff.
 
@@ -16,6 +22,25 @@ How code in this repo is written. `scripts/checks.sh` enforces types, lint, Pret
 
 - Folders: the "Code layout" section of `AGENTS.md`.
 - Server code reads and writes data only through the functions in `src/utils/db/` (ADR 0015), never with its own queries. Server actions in `src/actions/` stay thin: check the login, parse with zod, call a function.
+
+## Agreed stack
+
+The grills chose one tool per job (#165, ADR 0015, ADR 0019); versions and doc IDs are in `docs/libraries.md`. Code that does one of these jobs another way is a bug, even when the tests pass. The part of old code your change touches moves to the stack's way in the same change.
+
+| Job               | Tool                                                                                      | Done right                                                                                                                                                                                                                                                                                       |
+| ----------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Forms             | React Hook Form + `@next-safe-action/adapter-react-hook-form` + `@hookform/resolvers/zod` | Field values and errors live in the form: `register`, or `useController` for a custom control; read with `useWatch`; refusals through the resolver or `setError`. A form that saves through an action starts from `useAdminForm`. Shared parts: `AdminForm`, `Field` (`AGENTS.md`, Code layout). |
+| Server actions    | next-safe-action                                                                          | Each action starts from `staffAction` (`src/lib/safeAction.ts`).                                                                                                                                                                                                                                 |
+| Outside data      | zod                                                                                       | Action input, settings, fetched JSON and URL params are parsed with a zod schema before use.                                                                                                                                                                                                     |
+| Login             | Better Auth                                                                               | `authClient` in the browser (the login screen only), `auth` on the server.                                                                                                                                                                                                                       |
+| Admin and site UI | React Bits Pro first, Tailwind                                                            | Look in the React Bits Pro MCP before writing a part (ADR 0019). Icons: Hugeicons.                                                                                                                                                                                                               |
+| Editor            | Lexical                                                                                   | Extensions (`defineExtension`, `LexicalExtensionComposer`), as the installed docs show.                                                                                                                                                                                                          |
+| Images            | sharp                                                                                     | One WebP per image (#168).                                                                                                                                                                                                                                                                       |
+| Animation         | motion                                                                                    | `motion/react`.                                                                                                                                                                                                                                                                                  |
+| Dark mode         | next-themes                                                                               | Set up as in the shadcn docs.                                                                                                                                                                                                                                                                    |
+| Email             | resend                                                                                    | Only the login code.                                                                                                                                                                                                                                                                             |
+
+When a library offers a documented way to do something, use it instead of hand-written state: a `useEffect`, `useState` or ref that copies what the library already holds is a bug.
 
 ## Names and language
 
