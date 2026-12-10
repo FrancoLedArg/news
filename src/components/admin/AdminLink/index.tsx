@@ -6,7 +6,7 @@ import {
   type ComponentProps,
   createContext,
   type ReactNode,
-  useContext,
+  use,
   useEffect,
   useRef,
   useState,
@@ -71,7 +71,7 @@ export function LeaveGuardProvider({ children }: { children: ReactNode }) {
  * it instead of asking, and leave only when it resolves true.
  */
 export function useLeaveGuard(unsaved: boolean, beforeLeave?: () => Promise<boolean>) {
-  const { guardRef } = useContext(LeaveGuardContext)
+  const { guardRef } = use(LeaveGuardContext)
   useEffect(() => {
     if (!unsaved) return
     guardRef.current = { beforeLeave }
@@ -89,7 +89,7 @@ export function useLeaveGuard(unsaved: boolean, beforeLeave?: () => Promise<bool
  * unsaved, else asks first with the same box as the links. `asking` is true while that box is open.
  */
 export function useConfirmLeave() {
-  const { guardRef, ask, asking } = useContext(LeaveGuardContext)
+  const { guardRef, ask, asking } = use(LeaveGuardContext)
   const confirmLeave = (leave: () => void) => (guardRef.current ? ask(leave) : leave())
   return { confirmLeave, asking }
 }
@@ -100,7 +100,7 @@ export function AdminLink({
   onNavigate,
   ...props
 }: ComponentProps<typeof Link> & { href: string }) {
-  const { guardRef, ask } = useContext(LeaveGuardContext)
+  const { guardRef, ask } = use(LeaveGuardContext)
   const router = useRouter()
   return (
     <Link

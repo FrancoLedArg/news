@@ -65,6 +65,7 @@ function LinkFields({
         </label>
         <input
           id={`${id}-text`}
+          // eslint-disable-next-line no-restricted-syntax -- a small window outside React Hook Form (#188)
           className="field"
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -76,6 +77,7 @@ function LinkFields({
         </label>
         <input
           id={`${id}-url`}
+          // eslint-disable-next-line no-restricted-syntax -- a small window outside React Hook Form (#188)
           className="field aria-invalid:border-hot-line"
           inputMode="url"
           placeholder="https://"

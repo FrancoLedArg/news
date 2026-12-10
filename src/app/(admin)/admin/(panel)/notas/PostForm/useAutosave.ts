@@ -62,6 +62,7 @@ export function useAutosave<T>(
   }, [failed, attempts, flush])
 
   useEffect(() => {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- the save timer runs outside React and follows every change of the watched values
     if (same(values, savedRef.current)) return
     firstChange.current ??= Date.now()
     const wait = Math.min(pause, firstChange.current + atLeastEvery - Date.now())

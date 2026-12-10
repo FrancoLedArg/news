@@ -10,6 +10,7 @@ import { Client } from 'pg'
  * (src/instrumentation.ts), before tests and before the seed. A failure throws, so the app never runs on an old schema.
  */
 export async function migrateDatabase(url: string) {
+  // eslint-disable-next-line no-restricted-properties -- set by Node and Next, not a setting; tests and the seed run this without env.ts
   if (process.env.NODE_ENV !== 'production') await createIfMissing(url)
   const client = new Client({ connectionString: url })
   await client.connect()

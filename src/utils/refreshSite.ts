@@ -6,6 +6,7 @@ import { revalidatePath } from 'next/cache'
  */
 export function refreshSite() {
   // Outside Next.js (tests, scripts) there are no cached pages here, and revalidatePath could only throw.
+  // eslint-disable-next-line no-restricted-properties -- Next's own runtime value: unset outside Next
   if (!process.env.NEXT_RUNTIME) return
   try {
     revalidatePath('/', 'layout')

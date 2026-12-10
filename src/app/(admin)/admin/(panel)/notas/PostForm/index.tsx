@@ -192,6 +192,7 @@ export function PostForm({
 
   // Hand what this form holds to the form that may replace it (see `carried`); gone once this one is.
   useEffect(() => {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- syncs module state outside React after each render; many fields change it, no single event
     if (id !== undefined) carried = { id, values, cover, photos, categories }
   })
   useEffect(() => () => void (carried = null), [])

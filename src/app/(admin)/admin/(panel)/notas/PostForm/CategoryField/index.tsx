@@ -98,6 +98,7 @@ export function CategoryField({
             </label>
             <input
               id="new-category"
+              // eslint-disable-next-line no-restricted-syntax -- sits inside the post form, and HTML forms can't nest (#188)
               className="field max-w-[320px] py-2"
               placeholder="Nombre de la categoría"
               autoComplete="off"

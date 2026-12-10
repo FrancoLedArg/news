@@ -14,6 +14,7 @@ How code in this repo is written. `scripts/checks.sh` enforces types, lint, Pret
   - Each library call checked against the pinned version's docs for this exact case.
   - React components checked against the `vercel-composition-patterns` skill and the `rerender-` rules of `vercel-react-best-practices`.
   - Deviations: each place the diff differs from the ticket or the docs, and why.
+  - Each new `eslint-disable` comment: it names one rule and gives a reason (`-- <why>`) that holds. `eslint.config.mjs` enforces the agreed stack where a machine can (#190); a disable is an exception to a decision.
 - Then: `scripts/checks.sh` is green, and `/code-review` passes against the ticket. Changes to logins, stored data, user input, dependencies or secrets also get `/security-review`.
 - Before calling a ticket done, check each acceptance criterion in the running app the way the user will (`docs/running-the-app.md`).
 - Commit messages say what changed for readers or staff.

@@ -3,7 +3,7 @@
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Alert02Icon, Cancel01Icon, CheckmarkCircle02Icon } from '@hugeicons/core-free-icons'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react'
+import { createContext, type ReactNode, use, useCallback, useEffect, useState } from 'react'
 
 /** A short message after an action (#170): "Cambios guardados", or "Nota enviada a la Papelera" with Deshacer. */
 export type Toast = {
@@ -25,7 +25,7 @@ const spring = { type: 'spring' as const, bounce: 0, duration: 0.35 }
 const ToastContext = createContext<(toast: Toast) => void>(() => {})
 
 /** Shows a toast: `const toast = useToast(); toast({ message: 'Cambios guardados' })`. */
-export const useToast = () => useContext(ToastContext)
+export const useToast = () => use(ToastContext)
 
 let lastId = 0
 

@@ -388,6 +388,7 @@ function Menu({
     return () => document.removeEventListener('mousedown', onDown)
   }, [open])
   useEffect(() => {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- moves the browser's focus (outside React) to the active item once it has rendered
     if (open) refs.current[active]?.focus({ preventScroll: true })
   }, [open, active])
 

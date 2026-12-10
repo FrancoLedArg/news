@@ -63,6 +63,7 @@ export function AccessCard({
           </label>
           <select
             id={roleId}
+            // eslint-disable-next-line no-restricted-syntax -- saves at once on change, outside a Guardar form (#188)
             className="field w-auto py-2 text-[14px]"
             value={person.role ?? 'guest'}
             disabled={role.isPending}

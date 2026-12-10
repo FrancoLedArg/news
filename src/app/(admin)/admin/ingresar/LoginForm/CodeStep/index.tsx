@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ErrorMessage, useForm, useWatch } from 'react-hook-form'
 
 import { AdminForm } from '@/components/admin/AdminForm'
@@ -29,14 +29,17 @@ export function CodeStep({
   failed?: string
   onBack: () => void
 }) {
-  const form = useForm({ defaultValues: { code: emptyCode() } })
+  // The link's refusal, through React Hook Form's own `errors` option. Kept stable: the form applies it again whenever
+  // it changes, which would bring it back after a resend or a later refusal.
+  const errors = useMemo(
+    () => (failed ? { root: { server: { message: failed } } } : undefined),
+    [failed],
+  )
+  const form = useForm({ defaultValues: { code: emptyCode() }, errors })
   const code = useWatch({ control: form.control, name: 'code' })
   // A code was just sent, unless the link opened this step.
   const [wait, setWait] = useState(failed ? 0 : resendWait)
 
-  useEffect(() => {
-    if (failed) form.setError('root.server', { message: failed })
-  }, [failed, form])
   useEffect(() => {
     if (wait <= 0) return
     const timer = setTimeout(() => setWait(wait - 1), 1000)

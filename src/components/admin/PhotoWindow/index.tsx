@@ -341,6 +341,7 @@ export function PhotoWindow({
                 setAlt(event.target.value)
                 if (event.target.value.trim()) setAltMissing(false)
               }}
+              // eslint-disable-next-line no-restricted-syntax -- a small window outside React Hook Form (#188)
               className={`field resize-y ${altMissing ? 'border-hot-fg' : ''}`}
             />
             <span

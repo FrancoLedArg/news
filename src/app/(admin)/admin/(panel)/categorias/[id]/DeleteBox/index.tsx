@@ -113,6 +113,7 @@ export function DeleteBox({ category, others }: Props) {
                 </label>
                 <select
                   id={selectId}
+                  // eslint-disable-next-line no-restricted-syntax -- a one-field choice in the delete dialog, outside a Guardar form (#188)
                   className="field"
                   value={target.id}
                   onChange={(e) => setMoveTo(Number(e.target.value))}
