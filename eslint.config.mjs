@@ -12,7 +12,8 @@ const fieldBox = {
 }
 // #188: form values are read with useWatch, which re-renders only what reads them.
 const watchCall = {
-  selector: "CallExpression[callee.type='MemberExpression'][callee.property.name='watch']",
+  selector:
+    ":matches(CallExpression[callee.type='MemberExpression'][callee.property.name='watch'], VariableDeclarator[init.callee.name=/^use(Form|FormContext)$/] > ObjectPattern > Property[key.name='watch'])",
   message:
     'Read form values with `useWatch` or `<Watch>` from react-hook-form, not `form.watch()` (#188, CODING_STANDARDS.md Agreed stack).',
 }
