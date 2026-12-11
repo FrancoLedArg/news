@@ -1,18 +1,16 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { ErrorMessage, useForm, useWatch } from 'react-hook-form'
 
 import { AdminForm } from '@/components/admin/AdminForm'
 
 import { LoginCard } from '../LoginCard'
-import { sendCode, signIn } from '../login'
+import { signIn } from '../login'
 import { SubmitButton } from '../SubmitButton'
-import { CodeBoxes, codeLength, emptyCode } from './CodeBoxes'
-
-// Better Auth allows 3 codes a minute.
-const resendWait = 60
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+import { CodeBoxes } from './CodeBoxes'
+import { emptyCode } from './digits'
+import { ResendCode } from './ResendCode'
 
 /**
  * Step 2: the code sent to `email`. Logs in and goes to `next`; a refusal shows under the boxes and clears on the
@@ -30,28 +28,16 @@ export function CodeStep({
   onBack: () => void
 }) {
   const form = useForm({ defaultValues: { code: emptyCode() } })
-  const code = useWatch({ control: form.control, name: 'code' })
-  // A code was just sent, unless the link opened this step.
-  const [wait, setWait] = useState(failed ? 0 : resendWait)
+  // Only the yes/no re-renders the step, not each digit.
+  const complete = useWatch({
+    control: form.control,
+    name: 'code',
+    compute: (code) => code.every(Boolean),
+  })
 
   useEffect(() => {
     if (failed) form.setError('root.server', { message: failed })
   }, [failed, form])
-  useEffect(() => {
-    if (wait <= 0) return
-    const timer = setTimeout(() => setWait(wait - 1), 1000)
-    return () => clearTimeout(timer)
-  }, [wait])
-
-  async function resend() {
-    form.clearErrors('root.server')
-    // Hides the button at once, so a second click sends nothing.
-    setWait(resendWait)
-    const refused = await sendCode(email)
-    if (!refused) return form.setValue('code', emptyCode())
-    setWait(0)
-    form.setError('root.server', { message: refused })
-  }
 
   return (
     <LoginCard
@@ -67,7 +53,10 @@ export function CodeStep({
         form={form}
         onSubmit={form.handleSubmit(async ({ code }) => {
           const refused = await signIn(email, code.join(''))
-          if (refused) return form.setError('root.server', { message: refused })
+          if (refused) {
+            form.setError('root.server', { message: refused })
+            return form.setFocus('code')
+          }
           window.location.assign(next)
         })}
         className="grid gap-4"
@@ -81,20 +70,10 @@ export function CodeStep({
             </p>
           )}
         />
-        <SubmitButton disabled={code.join('').length < codeLength}>Ingresar</SubmitButton>
+        <SubmitButton disabled={!complete}>Ingresar</SubmitButton>
         <div className="flex flex-wrap justify-between gap-3 text-[13.5px]">
-          {wait > 0 ? (
-            <span className="text-muted tabular-nums">Enviar otro código en {clock(wait)}</span>
-          ) : (
-            <button
-              type="button"
-              className="cursor-pointer underline"
-              onClick={() => void resend()}
-              disabled={form.formState.isSubmitting}
-            >
-              Enviar otro código
-            </button>
-          )}
+          {/* A code was just sent, unless a refused link opened this step. */}
+          <ResendCode email={email} codeJustSent={!failed} />
           <button type="button" className="cursor-pointer underline" onClick={onBack}>
             Usar otro correo
           </button>

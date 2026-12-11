@@ -8,7 +8,7 @@ export function LoginCard({
 }: {
   title: string
   text: ReactNode
-  children: ReactNode
+  children?: ReactNode
 }) {
   return (
     <div className="grid w-full max-w-[380px] gap-4">

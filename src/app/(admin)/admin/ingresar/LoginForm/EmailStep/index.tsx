@@ -17,7 +17,12 @@ const emailSchema = staffFormSchema.pick({ email: true })
 /** Step 1: the email. Sends the code, then `onSent` opens the code step. */
 export function EmailStep({ email, onSent }: { email: string; onSent: (email: string) => void }) {
   const form = useForm({ resolver: zodResolver(emailSchema), defaultValues: { email } })
-  const typed = useWatch({ control: form.control, name: 'email' })
+  // Only the yes/no re-renders the step, not each key.
+  const empty = useWatch({
+    control: form.control,
+    name: 'email',
+    compute: (email) => !email.trim(),
+  })
 
   return (
     <LoginCard
@@ -28,7 +33,10 @@ export function EmailStep({ email, onSent }: { email: string; onSent: (email: st
         form={form}
         onSubmit={form.handleSubmit(async ({ email }) => {
           const refused = await sendCode(email)
-          if (refused) return form.setError('root.server', { message: refused })
+          if (refused) {
+            form.setError('root.server', { message: refused })
+            return form.setFocus('email')
+          }
           // Unknown and blocked addresses get this same screen, so nobody learns who is staff.
           onSent(email)
         })}
@@ -45,7 +53,7 @@ export function EmailStep({ email, onSent }: { email: string; onSent: (email: st
             </p>
           )}
         />
-        <SubmitButton disabled={!typed.trim()}>Enviar enlace</SubmitButton>
+        <SubmitButton disabled={empty}>Enviar enlace</SubmitButton>
         <p className="text-center text-[12.5px] leading-normal text-muted">
           Solo para el staff de BOTICA.
         </p>
