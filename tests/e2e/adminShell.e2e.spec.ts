@@ -45,7 +45,7 @@ test.describe('The admin shell (#174)', () => {
   })
 
   test('keeps the admin off the main address', async ({ page }) => {
-    for (const path of ['/admin', '/admin/ingresar', '/api/auth/ok']) {
+    for (const path of ['/admin', '/admin/login', '/api/auth/ok']) {
       const response = await page.goto(path)
       expect(response?.status(), path).toBe(404)
     }

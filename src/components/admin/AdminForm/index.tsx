@@ -3,11 +3,7 @@
 import type { ComponentProps, FormEvent } from 'react'
 import { type FieldValues, FormProvider, useFormState, type UseFormReturn } from 'react-hook-form'
 
-/**
- * Every admin form (#188): the form's fields (`Field`) read it through `FormProvider`, and a second submit while one
- * is running (Enter in a field, a second click) is ignored. Takes `form` and `handleSubmitWithAction` from
- * `useAdminForm`, or a `useForm` and its `handleSubmit(…)`.
- */
+/** For a form on `useAdminForm`: a second submit while one runs (Enter in a field, a second click) is ignored. */
 export function AdminForm<Values extends FieldValues, Context, Output>({
   form,
   onSubmit,

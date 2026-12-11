@@ -3,17 +3,13 @@
 import { useEffect, useState } from 'react'
 import { useFormContext, useFormState } from 'react-hook-form'
 
-import { sendCode } from '../../login'
-import { emptyCode } from '../digits'
+import { emptyCode } from '../../_utils/digits'
+import { sendCode } from '../../_utils/login'
 
 // Better Auth allows 3 codes a minute.
 const resendWait = 60
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
-/**
- * "Enviar otro código", after a wait when a code was just sent (`codeJustSent`). It sits in the code step's form:
- * the countdown re-renders only this line, and a new code empties the boxes.
- */
 export function ResendCode({ email, codeJustSent }: { email: string; codeJustSent: boolean }) {
   const { clearErrors, setError, setFocus, setValue } = useFormContext<{ code: string[] }>()
   const { isSubmitting } = useFormState()

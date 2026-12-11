@@ -11,9 +11,9 @@ export const codeMinutes = 5
  * access: unknown and blocked addresses get no email, and the screen says the same either way.
  */
 export async function sendLoginEmail(email: string, code: string) {
-  // The code rides in the #fragment: browsers never send it to the server, a log or a Referer. `?enlace` tells the
+  // The code rides in the #fragment: browsers never send it to the server, a log or a Referer. `?link` tells the
   // server it's a link, so the page opens on "Ingresando…" instead of the email form.
-  const link = `${adminUrl(env.SITE_URL)}/ingresar?enlace#${new URLSearchParams({ email, code })}`
+  const link = `${adminUrl(env.SITE_URL)}/login?link#${new URLSearchParams({ email, code })}`
   if (!env.RESEND_API_KEY) {
     // A login code in a production log would let anyone who reads the log in, so production sends nothing.
     if (env.NODE_ENV === 'production')

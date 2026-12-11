@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 
-/** The frame both login steps share (#103 option 1): the logo, the title and the text under it, then the step. */
 export function LoginCard({
   title,
   text,

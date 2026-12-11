@@ -2,21 +2,17 @@
 
 import { useState } from 'react'
 
-import { CodeStep } from './CodeStep'
-import { EmailStep } from './EmailStep'
-import { LoginCard } from './LoginCard'
-import { useLinkLogin } from './useLinkLogin'
+import { useLinkLogin } from '../../_hooks/useLinkLogin'
+import { CodeStep } from '../CodeStep'
+import { EmailStep } from '../EmailStep'
+import { LoginCard } from '../LoginCard'
 
-/** The step on screen; the email travels with it, so "Usar otro correo" keeps it filled in. */
+// The email travels with the step, so "Usar otro correo" keeps it filled in.
 type Step =
   | { name: 'email'; email: string }
   | { name: 'link' }
   | { name: 'code'; email: string; failed?: string }
 
-/**
- * Email → code (ADR 0017), or the emailed link (`linking`): it logs in by itself, and a refused link opens the code
- * step with the refusal (`failed`).
- */
 export function LoginForm({ next, linking }: { next: string; linking: boolean }) {
   const [step, setStep] = useState<Step>(linking ? { name: 'link' } : { name: 'email', email: '' })
   useLinkLogin(next, (email, failed) => setStep({ name: 'code', email, failed }))

@@ -5,7 +5,6 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import type { ReactNode } from 'react'
 import { useFormState } from 'react-hook-form'
 
-/** A login step's full-width button, with the spinner while it sends. */
 export function SubmitButton({ disabled, children }: { disabled: boolean; children: ReactNode }) {
   const { isSubmitting, isSubmitSuccessful } = useFormState()
   // After a good submit the step is leaving (to the code step or the next page): it stays busy.
