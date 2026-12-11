@@ -174,7 +174,7 @@ test.describe('Post list and Papelera (#176)', () => {
     await page.context().setOffline(false)
     await page.context().clearCookies()
     await page.getByRole('button', { name: 'Restaurar' }).click()
-    await expect(page).toHaveURL(/\/ingresar/)
+    await expect(page).toHaveURL(/\/login/)
     await expect(toasts(page)).toHaveCount(0)
   })
 

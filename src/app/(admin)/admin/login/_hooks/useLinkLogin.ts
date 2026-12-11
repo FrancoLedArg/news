@@ -3,23 +3,20 @@
 import { useEffect } from 'react'
 import * as z from 'zod'
 
-import { signIn } from './login'
+import { signIn } from '../_utils/login'
 
 const linkSchema = z.object({ email: z.string().min(1), code: z.string().min(1) })
 
-/**
- * The emailed link opens /ingresar?enlace#email=…&code=… (ADR 0017): it logs in by itself and goes to `next`. The
- * code and `?enlace` leave the address bar at once. A refusal calls `onFailed`, which opens the code step with it.
- */
+/** The emailed link (/login?link#email=…&code=…) logs in by itself; a refusal calls `onFailed`. */
 export function useLinkLogin(next: string, onFailed: (email: string, message: string) => void) {
   useEffect(() => {
     const link = linkSchema.safeParse(
       Object.fromEntries(new URLSearchParams(window.location.hash.slice(1))),
     )
     const address = new URL(window.location.href)
-    const linking = address.searchParams.has('enlace')
+    const linking = address.searchParams.has('link')
     address.hash = ''
-    address.searchParams.delete('enlace')
+    address.searchParams.delete('link')
     if (!link.success) {
       // A link cut short (no code): reload as the plain email step.
       if (linking) window.location.replace(address)

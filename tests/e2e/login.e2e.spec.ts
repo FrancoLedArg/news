@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 import { emptyDatabase } from '../helpers/db'
 import { admin, linkTo, login, loginCode, openCodeStep, seedStaff } from '../helpers/login'
 
-test.describe('The login (/ingresar, ADR 0017)', () => {
+test.describe('The login (/login, ADR 0017)', () => {
   test.beforeEach(async () => {
     await emptyDatabase()
   })
@@ -42,16 +42,16 @@ test.describe('The login (/ingresar, ADR 0017)', () => {
 
     await expect(page.getByRole('heading', { name: 'Ingresando…' })).toBeVisible()
     await expect(page.getByLabel('Correo electrónico')).toHaveCount(0)
-    expect(page.url()).not.toContain('enlace')
+    expect(page.url()).toBe(admin('/login'))
     answer()
     await page.waitForURL(admin('/'))
   })
 
   test('a link without its code opens the email step', async ({ page }) => {
-    await page.goto(admin('/ingresar?enlace'))
+    await page.goto(admin('/login?link'))
 
     await expect(page.getByRole('heading', { name: 'Ingresar al panel' })).toBeVisible()
-    await expect(page).toHaveURL(admin('/ingresar'))
+    await expect(page).toHaveURL(admin('/login'))
   })
 
   test('a logged-in person who opens a link uses its code up, and it leaves the address bar', async ({
@@ -76,7 +76,7 @@ test.describe('The login (/ingresar, ADR 0017)', () => {
     await seedStaff('guest', { banned: true })
 
     for (const email of ['nadie@botica.test', 'martin@botica.test']) {
-      await page.goto(admin('/ingresar'))
+      await page.goto(admin('/login'))
       await page.getByLabel('Correo electrónico').fill(email)
       await page.getByRole('button', { name: 'Enviar enlace' }).click()
       await expect(page.getByRole('heading', { name: 'Revise su correo' })).toBeVisible()
@@ -85,7 +85,7 @@ test.describe('The login (/ingresar, ADR 0017)', () => {
   })
 
   test('links the email error to its field', async ({ page }) => {
-    await page.goto(admin('/ingresar'))
+    await page.goto(admin('/login'))
     await page.getByLabel('Correo electrónico').fill('lucia')
     await page.getByRole('button', { name: 'Enviar enlace' }).click()
 
@@ -101,7 +101,7 @@ test.describe('The login (/ingresar, ADR 0017)', () => {
     await page.goto(linkTo(email, code))
 
     await expect(page.getByText('Esta cuenta no tiene acceso al panel.')).toBeVisible()
-    await expect(page).toHaveURL(admin('/ingresar'))
+    await expect(page).toHaveURL(admin('/login'))
   })
 
   test('refuses a wrong code', async ({ page }) => {
@@ -117,7 +117,7 @@ test.describe('The login (/ingresar, ADR 0017)', () => {
     page,
   }) => {
     const { email } = await seedStaff()
-    await page.goto(admin('/ingresar'))
+    await page.goto(admin('/login'))
     await page.getByLabel('Correo electrónico').fill(email)
     await page.getByRole('button', { name: 'Enviar enlace' }).click()
     await page.getByLabel('Cifra 1').fill('000000')
@@ -154,6 +154,29 @@ test.describe('The login (/ingresar, ADR 0017)', () => {
     await expect(page.getByText('Demasiados intentos. Pida otro código.')).toBeVisible()
   })
 
+  test('Enter pressed twice fast sends one request, on both steps', async ({ page }) => {
+    const { email } = await seedStaff()
+    const sent: string[] = []
+    await page.route('**/api/auth/**', async (route) => {
+      sent.push(new URL(route.request().url()).pathname)
+      await new Promise((r) => setTimeout(r, 500))
+      await route.continue()
+    })
+
+    await page.goto(admin('/login'))
+    await page.getByLabel('Correo electrónico').fill(email)
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('heading', { name: 'Revise su correo' })).toBeVisible()
+    expect(sent.filter((path) => path.endsWith('/send-verification-otp'))).toHaveLength(1)
+
+    await page.getByLabel('Cifra 1').fill('000000')
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Enter')
+    await expect(page.getByText('El código no sirve o ya venció. Pida otro.')).toBeVisible()
+    expect(sent.filter((path) => path.endsWith('/sign-in/email-otp'))).toHaveLength(1)
+  })
+
   test('says the connection failed, on every step, when the login can’t reach the server', async ({
     page,
   }) => {
@@ -163,7 +186,7 @@ test.describe('The login (/ingresar, ADR 0017)', () => {
     const restore = () => page.unroute('**/api/auth/**')
 
     // The email step.
-    await page.goto(admin('/ingresar'))
+    await page.goto(admin('/login'))
     await page.getByLabel('Correo electrónico').fill(email)
     await cut()
     await page.getByRole('button', { name: 'Enviar enlace' }).click()
@@ -230,7 +253,7 @@ test.describe('The login (/ingresar, ADR 0017)', () => {
     const { email } = await seedStaff()
 
     // A refused email send (the server fails) puts focus back in the email field.
-    await page.goto(admin('/ingresar'))
+    await page.goto(admin('/login'))
     await page.getByLabel('Correo electrónico').fill(email)
     await page.route('**/api/auth/email-otp/send-verification-otp', (route) =>
       route.fulfill({ status: 500, json: { message: 'Error' } }),
@@ -263,7 +286,7 @@ test.describe('The login (/ingresar, ADR 0017)', () => {
   test('sends a logged-out visit to the login', async ({ page }) => {
     await page.goto(admin('/'))
 
-    await expect(page).toHaveURL(admin('/ingresar'))
+    await expect(page).toHaveURL(admin('/login'))
     await expect(page.getByRole('heading', { name: 'Ingresar al panel' })).toBeVisible()
   })
 
@@ -274,7 +297,7 @@ test.describe('The login (/ingresar, ADR 0017)', () => {
       const code = await loginCode(email)
       await page.goto(
         admin(
-          `/ingresar?${new URLSearchParams({ redirect })}#${new URLSearchParams({ email, code })}`,
+          `/login?${new URLSearchParams({ redirect })}#${new URLSearchParams({ email, code })}`,
         ),
       )
       await page.waitForURL(admin('/'))
@@ -290,8 +313,8 @@ test.describe('The login (/ingresar, ADR 0017)', () => {
     await page.getByRole('button', { name: /Martín Ruiz/ }).click()
     await page.getByRole('menuitem', { name: 'Salir' }).click()
 
-    await expect(page).toHaveURL(admin('/ingresar'))
+    await expect(page).toHaveURL(admin('/login'))
     await page.goto(admin('/'))
-    await expect(page).toHaveURL(admin('/ingresar'))
+    await expect(page).toHaveURL(admin('/login'))
   })
 })

@@ -5,12 +5,12 @@ import type { Role } from '../../src/lib/auth/permissions'
 import { addStaff } from '../../src/utils/db/staff'
 
 /**
- * An address on the admin (ADR 0018) of the server Playwright started: `admin('/ingresar')`. Chromium sends
+ * An address on the admin of the server Playwright started: `admin('/login')`. Chromium sends
  * `*.localhost` to this computer by itself.
  */
 export const admin = (path = '/') => `http://admin.localhost:${process.env.PORT || 3001}${path}`
 
-/** A fresh login code, as if read from the email (ADR 0017). It replaces any code sent before. */
+/** A fresh login code, as if read from the email. It replaces any code sent before. */
 export const loginCode = (email: string) =>
   auth.api.createVerificationOTP({ body: { email, type: 'sign-in' } })
 
@@ -23,13 +23,13 @@ export const seedStaff = (role: Role = 'guest', more: { banned?: boolean } = {})
     ...more,
   })
 
-/** The emailed login link (ADR 0017, `src/lib/auth/loginEmail.ts`) on the server Playwright started. */
+/** The emailed login link (`src/lib/auth/loginEmail.ts`) on the server Playwright started. */
 export const linkTo = (email: string, code: string) =>
-  admin(`/ingresar?enlace#${new URLSearchParams({ email, code })}`)
+  admin(`/login?link#${new URLSearchParams({ email, code })}`)
 
 /** Types the email on the login screen and waits for the code step. */
 export async function openCodeStep(page: Page, email: string) {
-  await page.goto(admin('/ingresar'))
+  await page.goto(admin('/login'))
   await page.getByLabel('Correo electrónico').fill(email)
   await page.getByRole('button', { name: 'Enviar enlace' }).click()
   await expect(page.getByRole('heading', { name: 'Revise su correo' })).toBeVisible()

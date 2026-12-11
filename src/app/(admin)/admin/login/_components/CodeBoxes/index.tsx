@@ -3,12 +3,8 @@
 import { type ChangeEvent, type ClipboardEvent, type KeyboardEvent, useId, useRef } from 'react'
 import { useController } from 'react-hook-form'
 
-import { backspace, type Change, codeLength, paste, typeInBox } from '../digits'
+import { backspace, type Change, codeLength, paste, typeInBox } from '../../_utils/digits'
 
-/**
- * The 6 code boxes (authentication-6) as one field, `code` (a digit per box): typing or pasting fills the next
- * boxes, Backspace and the arrows move, and the first box takes a phone's autofill. The rules live in `../digits.ts`.
- */
 export function CodeBoxes() {
   const { field, formState } = useController<{ code: string[] }, 'code'>({ name: 'code' })
   const digits = field.value

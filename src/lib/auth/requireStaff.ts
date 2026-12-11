@@ -18,9 +18,7 @@ export async function requireStaff(permissions?: Permissions) {
   if (!session) {
     // The admin path the person asked for, set by src/proxy.ts.
     const path = (await headers()).get('x-admin-path')
-    redirect(
-      path && path !== '/' ? `/ingresar?${new URLSearchParams({ redirect: path })}` : '/ingresar',
-    )
+    redirect(path && path !== '/' ? `/login?${new URLSearchParams({ redirect: path })}` : '/login')
   }
   if (permissions && Object.keys(permissions).length > 0) {
     const { success } = await auth.api.userHasPermission({
