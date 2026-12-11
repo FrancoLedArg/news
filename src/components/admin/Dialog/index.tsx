@@ -9,11 +9,7 @@ import { useFocusReturn, useFocusTrap } from '@/hooks/useFocusTrap'
 
 const ease: [number, number, number, number] = [0.2, 0, 0, 1]
 
-/**
- * The frame of every window and confirm box (#170), from React Bits Pro's app-dialog-1: a title, an optional line
- * under it, the content, and the buttons at the bottom. Esc and the backdrop close it, Tab stays inside, and focus
- * goes back where it was. Copy rule: a question plus the consequence, then the verb and Cancelar.
- */
+/** Copy rule for a confirm box: a question plus the consequence, then the verb and Cancelar. */
 export function Dialog({
   open,
   onClose,
@@ -22,23 +18,27 @@ export function Dialog({
   children,
   footer,
   wide,
+  alert,
 }: {
   open: boolean
   onClose: () => void
   title: string
   description?: ReactNode
   children?: ReactNode
-  /** The buttons, Cancelar first, e.g. `<button className="btn-ghost">Cancelar</button><button className="btn">Eliminar</button>`. */
+  /** The buttons, Cancelar first. */
   footer?: ReactNode
-  /** 720px wide instead of 448px: the photo window. */
   wide?: boolean
+  /** A confirm box: screen readers announce it as an alert. */
+  alert?: boolean
 }) {
   const panelRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
+  const descriptionId = useId()
   const reduce = useReducedMotion()
+  // Before the trap: it must read the opener before the trap moves focus inside.
+  useFocusReturn(open)
   // The first control after the ✕: in a confirm box that is Cancelar, the safe answer.
   useFocusTrap(panelRef, { active: open, onEscape: onClose, first: 1 })
-  useFocusReturn(open)
 
   const fade = { duration: reduce ? 0 : 0.18, ease }
   const out = { opacity: 0, transition: { duration: reduce ? 0 : 0.12, ease } }
@@ -59,9 +59,10 @@ export function Dialog({
           <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
             <motion.div
               ref={panelRef}
-              role="dialog"
+              role={alert ? 'alertdialog' : 'dialog'}
               aria-modal="true"
               aria-labelledby={titleId}
+              aria-describedby={description ? descriptionId : undefined}
               tabIndex={-1}
               className={`pointer-events-auto flex max-h-full w-full flex-col overflow-hidden rounded-ui border border-line bg-nav shadow-[0_12px_24px_-12px_var(--shadow)] outline-none ${wide ? 'max-w-[720px]' : 'max-w-md'}`}
               initial={{ opacity: 0 }}
@@ -74,7 +75,11 @@ export function Dialog({
                   <h2 id={titleId} className="text-[16px]/[20px] font-semibold tracking-[-0.015em]">
                     {title}
                   </h2>
-                  {description && <p className="text-[14px]/[20px] text-muted">{description}</p>}
+                  {description && (
+                    <p id={descriptionId} className="text-[14px]/[20px] text-muted">
+                      {description}
+                    </p>
+                  )}
                   <button
                     type="button"
                     aria-label="Cerrar"

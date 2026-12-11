@@ -4,7 +4,7 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import { MinusSignIcon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { useEffect, useRef } from 'react'
 
-/** data-table-2's checkbox, with its "some selected" dash: the Papeleras' rows (#170). */
+/** A checkbox with a dash for "some selected". */
 export function Checkbox({
   checked,
   mixed = false,

@@ -10,10 +10,7 @@ import { useToast } from '@/components/admin/Toasts'
 import { roleNames, type Role } from '@/lib/auth/permissions'
 import { failedMessage } from '@/utils/refused'
 
-/**
- * Acceso al panel (#152 board 2B, #167): the role, and Quitar acceso (after a confirm) or Devolver acceso (at once).
- * Each saves by itself, and never saves the Nombre and Correo fields.
- */
+/** The role, and Quitar acceso (after a confirm) or Devolver acceso: each saves at once, never the fields. */
 export function AccessCard({
   person,
 }: {
@@ -112,6 +109,7 @@ export function AccessCard({
         onClose={() => setConfirming(false)}
         title={`¿Quitar el acceso a ${person.name}?`}
         description="Su sesión se cierra y no puede volver a entrar al panel. Su nombre sigue en sus notas."
+        alert
         footer={
           <>
             <button type="button" className="btn-ghost" onClick={() => setConfirming(false)}>

@@ -71,7 +71,7 @@ test.describe('Datos del sitio (#182)', () => {
       .getByRole('navigation', { name: 'Menú del panel' })
       .getByRole('link', { name: 'Inicio' })
       .click()
-    const dialog = page.getByRole('dialog', { name: 'Hay cambios sin guardar. ¿Salir igual?' })
+    const dialog = page.getByRole('alertdialog', { name: 'Hay cambios sin guardar. ¿Salir igual?' })
     await dialog.getByRole('button', { name: 'Quedarse' }).click()
     await expect(page).toHaveURL(admin('/datos-del-sitio'))
     await expect(page.getByLabel('Facebook')).toHaveValue('https://www.facebook.com/botica')

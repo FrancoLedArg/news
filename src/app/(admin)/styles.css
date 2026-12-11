@@ -1,9 +1,9 @@
 @import 'tailwindcss';
 
-/* The admin's own styles (#171): nothing shared with the site's styles.css. Dark mode by class (next-themes). */
+/* The admin's own styles: nothing shared with the site's styles.css. Dark mode by class (next-themes). */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Look A (#102, boards in #103): quiet greys, one ink colour, 8px corners. */
+/* Quiet greys, one ink colour, 8px corners. */
 :root {
   --bg: #fff;
   --nav-bg: #f5f5f5;
@@ -23,17 +23,17 @@
   --ok-fg: #1e6b35;
   --pop: #fff;
   --shadow: rgb(0 0 0 / 0.14);
-  /* State lines and charts (#104, #112). */
+  /* State lines and charts. */
   --hot-line: #d64545;
   --ok-line: #3f9a5b;
   --grid: #ececec;
   --ghost: #b5b5b5;
   --focus: #d64545;
-  /* "Empieza pronto" on the ads map (#111). */
+  /* "Empieza pronto" on the ads map. */
   --info-bg: #e5eefc;
   --info-fg: #2c5aa0;
   --info-line: #3b74d6;
-  /* Risky actions (#152): yellow for Acceso, red for Eliminar. */
+  /* Risky actions: yellow for Acceso, red for Eliminar. */
   --warn: #f2a11f;
   --warn-fg: #231400;
   --warn-line: #e6bd73;
@@ -45,7 +45,7 @@
   --danger-soft: #fdf1f1;
   --danger-text: #a82025;
 
-  /* React Bits Pro's theme (ADR 0019), set to look A so its blocks match. */
+  /* React Bits Pro's theme, set to these colours so its blocks match. */
   --rb-accent: #141414;
   --rb-accent-fg: #fff;
   --rb-radius: 8px;
@@ -154,19 +154,24 @@
   }
 }
 
-/* The BOTICA box (#103): add a text size. */
+/* The BOTICA box: add a text size. */
 @utility logo {
   @apply inline-flex bg-fg px-2.5 pt-1.5 pb-1 font-logo leading-none tracking-[0.02em] text-canvas select-none;
 }
 
-/* The ink button: add a size. */
+/* The ink button: add a size. aria-disabled, not disabled, on a button that may have focus while it works. */
 @utility btn {
-  @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-ui border border-primary bg-primary px-4 py-2.5 font-semibold whitespace-nowrap text-primary-fg hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40;
+  @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-ui border border-primary bg-primary px-4 py-2.5 font-semibold whitespace-nowrap text-primary-fg hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:cursor-wait aria-disabled:opacity-40;
+}
+
+/* An action that loses data for good. */
+@utility btn-danger {
+  @apply btn border-danger bg-danger text-danger-fg;
 }
 
 /* The outlined button. */
 @utility btn-ghost {
-  @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-ui border border-field-line bg-transparent px-4 py-2.5 font-semibold whitespace-nowrap text-fg hover:bg-chip disabled:cursor-not-allowed disabled:opacity-40;
+  @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-ui border border-field-line bg-transparent px-4 py-2.5 font-semibold whitespace-nowrap text-fg hover:bg-chip disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:cursor-wait aria-disabled:opacity-40;
 }
 
 /* A text box. */

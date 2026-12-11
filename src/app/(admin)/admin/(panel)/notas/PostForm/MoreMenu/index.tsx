@@ -9,7 +9,7 @@ import { useMenuKeys } from '@/hooks/useMenuKeys'
 const item =
   'flex w-full cursor-pointer items-center gap-2.5 rounded-ui px-2.5 py-2 text-left text-[14px] hover:bg-nav-active'
 
-/** The "⋯" button next to Publicar (#106): Despublicar while the post is live, and Mover a la papelera. */
+/** The "⋯" button next to Publicar: Despublicar while the post is live, and Mover a la papelera. */
 export function MoreMenu({
   onUnpublish,
   onTrash,
@@ -29,8 +29,10 @@ export function MoreMenu({
     onClose: () => setOpen(false),
   })
 
-  const pick = (run: () => void) => () => {
+  const pick = (run: () => void) => {
     setOpen(false)
+    // The item goes away with the menu: a window the item opens returns focus here.
+    triggerRef.current?.focus()
     run()
   }
 
@@ -56,7 +58,12 @@ export function MoreMenu({
           className="absolute top-[calc(100%+6px)] right-0 z-30 grid min-w-[220px] gap-0.5 rounded-ui border border-line bg-pop p-1.5 text-fg shadow-[0_10px_30px_var(--shadow)]"
         >
           {onUnpublish && (
-            <button type="button" role="menuitem" className={item} onClick={pick(onUnpublish)}>
+            <button
+              type="button"
+              role="menuitem"
+              className={item}
+              onClick={() => pick(onUnpublish)}
+            >
               <HugeiconsIcon icon={ViewOffSlashIcon} size={16} />
               Despublicar
             </button>
@@ -66,7 +73,7 @@ export function MoreMenu({
               type="button"
               role="menuitem"
               className={`${item} text-danger-text`}
-              onClick={pick(onTrash)}
+              onClick={() => pick(onTrash)}
             >
               <HugeiconsIcon icon={Delete02Icon} size={16} />
               Mover a la papelera

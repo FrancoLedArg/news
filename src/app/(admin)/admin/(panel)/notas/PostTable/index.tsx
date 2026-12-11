@@ -1,7 +1,7 @@
 'use client'
 
 import { Delete02Icon, LinkSquare02Icon } from '@hugeicons/core-free-icons'
-import type { ReactNode } from 'react'
+import { type ReactNode, useRef } from 'react'
 
 import { restorePostsFromTrash, sendPostToTrash } from '@/actions/postTrash'
 import { AdminLink } from '@/components/admin/AdminLink'
@@ -20,28 +20,28 @@ export type Row = {
   title: string | null
   state: PostState
   category: string | null
-  /** The cover's address, or null. */
   cover: string | null
   /** "Hoy 08:40"; null when never published. */
   published: string | null
-  /** When it went to the Papelera. */
   deleted: string | null
   /** The post on the site, only while it is live. */
   siteUrl: string | null
 }
 
 const iconButton =
-  'inline-grid size-8 cursor-pointer place-items-center rounded-ui border border-line bg-canvas text-muted hover:border-fg hover:text-fg disabled:cursor-wait disabled:opacity-40'
+  'inline-grid size-8 cursor-pointer place-items-center rounded-ui border border-line bg-canvas text-muted hover:border-fg hover:text-fg aria-disabled:cursor-wait aria-disabled:opacity-40'
 
-/** The Notas list (#105 board): data-table-1's table; a row's bin icon sends it to the Papelera, with Deshacer (#170). */
 export function PostTable({ rows, empty }: { rows: Row[]; empty: ReactNode }) {
   const toast = useToast()
   const { pending, run } = useRun()
+  // Focus lands here once its row is gone; the same element holds the empty state.
+  const rootRef = useRef<HTMLDivElement>(null)
 
   const sendToTrash = (id: number) =>
     run(
       () => sendPostToTrash({ id }),
-      () =>
+      () => {
+        rootRef.current?.focus()
         toast({
           message: 'Nota enviada a la Papelera',
           action: {
@@ -52,14 +52,20 @@ export function PostTable({ rows, empty }: { rows: Row[]; empty: ReactNode }) {
                 () => {},
               ),
           },
-        }),
+        })
+      },
     )
 
-  if (rows.length === 0) return <p className="px-3 py-10 text-center text-muted">{empty}</p>
+  if (rows.length === 0)
+    return (
+      <div ref={rootRef} tabIndex={-1} className="outline-none">
+        <p className="px-3 py-10 text-center text-muted">{empty}</p>
+      </div>
+    )
 
   return (
     // relative: the sr-only "Acciones" is absolute; without it, it escapes the scroll box and widens the phone page.
-    <div className="relative overflow-x-auto">
+    <div ref={rootRef} tabIndex={-1} className="relative overflow-x-auto outline-none">
       <table className="w-full min-w-[760px] border-collapse">
         <thead>
           <tr>
@@ -116,8 +122,10 @@ export function PostTable({ rows, empty }: { rows: Row[]; empty: ReactNode }) {
                     )}
                     <button
                       type="button"
-                      onClick={() => sendToTrash(row.id)}
-                      disabled={pending}
+                      onClick={() => {
+                        if (!pending) sendToTrash(row.id)
+                      }}
+                      aria-disabled={pending}
                       title="Enviar a la Papelera"
                       aria-label={`Enviar «${title}» a la Papelera`}
                       className={iconButton}

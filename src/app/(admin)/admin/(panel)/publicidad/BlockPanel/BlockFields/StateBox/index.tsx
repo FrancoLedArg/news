@@ -11,7 +11,7 @@ const barTones = {
   off: 'bg-ghost',
 }
 
-/** The state pill, how far along the run is, and Desactivar / Activar (saves at once, #111). */
+/** The state pill, how far along the run is, and Desactivar / Activar (saves at once). */
 export function StateBox({
   block,
   onToggle,
@@ -43,8 +43,10 @@ export function StateBox({
         {progress && <span className="text-[13px] text-muted">{progress}</span>}
         <button
           type="button"
-          onClick={onToggle}
-          disabled={pending}
+          onClick={() => {
+            if (!pending) onToggle()
+          }}
+          aria-disabled={pending}
           className="btn-ghost ms-auto px-2.5 py-1 text-[13px]"
         >
           {block.active ? 'Desactivar' : 'Activar'}

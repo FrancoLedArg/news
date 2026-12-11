@@ -49,6 +49,24 @@ test.describe('The post form (#177)', () => {
     return id
   }
 
+  test('the photo window opens on Elegir archivo, keeps Shift+Tab inside, and gives focus back', async ({
+    page,
+  }) => {
+    await page.goto(admin('/notas/nueva'))
+    const cover = page.getByRole('button', { name: 'Foto de portada (obligatorio)' })
+    await cover.click()
+    const window = page.getByRole('dialog')
+    await expect(window.getByRole('button', { name: 'Elegir archivo' })).toBeFocused()
+
+    await window.getByRole('heading').click()
+    await page.keyboard.press('Shift+Tab')
+    await expect(window.locator(':focus')).toHaveCount(1)
+
+    await page.keyboard.press('Escape')
+    await expect(window).toBeHidden()
+    await expect(cover).toBeFocused()
+  })
+
   test('saves nothing on opening; the first typing creates the post and moves to its address', async ({
     page,
   }) => {
@@ -158,14 +176,14 @@ test.describe('The post form (#177)', () => {
     await expect(state(page)).toContainText('Pendiente')
 
     await button(page, 'Descartar').click()
-    await page.getByRole('dialog').getByRole('button', { name: 'Descartar' }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Descartar' }).click()
     await toast(page, 'Cambios descartados.')
     await expect(page.getByLabel('Título')).toHaveValue('Lluvia')
     await expect(state(page)).toContainText('Publicada')
 
     await page.getByRole('button', { name: 'Más acciones' }).click()
     await page.getByRole('menuitem', { name: 'Despublicar' }).click()
-    await page.getByRole('dialog').getByRole('button', { name: 'Despublicar' }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Despublicar' }).click()
     await toast(page, 'Nota despublicada.')
     await expect(button(page, 'Publicar')).toBeVisible()
     const offline = await page.request.get('/nota/lluvia')

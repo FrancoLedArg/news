@@ -24,10 +24,7 @@ type Props = {
 
 const notes = (n: number) => (n === 1 ? '1 nota' : `${n.toLocaleString('es-AR')} notas`)
 
-/**
- * Eliminar and its box (#110). No posts: a simple confirm. With posts: "Pasar las notas a" another category, then
- * "Pasar y eliminar"; the chosen one replaces this one in every post, and this one's address leads there.
- */
+/** No posts: a simple confirm. With posts: move them to another category first; its address leads there too. */
 export function DeleteBox({ category, others }: Props) {
   const [open, setOpen] = useState(false)
   const [moveTo, setMoveTo] = useState(others[0]?.id)
@@ -55,7 +52,6 @@ export function DeleteBox({ category, others }: Props) {
       Cancelar
     </button>
   )
-  const danger = 'btn border-danger bg-danger text-danger-fg'
 
   return (
     <>
@@ -68,13 +64,14 @@ export function DeleteBox({ category, others }: Props) {
           open={open}
           onClose={() => setOpen(false)}
           title={`¿Eliminar ${name}?`}
+          alert
           description="No tiene notas. Deja de verse en el menú."
           footer={
             <>
               {cancel}
               <button
                 type="button"
-                className={danger}
+                className="btn-danger"
                 disabled={isPending}
                 onClick={() => execute({ id: category.id })}
               >
@@ -88,6 +85,7 @@ export function DeleteBox({ category, others }: Props) {
           open={open}
           onClose={() => setOpen(false)}
           title={`¿Eliminar ${name}?`}
+          alert
           description={`Tiene ${notes(posts)}, borradores incluidos.`}
           footer={
             <>
@@ -95,7 +93,7 @@ export function DeleteBox({ category, others }: Props) {
               {target && (
                 <button
                   type="button"
-                  className={danger}
+                  className="btn-danger"
                   disabled={isPending}
                   onClick={() => execute({ id: category.id, moveTo: target.id })}
                 >

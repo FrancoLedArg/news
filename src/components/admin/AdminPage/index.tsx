@@ -13,12 +13,12 @@ const today = new Intl.DateTimeFormat('es-AR', {
   year: 'numeric',
 })
 
-/** The breadcrumb bar, starting at "Inicio" (#171), with today's date. The post form uses it without AdminPage. */
+/** The breadcrumb bar, starting at "Inicio", with today's date. The post form uses it without AdminPage. */
 export function AdminCrumbs({ crumbs = [] }: { crumbs?: Crumb[] }) {
   const trail: Crumb[] = [{ label: 'Inicio', href: crumbs.length ? '/' : undefined }, ...crumbs]
   const date = today.format(new Date()).replace(',', '')
   return (
-    // On a phone the menu bar above names the page instead (#103).
+    // On a phone the menu bar above names the page instead.
     <div className="hidden min-h-[54px] items-center justify-between gap-3 border-b border-line px-7 py-3 text-[13px] text-muted lg:flex">
       <nav aria-label="Ruta" className="min-w-0">
         <ol className="flex items-center gap-1.5">
@@ -38,17 +38,15 @@ export function AdminCrumbs({ crumbs = [] }: { crumbs?: Crumb[] }) {
           ))}
         </ol>
       </nav>
-      <span className="hidden shrink-0 first-letter:uppercase sm:block">{date}</span>
+      {/* Rendered on the server and again in the browser: around midnight the two dates differ. */}
+      <span suppressHydrationWarning className="hidden shrink-0 first-letter:uppercase sm:block">
+        {date}
+      </span>
     </div>
   )
 }
 
-/**
- * Every admin page's frame (look A, #103): the breadcrumb bar, starting at "Inicio" (#171), then the title with
- * room for buttons on its right, then the page.
- *
- *   <AdminPage title="Notas" crumbs={[{ label: 'Notas' }]} actions={<AdminLink className="btn" …>}>…</AdminPage>
- */
+/** Every admin page's frame: the breadcrumbs, the title with its buttons on the right, then the page. */
 export function AdminPage({
   title,
   crumbs = [],
@@ -60,9 +58,9 @@ export function AdminPage({
   title: string
   /** After "Inicio"; the last one is this page (no link). */
   crumbs?: Crumb[]
-  /** One line under the title: what the page is for, or "Modificado hace …" (#152). */
+  /** One line under the title: what the page is for, or "Modificado hace …". */
   description?: ReactNode
-  /** "← Volver a Staff" above the title (#152). */
+  /** "← Volver a Staff" above the title. */
   back?: { label: string; href: string }
   actions?: ReactNode
   children?: ReactNode

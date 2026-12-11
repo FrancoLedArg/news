@@ -8,7 +8,7 @@ import {
   use,
   useId,
 } from 'react'
-import { ErrorMessage, useFormContext, useFormState, useWatch } from 'react-hook-form'
+import { ErrorMessage, get, useFormContext, useFormState, useWatch } from 'react-hook-form'
 
 type FieldControl = {
   id: string
@@ -20,21 +20,14 @@ type FieldControl = {
 
 const FieldContext = createContext<FieldControl | null>(null)
 
-/**
- * The field around a control: its `name`, and the `id` and `aria-*` the control spreads. A custom control on
- * `useController` (#188) spreads them too.
- */
+/** The field around a control: its `name`, and the `id` and `aria-*` a custom control spreads. */
 export function useField() {
   const field = use(FieldContext)
   if (!field) throw new Error('A field control must sit inside <Field>.')
   return field
 }
 
-/**
- * One admin field (#188), inside an `AdminForm` or a `FormProvider`: the label (a red * when `required`), the
- * control, the help line with the counter (`max`), and the field's error, all linked to the control. The control
- * is `Input`, `Textarea`, `Select` or a custom one that reads `useField()`.
- */
+/** A label, its control (`Input`, `Textarea`, `Select` or one that reads `useField()`), help, counter and error. */
 export function Field({
   name,
   label,
@@ -53,8 +46,8 @@ export function Field({
   children: ReactNode
 }) {
   const id = useId()
-  const { getFieldState } = useFormContext()
-  const { error } = getFieldState(name, useFormState({ name }))
+  const { errors } = useFormState({ name, exact: true })
+  const error = get(errors, name) as { message?: string } | undefined
   const helpId = help || max ? `${id}-help` : undefined
   // An error with no message (the post's text: its cards show what's missing) marks the control only.
   const errorId = error?.message ? `${id}-error` : undefined
@@ -71,9 +64,12 @@ export function Field({
       <label htmlFor={id} className={labelClassName}>
         {label}
         {required && (
-          <i aria-hidden="true" className="ms-1 text-hot-fg not-italic">
-            *
-          </i>
+          <>
+            <i aria-hidden="true" className="ms-1 text-hot-fg not-italic">
+              *
+            </i>
+            <span className="sr-only"> (obligatorio)</span>
+          </>
         )}
       </label>
       <FieldContext value={control}>{children}</FieldContext>
@@ -107,7 +103,7 @@ function Counter({ name, max }: { name: string; max: number }) {
   )
 }
 
-/** `register` for the field around it, plus its id and aria-*. A control's own `onChange` runs first. */
+/** A control's own `onChange` runs before the form's. */
 function useRegister<E extends HTMLElement & { value: string }>(
   onChange?: (event: ChangeEvent<E>) => void,
 ) {
@@ -123,14 +119,29 @@ function useRegister<E extends HTMLElement & { value: string }>(
   }
 }
 
-export function Input({ className = '', onChange, ...props }: ComponentProps<'input'>) {
+// The props useRegister sets: a caller's would be silently replaced.
+type Registered = 'onBlur' | 'ref' | 'name' | 'id' | 'aria-invalid' | 'aria-describedby'
+
+export function Input({
+  className = '',
+  onChange,
+  ...props
+}: Omit<ComponentProps<'input'>, Registered>) {
   return <input className={`field ${className}`} {...props} {...useRegister(onChange)} />
 }
 
-export function Textarea({ className = '', onChange, ...props }: ComponentProps<'textarea'>) {
+export function Textarea({
+  className = '',
+  onChange,
+  ...props
+}: Omit<ComponentProps<'textarea'>, Registered>) {
   return <textarea className={`field ${className}`} {...props} {...useRegister(onChange)} />
 }
 
-export function Select({ className = '', onChange, ...props }: ComponentProps<'select'>) {
+export function Select({
+  className = '',
+  onChange,
+  ...props
+}: Omit<ComponentProps<'select'>, Registered>) {
   return <select className={`field ${className}`} {...props} {...useRegister(onChange)} />
 }
