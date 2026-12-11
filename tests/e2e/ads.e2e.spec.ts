@@ -199,6 +199,17 @@ test.describe('Publicidad: the ads map and the ad panel (#180)', () => {
     await expect(card(page, 'Más leídas')).toContainText('Alto2 espacios')
   })
 
+  test('gives focus back to Editar when the drawer closes', async ({ page }) => {
+    await ad('Ruta 9 Automotores', -1, 59)
+    await page.goto(admin('/publicidad'))
+    const edit = card(page, 'Ruta 9 Automotores').getByRole('button', { name: 'Editar' })
+    await edit.click()
+    await expect(panel(page)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(panel(page)).toBeHidden()
+    await expect(edit).toBeFocused()
+  })
+
   test('edits an ad: its run, Desactivar at once, unsaved changes and Eliminar', async ({
     page,
   }) => {
@@ -235,10 +246,10 @@ test.describe('Publicidad: the ads map and the ad panel (#180)', () => {
     // Eliminar asks, then the block goes to the Papelera; Restaurar brings it back as Inactiva.
     await page.getByRole('button', { name: 'Eliminar' }).click()
     await expect(
-      page.getByRole('dialog', { name: '¿Eliminar «Ruta 9 Automotores»?' }),
+      page.getByRole('alertdialog', { name: '¿Eliminar «Ruta 9 Automotores»?' }),
     ).toBeVisible()
     await page
-      .getByRole('dialog', { name: '¿Eliminar «Ruta 9 Automotores»?' })
+      .getByRole('alertdialog', { name: '¿Eliminar «Ruta 9 Automotores»?' })
       .getByRole('button', { name: 'Eliminar' })
       .click()
     await toast(page, '«Ruta 9 Automotores» pasó a la Papelera')

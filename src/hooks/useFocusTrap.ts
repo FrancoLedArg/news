@@ -3,10 +3,7 @@ import { type RefObject, useEffect, useRef } from 'react'
 const focusable =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
-/**
- * A window's focus trap, from app-dialog-1: while `active`, focus moves inside (to item `first` when it isn't there
- * yet), Tab and Shift+Tab stay inside and Esc calls `onEscape`. The windows, the ad drawer and the phone menu use it.
- */
+/** While `active`: focus moves inside (to item `first`), Tab and Shift+Tab stay inside, Esc calls `onEscape`. */
 export function useFocusTrap(
   panel: RefObject<HTMLElement | null>,
   { active, onEscape, first = 0 }: { active: boolean; onEscape: () => void; first?: number },
@@ -19,7 +16,10 @@ export function useFocusTrap(
 
   useEffect(() => {
     if (!active) return
-    const items = () => Array.from(panel.current?.querySelectorAll<HTMLElement>(focusable) ?? [])
+    const items = () =>
+      Array.from(panel.current?.querySelectorAll<HTMLElement>(focusable) ?? []).filter(
+        (item) => item.tabIndex >= 0 && item.checkVisibility(),
+      )
     if (!panel.current?.contains(document.activeElement))
       (items()[first] ?? items()[0] ?? panel.current)?.focus({ preventScroll: true })
     const onKeyDown = (event: KeyboardEvent) => {
@@ -32,7 +32,9 @@ export function useFocusTrap(
       const all = items()
       const [head, last] = [all[0], all[all.length - 1]]
       if (!head || !last) return
-      if (event.shiftKey && document.activeElement === head) {
+      // The panel itself has focus after a click on its title.
+      const atStart = document.activeElement === head || document.activeElement === panel.current
+      if (event.shiftKey && atStart) {
         event.preventDefault()
         last.focus({ preventScroll: true })
       } else if (!event.shiftKey && document.activeElement === last) {
@@ -45,7 +47,7 @@ export function useFocusTrap(
   }, [active, first, panel])
 }
 
-/** Puts focus back where it was before a window opened, once it closes (`open` false) or goes away. */
+/** Puts focus back where it was when `open` turned true, once it turns false or the caller unmounts. */
 export function useFocusReturn(open = true) {
   useEffect(() => {
     if (!open) return

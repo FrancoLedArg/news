@@ -1,26 +1,23 @@
 'use client'
 
 import { Delete02Icon, RestoreBinIcon } from '@hugeicons/core-free-icons'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useRef, useState } from 'react'
 
-import { Checkbox } from '@/components/admin/Checkbox'
 import { Dialog } from '@/components/admin/Dialog'
 import { Icon } from '@/components/admin/Icon'
 import { useToast } from '@/components/admin/Toasts'
 import { useRun } from '@/hooks/useRun'
 
+import { Checkbox } from './Checkbox'
+
 type Result = { serverError?: string; validationErrors?: unknown } | undefined
 
 export const th = 'border-b border-line px-3 py-2.5 text-left text-[12px] font-semibold text-muted'
 export const td = 'border-b border-line px-3 py-2.5 align-middle'
-const barButton =
-  'inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-ui border border-line bg-canvas px-[11px] text-[13px] font-medium hover:border-fg disabled:cursor-wait disabled:opacity-40'
+const barSize = 'h-[30px] px-[11px] py-0 text-[13px] font-medium'
+const barButton = `inline-flex cursor-pointer items-center gap-1.5 rounded-ui border border-line bg-canvas hover:border-fg aria-disabled:cursor-wait aria-disabled:opacity-40 ${barSize}`
 
-/**
- * A Papelera (#170): data-table-1's table with data-table-2's checkboxes and action bar, "N seleccionadas ·
- * Restaurar · Eliminar para siempre". Eliminar para siempre asks first; without `onDelete` (a guest) it isn't there.
- * The posts' and the blocks' Papelera both use it; `noun` words the bar and the toasts.
- */
+/** A Papelera: pick rows, then Restaurar or Eliminar para siempre (after asking; not there without `onDelete`). */
 export function TrashTable<Row extends { id: number; name: string }>({
   rows,
   columns,
@@ -49,10 +46,17 @@ export function TrashTable<Row extends { id: number; name: string }>({
   const { pending, run } = useRun()
   const [picked, setPicked] = useState<number[]>([])
   const [confirming, setConfirming] = useState(false)
+  // Focus lands here once the rows it was on are gone; the same element holds the empty state.
+  const rootRef = useRef<HTMLDivElement>(null)
   // Rows that left the page (restored, deleted) are no longer selected.
   const selected = picked.filter((id) => rows.some((r) => r.id === id))
 
-  if (rows.length === 0) return <p className="px-3 py-10 text-center text-muted">{empty}</p>
+  if (rows.length === 0)
+    return (
+      <div ref={rootRef} tabIndex={-1} className="outline-none">
+        <p className="px-3 py-10 text-center text-muted">{empty}</p>
+      </div>
+    )
 
   const n = selected.length
   const all = n === rows.length
@@ -63,9 +67,13 @@ export function TrashTable<Row extends { id: number; name: string }>({
       : `${n} ${noun.many} ${word}${a}s`
   const flip = (id: number) =>
     setPicked(selected.includes(id) ? selected.filter((s) => s !== id) : [...selected, id])
+  const toastAndFocusTable = (message: string) => {
+    toast({ message })
+    rootRef.current?.focus()
+  }
 
   return (
-    <div className="grid gap-3.5">
+    <div ref={rootRef} tabIndex={-1} className="grid gap-3.5 outline-none">
       {n > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-ui border border-line bg-nav px-3 py-2">
           <b aria-live="polite" className="me-2 font-semibold">
@@ -73,14 +81,15 @@ export function TrashTable<Row extends { id: number; name: string }>({
           </b>
           <button
             type="button"
-            disabled={pending}
+            aria-disabled={pending}
             className={barButton}
-            onClick={() =>
-              run(
-                () => onRestore(selected),
-                () => toast({ message: count('restaurad') }),
-              )
-            }
+            onClick={() => {
+              if (!pending)
+                run(
+                  () => onRestore(selected),
+                  () => toastAndFocusTable(count('restaurad')),
+                )
+            }}
           >
             <Icon icon={RestoreBinIcon} size={15} />
             Restaurar
@@ -88,9 +97,11 @@ export function TrashTable<Row extends { id: number; name: string }>({
           {onDelete && (
             <button
               type="button"
-              disabled={pending}
-              className={`${barButton} text-hot-fg`}
-              onClick={() => setConfirming(true)}
+              aria-disabled={pending}
+              className={`btn-danger ${barSize}`}
+              onClick={() => {
+                if (!pending) setConfirming(true)
+              }}
             >
               <Icon icon={Delete02Icon} size={15} />
               Eliminar para siempre
@@ -148,6 +159,7 @@ export function TrashTable<Row extends { id: number; name: string }>({
         onClose={() => setConfirming(false)}
         title={`¿Eliminar ${n} ${n === 1 ? noun.one : noun.many} para siempre?`}
         description="No se puede deshacer."
+        alert
         footer={
           <>
             <button type="button" className="btn-ghost" onClick={() => setConfirming(false)}>
@@ -155,13 +167,13 @@ export function TrashTable<Row extends { id: number; name: string }>({
             </button>
             <button
               type="button"
-              className="btn border-hot-fg bg-hot-fg text-canvas"
+              className="btn-danger"
               onClick={() => {
                 setConfirming(false)
                 if (onDelete)
                   run(
                     () => onDelete(selected),
-                    () => toast({ message: `${count('eliminad')} para siempre` }),
+                    () => toastAndFocusTable(`${count('eliminad')} para siempre`),
                   )
               }}
             >

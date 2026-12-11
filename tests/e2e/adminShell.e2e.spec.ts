@@ -52,6 +52,16 @@ test.describe('The admin shell (#174)', () => {
     await expect(page.getByRole('heading', { name: 'Página no encontrada' })).toBeVisible()
   })
 
+  test('closes the user menu on Tab', async ({ page }) => {
+    const { email } = await seedStaff('admin')
+    await login(page, email)
+
+    await page.getByRole('button', { name: /Lucía Paz/ }).click()
+    await expect(page.getByRole('menu')).toBeVisible()
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('menu')).toHaveCount(0)
+  })
+
   test('changes the theme from the user menu', async ({ page }) => {
     const { email } = await seedStaff('admin')
     await login(page, email)

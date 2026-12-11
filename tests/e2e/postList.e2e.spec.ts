@@ -141,7 +141,7 @@ test.describe('Post list and Papelera (#176)', () => {
 
     await page.getByRole('checkbox', { name: 'Seleccionar todas' }).check()
     await page.getByRole('button', { name: 'Eliminar para siempre' }).click()
-    const dialog = page.getByRole('dialog', { name: '¿Eliminar 2 notas para siempre?' })
+    const dialog = page.getByRole('alertdialog', { name: '¿Eliminar 2 notas para siempre?' })
     await expect(dialog).toContainText('No se puede deshacer.')
     await dialog.getByRole('button', { name: 'Cancelar' }).click()
     await expect(dialog).toBeHidden()
@@ -154,6 +154,81 @@ test.describe('Post list and Papelera (#176)', () => {
 
     await page.getByRole('link', { name: 'Notas', exact: true }).first().click()
     await expect(row(page, 'Estaba en el sitio')).toContainText('Borrador')
+  })
+
+  test('keeps the Papelera when Restaurar fails offline, and goes to the login when the session is gone', async ({
+    page,
+  }) => {
+    const { email } = await seedStaff('admin')
+    await trashPost((await addPost({ title: 'Sin red', summary: 'B', categoryIds: [] })).id)
+    await login(page, email)
+    await page.goto(admin('/notas?estado=papelera'))
+
+    await page.getByRole('checkbox', { name: 'Seleccionar «Sin red»' }).check()
+    await page.context().setOffline(true)
+    await page.getByRole('button', { name: 'Restaurar' }).click()
+    await expect(toasts(page)).toContainText('No se pudo guardar. Intente de nuevo.')
+    await expect(row(page, 'Sin red')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Restaurar' })).toBeFocused()
+
+    await page.context().setOffline(false)
+    await page.context().clearCookies()
+    await page.getByRole('button', { name: 'Restaurar' }).click()
+    await expect(page).toHaveURL(/\/ingresar/)
+    await expect(toasts(page)).toHaveCount(0)
+  })
+
+  test('puts focus on the table after Restaurar, even when the Papelera empties', async ({
+    page,
+  }) => {
+    const { email } = await seedStaff('admin')
+    for (const title of ['Uno', 'Dos'])
+      await trashPost((await addPost({ title, summary: 'B', categoryIds: [] })).id)
+    await login(page, email)
+    await page.goto(admin('/notas?estado=papelera'))
+
+    await page.getByRole('checkbox', { name: 'Seleccionar «Uno»' }).check()
+    await page.getByRole('button', { name: 'Restaurar' }).click()
+    await expect(toasts(page)).toContainText('Nota restaurada')
+    await expect(page.locator(':focus').getByRole('table')).toBeVisible()
+
+    await page.getByRole('checkbox', { name: 'Seleccionar «Dos»' }).check()
+    await page.getByRole('button', { name: 'Restaurar' }).click()
+    await expect(page.getByText('La Papelera está vacía.')).toBeVisible()
+    await expect(page.locator(':focus')).toContainText('La Papelera está vacía.')
+  })
+
+  test('the Eliminar para siempre confirm is an alert with its description, and gives focus back', async ({
+    page,
+  }) => {
+    const { email } = await seedStaff('admin')
+    await trashPost((await addPost({ title: 'Borrar', summary: 'B', categoryIds: [] })).id)
+    await login(page, email)
+    await page.goto(admin('/notas?estado=papelera'))
+
+    await page.getByRole('checkbox', { name: 'Seleccionar «Borrar»' }).check()
+    const button = page.getByRole('button', { name: 'Eliminar para siempre' }).first()
+    await button.click()
+    const dialog = page.getByRole('alertdialog', { name: '¿Eliminar 1 nota para siempre?' })
+    await expect(dialog).toHaveAccessibleDescription('No se puede deshacer.')
+    await dialog.getByRole('button', { name: 'Cancelar' }).click()
+    await expect(button).toBeFocused()
+  })
+
+  test('puts focus on the table after a post goes to the Papelera, and keeps a Deshacer toast', async ({
+    page,
+  }) => {
+    const { email } = await seedStaff('admin')
+    await addPost({ title: 'Quedarse', summary: 'B', categoryIds: [] })
+    await addPost({ title: 'Irse', summary: 'B', categoryIds: [] })
+    await login(page, email)
+    await page.goto(admin('/notas'))
+
+    await page.getByRole('button', { name: 'Enviar «Irse» a la Papelera' }).click()
+    await expect(toasts(page)).toContainText('Nota enviada a la Papelera')
+    await expect(page.locator(':focus').getByRole('table')).toBeVisible()
+    await page.waitForTimeout(6000)
+    await expect(toasts(page).getByRole('button', { name: 'Deshacer' })).toBeVisible()
   })
 
   test('lets a guest restore but not delete for good', async ({ page }) => {

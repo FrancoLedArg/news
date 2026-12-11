@@ -8,10 +8,7 @@ import { deleteStaffAction } from '@/actions/staff'
 import { Dialog } from '@/components/admin/Dialog'
 import { useToast } from '@/components/admin/Toasts'
 
-/**
- * Eliminar persona (#152 board 2B): only for someone with no posts, after a confirm. With posts the button is off
- * and the footer says to take their access instead (#167).
- */
+/** Only for someone with no posts; with posts the button is off and the footer says to take their access. */
 export function DeleteCard({ person }: { person: { id: number; name: string; posts: number } }) {
   const router = useRouter()
   const toast = useToast()
@@ -48,7 +45,7 @@ export function DeleteCard({ person }: { person: { id: number; name: string; pos
         </span>
         <button
           type="button"
-          className="btn border-danger bg-danger text-danger-fg"
+          className="btn-danger"
           disabled={person.posts > 0}
           onClick={() => setConfirming(true)}
         >
@@ -60,6 +57,7 @@ export function DeleteCard({ person }: { person: { id: number; name: string; pos
         onClose={() => setConfirming(false)}
         title={`¿Eliminar a ${person.name}?`}
         description="Se borra para siempre. No se puede deshacer."
+        alert
         footer={
           <>
             <button type="button" className="btn-ghost" onClick={() => setConfirming(false)}>
@@ -67,7 +65,7 @@ export function DeleteCard({ person }: { person: { id: number; name: string; pos
             </button>
             <button
               type="button"
-              className="btn border-danger bg-danger text-danger-fg"
+              className="btn-danger"
               disabled={remove.isPending}
               onClick={() => remove.execute({ id: person.id })}
             >

@@ -52,6 +52,9 @@ test.describe('Categorías in the admin (#179)', () => {
     await asAdmin(page, '/categorias')
     await page.getByRole('link', { name: 'Nueva categoría' }).click()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nueva categoría')
+    await expect(
+      page.getByRole('textbox', { name: 'Nombre (obligatorio)', exact: true }),
+    ).toBeVisible()
 
     await save(page)
     await expect(page.getByText('Falta el nombre.')).toBeVisible()
@@ -96,7 +99,7 @@ test.describe('Categorías in the admin (#179)', () => {
       .getByRole('navigation', { name: 'Ruta' })
       .getByRole('link', { name: 'Categorías' })
       .click()
-    const box = page.getByRole('dialog', { name: 'Hay cambios sin guardar. ¿Salir igual?' })
+    const box = page.getByRole('alertdialog', { name: 'Hay cambios sin guardar. ¿Salir igual?' })
     await box.getByRole('button', { name: 'Quedarse' }).click()
     await expect(page.getByLabel('Descripción')).toHaveValue('Hospitales.')
 
@@ -114,8 +117,8 @@ test.describe('Categorías in the admin (#179)', () => {
     await asAdmin(page, `/categorias/${id}`)
 
     await page.getByRole('button', { name: 'Eliminar' }).click()
-    const box = page.getByRole('dialog', { name: '¿Eliminar Turismo?' })
-    await expect(box).toContainText('No tiene notas. Deja de verse en el menú.')
+    const box = page.getByRole('alertdialog', { name: '¿Eliminar Turismo?' })
+    await expect(box).toHaveAccessibleDescription('No tiene notas. Deja de verse en el menú.')
     await box.getByRole('button', { name: 'Eliminar' }).click()
     await toast(page, 'Categoría eliminada')
     await expect(page).toHaveURL(admin('/categorias'))
@@ -132,7 +135,7 @@ test.describe('Categorías in the admin (#179)', () => {
     await asAdmin(page, `/categorias/${futbol.id}`)
 
     await page.getByRole('button', { name: 'Eliminar' }).click()
-    const box = page.getByRole('dialog', { name: '¿Eliminar Fútbol?' })
+    const box = page.getByRole('alertdialog', { name: '¿Eliminar Fútbol?' })
     await expect(box).toContainText('Tiene 3 notas, borradores incluidos.')
     await expect(box.getByLabel('Pasar las notas a')).toHaveValue(String(deportes.id))
     await expect(box).toContainText(

@@ -7,7 +7,7 @@ import { useWatch } from 'react-hook-form'
 
 import { restoreBlocksAction, saveBlockAction, trashBlockAction } from '@/actions/blocks'
 import { AdminForm } from '@/components/admin/AdminForm'
-import { useConfirmLeave } from '@/components/admin/AdminLink'
+import { useConfirmLeave } from '@/components/admin/LeaveGuard'
 import { Dialog } from '@/components/admin/Dialog'
 import { Icon } from '@/components/admin/Icon'
 import { PhotoWindow, photoShapes } from '@/components/admin/PhotoWindow'
@@ -26,19 +26,14 @@ export type Editing = {
   location: Place
   /** Its number in its place on the map ("3º"); none for a new or ended block. */
   position?: number
-  /** The blocks drawn above and below it, as on the site (#111 layout C). */
+  /** The blocks drawn above and below it, as on the site. */
   before?: AdBlock
   after?: AdBlock
 }
 
 const ease: [number, number, number, number] = [0.2, 0, 0, 1]
 
-/**
- * The ad panel (#111 round 8, #170 app-dialog-5): a drawer from the right over the map, with no change of address.
- * Layout C draws the ad in its place, between the blocks above and below it; + / − on Alto makes it taller right
- * there. Desactivar sits in the state box and saves at once; Guardar saves the fields; closing with unsaved changes
- * asks first.
- */
+/** A drawer over the map: Guardar saves the fields, Desactivar saves at once, closing with unsaved changes asks. */
 export function BlockPanel({ editing, onClose }: { editing?: Editing; onClose: () => void }) {
   return (
     <AnimatePresence initial={false}>
@@ -53,7 +48,6 @@ export function BlockPanel({ editing, onClose }: { editing?: Editing; onClose: (
   )
 }
 
-/** The drawer's frame: the header with Guardar and ✕, the fields, and the windows that open over it. */
 function Drawer({ editing, onClose }: { editing: Editing; onClose: () => void }) {
   const { block, location, position } = editing
   const toast = useToast()
@@ -91,13 +85,13 @@ function Drawer({ editing, onClose }: { editing: Editing; onClose: () => void })
   const { confirmLeave, asking } = useConfirmLeave()
   const requestClose = () => confirmLeave(onClose)
 
-  // From app-dialog-5: focus inside, Tab stays inside, Esc closes (asking first), focus goes back where it was. While
-  // a window opens over the drawer, that window owns Esc and Tab.
+  // Before the trap: it must read the opener before the trap moves focus inside.
+  useFocusReturn()
+  // A window open over the drawer owns Esc and Tab.
   useFocusTrap(panelRef, {
     active: !(asking || confirming || photo !== undefined),
     onEscape: requestClose,
   })
-  useFocusReturn()
 
   const pickImage = (which: 'image' | 'phoneImage', image: PanelImage | null) => {
     setImages((all) => ({ ...all, [which]: image }))
@@ -174,7 +168,10 @@ function Drawer({ editing, onClose }: { editing: Editing; onClose: () => void })
               type="submit"
               form={formId}
               className="btn px-3.5 py-2"
-              disabled={pending || action.isPending}
+              aria-disabled={pending || action.isPending}
+              onClick={(event) => {
+                if (pending || action.isPending) event.preventDefault()
+              }}
             >
               Guardar
             </button>
@@ -218,16 +215,13 @@ function Drawer({ editing, onClose }: { editing: Editing; onClose: () => void })
         onClose={() => setConfirming(false)}
         title={`¿Eliminar «${block?.name}»?`}
         description="Pasa a la Papelera. Desde ahí se puede restaurar."
+        alert
         footer={
           <>
             <button type="button" className="btn-ghost" onClick={() => setConfirming(false)}>
               Cancelar
             </button>
-            <button
-              type="button"
-              className="btn border-danger bg-danger text-danger-fg"
-              onClick={remove}
-            >
+            <button type="button" className="btn-danger" onClick={remove}>
               Eliminar
             </button>
           </>

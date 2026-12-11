@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { LeaveGuardProvider } from '@/components/admin/AdminLink'
+import { LeaveGuardProvider } from '@/components/admin/LeaveGuard'
 import { ToastProvider } from '@/components/admin/Toasts'
 import { env } from '@/config/env'
 import { requireStaff } from '@/lib/auth/requireStaff'
@@ -12,7 +12,7 @@ import { Sidebar } from './Sidebar'
 
 /**
  * The admin's shell: the menu, the toasts and the unsaved-changes guard around every page but the login. Layouts
- * don't run again on every click, so each page still calls requireStaff itself (#167).
+ * don't run again on every click, so each page still calls requireStaff itself.
  */
 export default async function PanelLayout({ children }: { children: ReactNode }) {
   const { user } = await requireStaff()

@@ -3,33 +3,31 @@
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Alert02Icon, Cancel01Icon, CheckmarkCircle02Icon } from '@hugeicons/core-free-icons'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react'
+import { createContext, type ReactNode, use, useCallback, useEffect, useState } from 'react'
 
-/** A short message after an action (#170): "Cambios guardados", or "Nota enviada a la Papelera" with Deshacer. */
 export type Toast = {
   message: string
-  /** `error` for a failed server action ("No se pudo guardar. Intente de nuevo."). */
   tone?: 'done' | 'error'
-  /** One button next to the message, e.g. `{ label: 'Deshacer', onClick: restore }`. */
   action?: { label: string; onClick: () => void }
 }
 
 type Shown = Toast & { id: number }
 
-// Bottom right, about 4 seconds, at most 3 at once (#170).
 const duration = 4000
 const maxShown = 3
 const row = 56
 const spring = { type: 'spring' as const, bounce: 0, duration: 0.35 }
 
-const ToastContext = createContext<(toast: Toast) => void>(() => {})
+const ToastContext = createContext<((toast: Toast) => void) | null>(null)
 
-/** Shows a toast: `const toast = useToast(); toast({ message: 'Cambios guardados' })`. */
-export const useToast = () => useContext(ToastContext)
+export function useToast() {
+  const show = use(ToastContext)
+  if (!show) throw new Error('useToast must sit inside <ToastProvider>.')
+  return show
+}
 
 let lastId = 0
 
-/** The toast stack from React Bits Pro's notifications-2. Wraps the admin's pages (the panel layout). */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Shown[]>([])
   // Hover or focus spreads the stack and pauses the timers, so a Deshacer is never missed.
@@ -46,7 +44,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   )
 
   return (
-    <ToastContext.Provider value={show}>
+    <ToastContext value={show}>
       {children}
       <section
         aria-live="polite"
@@ -80,7 +78,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           ))}
         </AnimatePresence>
       </section>
-    </ToastContext.Provider>
+    </ToastContext>
   )
 }
 
@@ -96,10 +94,11 @@ function ToastRow({
   const { id, tone = 'done', action } = toast
 
   useEffect(() => {
-    if (paused) return
+    // A toast with a button waits for it: a keyboard user needs time to reach Deshacer.
+    if (paused || action) return
     const timer = window.setTimeout(() => onDismiss(id), duration)
     return () => window.clearTimeout(timer)
-  }, [id, paused, onDismiss])
+  }, [id, paused, action, onDismiss])
 
   return (
     <div

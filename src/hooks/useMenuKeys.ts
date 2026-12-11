@@ -1,9 +1,6 @@
 import { type RefObject, useEffect, useRef } from 'react'
 
-/**
- * A dropdown menu's keys, from app-sidebar-1's user menu: the first item gets focus, arrows, Home and End move
- * between the items, Esc closes and returns to the button, a click outside closes. The admin's menus use it.
- */
+/** A menu's keys: arrows, Home and End move; Esc closes back to the trigger; Tab or a click outside closes. */
 export function useMenuKeys(
   open: boolean,
   {
@@ -48,6 +45,7 @@ export function useMenuKeys(
       else if (event.key === 'ArrowUp') move(index - 1)
       else if (event.key === 'Home') move(0)
       else if (event.key === 'End') move(all.length - 1)
+      else if (event.key === 'Tab') close.current()
     }
     document.addEventListener('pointerdown', onPointerDown)
     document.addEventListener('keydown', onKeyDown, true)

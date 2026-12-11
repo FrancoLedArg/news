@@ -12,7 +12,7 @@ import {
   savePostAction,
   unpublishPostAction,
 } from '@/actions/posts'
-import { useLeaveGuard } from '@/components/admin/AdminLink'
+import { useLeaveGuard } from '@/components/admin/LeaveGuard'
 import { AdminCrumbs } from '@/components/admin/AdminPage'
 import { Dialog } from '@/components/admin/Dialog'
 import { Field, Input, Textarea } from '@/components/admin/Field'
@@ -44,7 +44,7 @@ type Held = {
 }
 
 /**
- * After Nueva nota's first save the address becomes /notas/[id] (#170). A later refresh of the page (a server action
+ * After Nueva nota's first save the address becomes /notas/[id]. A later refresh of the page (a server action
  * that refreshes the site, like + Nueva categoría) then draws the [id] page: a new form, mounted before this one is
  * gone. It takes over what this one holds, and saves what is missing.
  * shortcut: module state, so it assumes one post form per tab; move it into a layout shared by nueva/ and [id]/ if a
@@ -75,7 +75,7 @@ const empty: PostFields = {
 }
 
 /**
- * Publicar is the form's submit (#188): each field still missing is that field's error. The text's error has no
+ * Publicar is the form's submit: each field still missing is that field's error. The text's error has no
  * message: its cards show what they lack.
  */
 const toPublish: Resolver<PostFields> = (values) => {
@@ -106,10 +106,10 @@ const publishedOn = new Intl.DateTimeFormat('es-AR', {
 })
 
 /**
- * The post form (#106 "Como la nota", look A): one column in the post page's order, the "Falta" box on top, and
- * the state and buttons in a bar under the breadcrumb. No Guardar: it saves by itself (#170) — the row before the
- * first publish, `draft` after — and only a failure shows a message. Without `post` it is Nueva nota; its first
- * autosave creates the post and changes the address to `/notas/[id]` without a reload.
+ * One column in the post page's order, the "Falta" box on top, and the state and buttons in a bar under the
+ * breadcrumb. No Guardar: it saves by itself — the row before the first publish, `draft` after — and only a failure
+ * shows a message. Without `post` it is Nueva nota; its first autosave creates the post and changes the address to
+ * `/notas/[id]` without a reload.
  */
 export function PostForm({
   post,
@@ -137,7 +137,7 @@ export function PostForm({
           }
     return { saved, held }
   })
-  // React Hook Form holds the fields (#165); the autosave follows them through useWatch, and Publicar submits.
+  // React Hook Form holds the fields; the autosave follows them through useWatch, and Publicar submits.
   const form = useForm<PostFields>({
     defaultValues: start.held.values,
     resolver: toPublish,
@@ -195,7 +195,7 @@ export function PostForm({
     if (id !== undefined) carried = { id, values, cover, photos, categories }
   })
   useEffect(() => () => void (carried = null), [])
-  // On a phone the editor's toolbar sticks right under this bar, whose height changes as its buttons wrap (#122).
+  // On a phone the editor's toolbar sticks right under this bar, whose height changes as its buttons wrap.
   const bar = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const page = document.documentElement.style
@@ -444,6 +444,7 @@ export function PostForm({
             ? 'La nota vuelve a como está publicada. No se puede deshacer.'
             : 'Sale del sitio enseguida. Puede volver a publicarla después.'
         }
+        alert
         footer={
           <>
             <button type="button" className="btn-ghost" onClick={() => setAsking(null)}>
@@ -451,7 +452,7 @@ export function PostForm({
             </button>
             <button
               type="button"
-              className="btn"
+              className={asking === 'discard' ? 'btn-danger' : 'btn'}
               onClick={() => {
                 const what = asking
                 setAsking(null)

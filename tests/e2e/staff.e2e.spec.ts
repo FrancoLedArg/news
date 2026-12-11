@@ -75,7 +75,7 @@ test.describe('Staff (#181)', () => {
     await expect(page.getByText(/^Modificado hace/)).toBeVisible()
     await page.getByLabel('Nombre').fill('Martín Ruiz Díaz')
     await page.getByRole('link', { name: 'Volver a Staff' }).click()
-    const leave = page.getByRole('dialog', { name: 'Hay cambios sin guardar. ¿Salir igual?' })
+    const leave = page.getByRole('alertdialog', { name: 'Hay cambios sin guardar. ¿Salir igual?' })
     await expect(leave).toBeVisible()
     await leave.getByRole('button', { name: 'Quedarse' }).click()
 
@@ -93,7 +93,7 @@ test.describe('Staff (#181)', () => {
     await page.goto(admin(`/staff/${guest.id}`))
 
     await accessCard(page).getByRole('button', { name: 'Quitar acceso' }).click()
-    const confirm = page.getByRole('dialog', { name: '¿Quitar el acceso a Martín Ruiz?' })
+    const confirm = page.getByRole('alertdialog', { name: '¿Quitar el acceso a Martín Ruiz?' })
     await expect(confirm).toContainText('Su sesión se cierra y no puede volver a entrar al panel.')
     await confirm.getByRole('button', { name: 'Quitar acceso' }).click()
 
@@ -120,7 +120,7 @@ test.describe('Staff (#181)', () => {
 
     await expect(deleteCard(page)).toContainText('No tiene notas. Se pide confirmación.')
     await deleteCard(page).getByRole('button', { name: 'Eliminar' }).click()
-    const confirm = page.getByRole('dialog', { name: '¿Eliminar a Martín Ruiz?' })
+    const confirm = page.getByRole('alertdialog', { name: '¿Eliminar a Martín Ruiz?' })
     await confirm.getByRole('button', { name: 'Eliminar' }).click()
 
     await expect(page.getByRole('heading', { level: 1, name: 'Staff' })).toBeVisible()
