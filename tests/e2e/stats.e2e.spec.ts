@@ -13,7 +13,7 @@ const title = 'Choque en la avenida Belgrano'
 // Went up 10 days ago, so its first 7 days are over.
 const publishedAt = new Date(Date.now() - 10 * day)
 const publishDay = argentinaDay(publishedAt)
-const week = admin(`/estadisticas?periodo=semana&dia=${publishDay}`)
+const week = admin(`/stats?period=week&day=${publishDay}`)
 const periodLabel = (page: Page) => page.locator('b', { hasText: /^[A-Z][a-z]+ \d{4}$/ })
 let postId: number
 let email: string
@@ -60,9 +60,9 @@ test.describe('Estadísticas (#112)', () => {
 
     const period = page.getByRole('navigation', { name: 'Período' })
     await period.getByRole('link', { name: 'Año' }).click()
-    await expect(page).toHaveURL(/periodo=ano/)
+    await expect(page).toHaveURL(/period=year/)
     await period.getByRole('link', { name: 'Mes' }).click()
-    await expect(page).toHaveURL(/periodo=mes/)
+    await expect(page).toHaveURL(/period=month/)
     const label = await periodLabel(page).textContent()
     await page.getByRole('link', { name: 'Anterior' }).click()
     await expect(periodLabel(page)).not.toHaveText(label!)
@@ -79,7 +79,7 @@ test.describe('Estadísticas (#112)', () => {
     )
     await expect(page.getByRole('link', { name: 'Editar' })).toHaveAttribute(
       'href',
-      `/notas/${postId}`,
+      `/posts/${postId}`,
     )
     // The back link above the title: its arrow is hidden from screen readers.
     await page.locator('a', { hasText: '← Estadísticas' }).click()
@@ -89,7 +89,7 @@ test.describe('Estadísticas (#112)', () => {
   test('nothing spills sideways on a phone', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await login(page, email)
-    for (const path of [week, admin(`/estadisticas/${postId}`)]) {
+    for (const path of [week, admin(`/stats/${postId}`)]) {
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
       expect(

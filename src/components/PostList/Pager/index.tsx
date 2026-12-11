@@ -18,7 +18,7 @@ export function Pager({
   current: number
   last: number
 }) {
-  const href = (page: number) => (page === 1 ? basePath || '/' : `${basePath}/pagina/${page}`)
+  const href = (page: number) => (page === 1 ? basePath || '/' : `${basePath}/page/${page}`)
   return (
     <nav aria-label="Páginas" className="mt-8 flex flex-wrap items-center gap-1">
       {current > 1 && (

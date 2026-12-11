@@ -159,7 +159,7 @@ test('keeps a guest out of Staff (#181)', async ({ page }) => {
   const { email } = await seedStaff('guest')
   await login(page, email)
 
-  for (const path of ['/staff', '/staff/nuevo', `/staff/${other.id}`]) {
+  for (const path of ['/staff', '/staff/new', `/staff/${other.id}`]) {
     await page.goto(admin(path))
     await expect(page.getByRole('heading', { level: 1, name: 'Sin permiso' })).toBeVisible()
   }

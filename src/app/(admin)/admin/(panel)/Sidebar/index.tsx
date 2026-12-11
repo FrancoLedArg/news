@@ -37,18 +37,18 @@ const groups: { label?: string; items: Item[] }[] = [
   {
     label: 'Contenido',
     items: [
-      { label: 'Notas', href: '/notas', icon: News01Icon, needs: { post: ['edit'] } },
+      { label: 'Notas', href: '/posts', icon: News01Icon, needs: { post: ['edit'] } },
       // A guest creates categories only from the post form, so the list (edit, delete) is not theirs.
-      { label: 'Categorías', href: '/categorias', icon: Tag01Icon, needs: { category: ['edit'] } },
+      { label: 'Categorías', href: '/categories', icon: Tag01Icon, needs: { category: ['edit'] } },
     ],
   },
   {
     label: 'Sitio',
     items: [
-      { label: 'Publicidad', href: '/publicidad', icon: MapsIcon, needs: { block: ['manage'] } },
+      { label: 'Publicidad', href: '/ads', icon: MapsIcon, needs: { block: ['manage'] } },
       {
         label: 'Estadísticas',
-        href: '/estadisticas',
+        href: '/stats',
         icon: ChartColumnIcon,
         needs: { stats: ['see'] },
       },
@@ -60,7 +60,7 @@ const groups: { label?: string; items: Item[] }[] = [
       { label: 'Staff', href: '/staff', icon: UserGroupIcon, needs: { user: ['list'] } },
       {
         label: 'Datos del sitio',
-        href: '/datos-del-sitio',
+        href: '/site-data',
         icon: CloudIcon,
         needs: { siteData: ['manage'] },
       },
@@ -103,8 +103,8 @@ export function Sidebar({
   counts: MenuCounts
 }) {
   const badges: Record<string, { n: number; hot?: boolean }> = {
-    '/notas': { n: counts.posts },
-    '/publicidad': { n: counts.adsEndingToday, hot: true },
+    '/posts': { n: counts.posts },
+    '/ads': { n: counts.adsEndingToday, hot: true },
   }
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
@@ -273,7 +273,12 @@ function UserMenu({ user }: { user: MenuUser }) {
           aria-label="Su cuenta"
           className="absolute right-1.5 bottom-[calc(100%+6px)] left-1.5 z-30 grid gap-0.5 rounded-[10px] border border-line bg-pop p-1.5 text-fg shadow-[0_10px_30px_var(--shadow)]"
         >
-          <AdminLink href="/cuenta" role="menuitem" className={item} onClick={() => setOpen(false)}>
+          <AdminLink
+            href="/account"
+            role="menuitem"
+            className={item}
+            onClick={() => setOpen(false)}
+          >
             {icon(UserIcon, 16)}
             Mi cuenta
           </AdminLink>

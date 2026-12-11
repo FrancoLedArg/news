@@ -39,7 +39,7 @@ test.describe('Mi cuenta (#181)', () => {
   test('keeps the page and the typed text when Guardar fails offline', async ({ page }) => {
     const { email } = await seedStaff('admin')
     await login(page, email)
-    await page.goto(admin('/cuenta'))
+    await page.goto(admin('/account'))
 
     await page.getByLabel('Nombre').fill('Sin red')
     await page.context().setOffline(true)
@@ -55,8 +55,8 @@ test.describe('Mi cuenta (#181)', () => {
   }) => {
     const { email } = await seedStaff('admin')
     await login(page, email)
-    await page.goto(admin('/cuenta'))
-    await page.route('**/cuenta', async (route) => {
+    await page.goto(admin('/account'))
+    await page.route('**/account', async (route) => {
       if (route.request().method() === 'POST') await new Promise((r) => setTimeout(r, 1500))
       await route.fallback()
     })
@@ -89,7 +89,7 @@ test.describe('Mi cuenta (#181)', () => {
   test('refuses a bad email', async ({ page }) => {
     const { email } = await seedStaff('admin')
     await login(page, email)
-    await page.goto(admin('/cuenta'))
+    await page.goto(admin('/account'))
 
     await page.getByLabel('Correo').fill('lucia')
     await page.getByRole('button', { name: 'Guardar' }).click()

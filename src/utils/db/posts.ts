@@ -120,8 +120,8 @@ export async function keepReadingPosts(post: { id: number; mainCategoryId: numbe
   return [...picked, ...others]
 }
 
-/** The list's Estado filter, as the address writes it (`?estado=`); `papelera` is the Papelera (#170). */
-type PostListState = 'borradores' | 'pendientes' | 'publicadas' | 'papelera'
+/** The list's Estado filter, as the address writes it (`?state=`); `trash` is the Papelera. */
+type PostListState = 'drafts' | 'pending' | 'published' | 'trash'
 
 // The state rule of src/utils/postState.ts, in SQL: keep both in step.
 /** Never published. */
@@ -133,16 +133,16 @@ const isPending = and(
 )
 const notTrashed = isNull(posts.deletedAt)
 const stateFilters: Record<PostListState, SQL | undefined> = {
-  borradores: and(notTrashed, isDraft),
-  pendientes: and(notTrashed, isPending),
-  publicadas: and(notTrashed, eq(posts.published, true), isNull(posts.draft)),
-  papelera: isNotNull(posts.deletedAt),
+  drafts: and(notTrashed, isDraft),
+  pending: and(notTrashed, isPending),
+  published: and(notTrashed, eq(posts.published, true), isNull(posts.draft)),
+  trash: isNotNull(posts.deletedAt),
 }
 // Lower case without Spanish accents, the same on both sides of the search (ñ stays ñ).
 const fold = (value: SQL | string) => sql`translate(lower(${value}), 'áéíóúü', 'aeiouu')`
 
 /**
- * One page of the admin's Notas list, or of the Papelera (`state: 'papelera'`), 25 a page (#170): last edited
+ * One page of the admin's Notas list, or of the Papelera (`state: 'trash'`), 25 a page (#170): last edited
  * first (last sent to the Papelera first there), searched by title (`q`), and how many posts the list has in all.
  */
 export async function adminPostsPage({
@@ -179,7 +179,7 @@ export async function adminPostsPage({
       .from(posts)
       .leftJoin(images, eq(images.id, posts.coverImageId))
       .where(where)
-      .orderBy(state === 'papelera' ? desc(posts.deletedAt) : desc(posts.updatedAt), desc(posts.id))
+      .orderBy(state === 'trash' ? desc(posts.deletedAt) : desc(posts.updatedAt), desc(posts.id))
       .limit(perPage)
       .offset((page - 1) * perPage),
     db.$count(posts, where),

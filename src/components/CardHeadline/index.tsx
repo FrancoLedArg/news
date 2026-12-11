@@ -16,7 +16,7 @@ export function CardHeadline({
 }) {
   return (
     <Tag className={`headline ${className}`}>
-      <Link href={`/nota/${post.slug}`} className="after:absolute after:inset-0">
+      <Link href={`/post/${post.slug}`} className="after:absolute after:inset-0">
         <span className="sweep">{post.title}</span>
       </Link>
     </Tag>

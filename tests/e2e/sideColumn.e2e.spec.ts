@@ -58,7 +58,7 @@ test.describe('Side column (#161)', () => {
   }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
     const [post] = (await livePostsPage({ page: 1, perPage: 1 })).posts
-    await page.goto(`/nota/${post.slug}`)
+    await page.goto(`/post/${post.slug}`)
     expect(await isSticky(page, 0)).toBe(false)
     expect(await isSticky(page, 1)).toBe(true)
     expect(await isSticky(page, 4)).toBe(true)

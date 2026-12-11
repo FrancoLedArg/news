@@ -18,11 +18,11 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: '16mb' },
     proxyClientMaxBodySize: '16mb',
   },
-  // Page 1 of each list is served by its /pagina/[page] route, so it is cached like the other pages
+  // Page 1 of each list is served by its /page/[page] route, so it is cached like the other pages
   // without reading the database at build time (ADR 0013).
   rewrites: async () => [
-    { source: '/', destination: '/pagina/1' },
-    { source: '/categoria/:slug', destination: '/categoria/:slug/pagina/1' },
+    { source: '/', destination: '/page/1' },
+    { source: '/category/:slug', destination: '/category/:slug/page/1' },
   ],
   turbopack: {
     root: path.resolve(dirname),

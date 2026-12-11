@@ -20,7 +20,7 @@ const insert = async (page: Page, card: string) => {
 const card = (page: Page, name: string) => text(page).getByRole('group', { name })
 /** The text as saved, once the first autosave created the post. */
 async function savedBody(page: Page) {
-  await page.waitForURL(/\/notas\/\d+$/)
+  await page.waitForURL(/\/posts\/\d+$/)
   return (await postForEdit(Number(page.url().split('/').pop())))?.body
 }
 
@@ -61,7 +61,7 @@ test.describe('The post editor (#178)', () => {
   test('has only the agreed buttons and menus, each with a Spanish name, on a laptop and a phone', async ({
     page,
   }) => {
-    await page.goto(admin('/notas/nueva'))
+    await page.goto(admin('/posts/new'))
     const names = [
       'Párrafo',
       'Negrita',
@@ -93,10 +93,10 @@ test.describe('The post editor (#178)', () => {
     await page.keyboard.press('Escape')
     await text(page).click()
     await page.waitForTimeout(2500)
-    expect(page.url()).toMatch(/\/notas\/nueva$/)
+    expect(page.url()).toMatch(/\/posts\/new$/)
     // One letter is typing.
     await page.keyboard.type('A')
-    await page.waitForURL(/\/notas\/\d+$/)
+    await page.waitForURL(/\/posts\/\d+$/)
 
     // A phone: one row of the 7 tools, icons only, still named (#122 4B).
     await page.setViewportSize({ width: 390, height: 844 })
@@ -109,7 +109,7 @@ test.describe('The post editor (#178)', () => {
   test('shows where the keyboard is: the text box border darkens when Tab reaches the text (#184)', async ({
     page,
   }) => {
-    await page.goto(admin('/notas/nueva'))
+    await page.goto(admin('/posts/new'))
     const box = text(page).locator('xpath=../..')
     const before = await box.evaluate((el) => getComputedStyle(el).borderColor)
 
@@ -122,7 +122,7 @@ test.describe('The post editor (#178)', () => {
   test('works with the shortcuts, and keeps only Subtítulo, lists, bold and italic from a pasted Word text', async ({
     page,
   }) => {
-    await page.goto(admin('/notas/nueva'))
+    await page.goto(admin('/posts/new'))
     await text(page).click()
     await page.keyboard.type('## Por qué bajó\nLos cortes van de 14 a 22. ')
     await page.keyboard.press('ControlOrMeta+b')
@@ -177,14 +177,14 @@ test.describe('The post editor (#178)', () => {
   test('opens the link window with Ctrl/Cmd+K, refuses addresses that are not http(s), and Quitar removes the link', async ({
     page,
   }) => {
-    await page.goto(admin('/notas/nueva'))
+    await page.goto(admin('/posts/new'))
     await text(page).click()
     await page.keyboard.type('Visite el sitio')
     for (let i = 0; i < 8; i++) await page.keyboard.press('Shift+ArrowLeft')
     await page.keyboard.press('ControlOrMeta+k')
     const window = page.getByRole('dialog', { name: 'Agregar enlace' })
     await expect(window.getByLabel('Texto')).toHaveValue('el sitio')
-    for (const refused of ['mailto:a@b.com', 'javascript:alert(1)', '/nota/otra']) {
+    for (const refused of ['mailto:a@b.com', 'javascript:alert(1)', '/post/otra']) {
       await window.getByLabel('Dirección web').fill(refused)
       await window.getByRole('button', { name: 'Guardar' }).click()
       await expect(
@@ -212,7 +212,7 @@ test.describe('The post editor (#178)', () => {
   test('inserts each card, shows its red line after leaving an empty field, and refuses other video sites', async ({
     page,
   }) => {
-    await page.goto(admin('/notas/nueva'))
+    await page.goto(admin('/posts/new'))
     await text(page).click()
     // Inserted from inside a list, a card lands after the list: a list item holds only text.
     await page.keyboard.type('- en la lista')
@@ -280,7 +280,7 @@ test.describe('The post editor (#178)', () => {
   }) => {
     const { id } = await completePost(paragraph('Texto publicado.'))
     await publishPost(id)
-    await page.goto(admin(`/notas/${id}`))
+    await page.goto(admin(`/posts/${id}`))
     await expect(text(page)).toContainText('Texto publicado.')
     await text(page).click()
     await page.keyboard.press('ControlOrMeta+End')
@@ -294,21 +294,21 @@ test.describe('The post editor (#178)', () => {
     await expect(text(page)).toContainText('Agregado ahora.')
     await expect(card(page, 'Cita').getByLabel('Frase')).toHaveValue('No es de emergencia.')
 
-    await page.goto('/nota/lluvia-en-la-capital')
+    await page.goto('/post/lluvia-en-la-capital')
     await expect(page.getByRole('article').first()).toContainText('Texto publicado.')
     await expect(page.getByRole('article').first()).not.toContainText('Agregado ahora.')
 
-    await page.goto(admin(`/notas/${id}`))
+    await page.goto(admin(`/posts/${id}`))
     await page.getByRole('button', { name: 'Publicar cambios', exact: true }).click()
     await expect(page.getByText(/^Estado:/)).toContainText('Publicada')
-    await page.goto('/nota/lluvia-en-la-capital')
+    await page.goto('/post/lluvia-en-la-capital')
     await expect(page.getByRole('article').first()).toContainText('Agregado ahora.')
     await expect(page.getByRole('article').first()).toContainText('«No es de emergencia.»')
   })
 
   test('lists an empty Cita or Pregunta under "Falta" and does not publish', async ({ page }) => {
     const { id } = await completePost(paragraph('Llovió.'))
-    await page.goto(admin(`/notas/${id}`))
+    await page.goto(admin(`/posts/${id}`))
     const falta = page.getByText('Falta:').locator('..')
     await expect(falta).toBeHidden()
 

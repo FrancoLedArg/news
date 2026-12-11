@@ -36,7 +36,7 @@ test.describe('Post list and Papelera (#176)', () => {
       publishedAt: new Date(),
     })
     await login(page, email)
-    await page.goto(admin('/notas'))
+    await page.goto(admin('/posts'))
 
     await expect(page.getByRole('heading', { name: 'Notas', level: 1 })).toBeVisible()
     await expect(page.getByRole('navigation', { name: 'Menú del panel' })).toContainText('Notas2')
@@ -55,16 +55,16 @@ test.describe('Post list and Papelera (#176)', () => {
     await expect(live.getByRole('link', { name: /^Ver «/ })).toHaveAttribute('target', '_blank')
     await expect(live.getByRole('link', { name: /^Ver «/ })).toHaveAttribute(
       'href',
-      /\/nota\/nota-en-el-sitio$/,
+      /\/post\/nota-en-el-sitio$/,
     )
 
-    await page.getByLabel('Estado').selectOption('pendientes')
-    await expect(page).toHaveURL(/estado=pendientes/)
+    await page.getByLabel('Estado').selectOption('pending')
+    await expect(page).toHaveURL(/state=pending/)
     await expect(page.getByRole('row')).toHaveCount(2)
     await expect(row(page, 'Nota despublicada')).toBeVisible()
 
     await page.getByLabel('Estado').selectOption('')
-    await expect(page).not.toHaveURL(/estado=/)
+    await expect(page).not.toHaveURL(/state=/)
     await page.getByLabel('Categoría').selectOption({ label: 'Deportes' })
     await expect(page.getByRole('row')).toHaveCount(3)
 
@@ -80,7 +80,7 @@ test.describe('Post list and Papelera (#176)', () => {
     for (let i = 1; i <= 27; i++)
       await addPost({ title: `Nota ${i}`, summary: 'B', categoryIds: [] })
     await login(page, email)
-    await page.goto(admin('/notas'))
+    await page.goto(admin('/posts'))
 
     const pages = page.getByRole('navigation', { name: 'Páginas' })
     await expect(pages).toContainText('1–25 de 27')
@@ -100,16 +100,16 @@ test.describe('Post list and Papelera (#176)', () => {
       publishedAt: new Date(),
     })
     await login(page, email)
-    await page.goto(admin('/notas'))
+    await page.goto(admin('/posts'))
 
     await page.getByRole('button', { name: 'Enviar «Choque en la ruta» a la Papelera' }).click()
     await expect(toasts(page)).toContainText('Nota enviada a la Papelera')
     await expect(row(page, 'Choque en la ruta')).toHaveCount(0)
-    expect((await page.request.get('/nota/choque-en-la-ruta')).status()).toBe(404)
+    expect((await page.request.get('/post/choque-en-la-ruta')).status()).toBe(404)
 
     await toasts(page).getByRole('button', { name: 'Deshacer' }).click()
     await expect(row(page, 'Choque en la ruta')).toContainText('Publicada')
-    expect((await page.request.get('/nota/choque-en-la-ruta')).status()).toBe(200)
+    expect((await page.request.get('/post/choque-en-la-ruta')).status()).toBe(200)
   })
 
   test('restores posts as borradores and deletes them for good after asking', async ({ page }) => {
@@ -124,11 +124,11 @@ test.describe('Post list and Papelera (#176)', () => {
     })
     for (const post of [a, b, c]) await trashPost(post.id)
     await login(page, email)
-    await page.goto(admin('/notas'))
+    await page.goto(admin('/posts'))
     await page.getByRole('link', { name: 'Papelera' }).click()
 
     await expect(page.getByRole('heading', { name: 'Papelera', level: 1 })).toBeVisible()
-    await expect(page).toHaveURL(/estado=papelera/)
+    await expect(page).toHaveURL(/state=trash/)
     await expect(row(page, 'Estaba en el sitio')).toContainText(/Hoy \d\d:\d\d/)
 
     await page.getByRole('checkbox', { name: 'Seleccionar «Estaba en el sitio»' }).check()
@@ -137,7 +137,7 @@ test.describe('Post list and Papelera (#176)', () => {
     await expect(toasts(page)).toContainText('Nota restaurada')
     await expect(row(page, 'Estaba en el sitio')).toHaveCount(0)
     // Back off the site, as a Borrador at the same address (#142).
-    expect((await page.request.get('/nota/estaba-en-el-sitio')).status()).toBe(404)
+    expect((await page.request.get('/post/estaba-en-el-sitio')).status()).toBe(404)
 
     await page.getByRole('checkbox', { name: 'Seleccionar todas' }).check()
     await page.getByRole('button', { name: 'Eliminar para siempre' }).click()
@@ -162,7 +162,7 @@ test.describe('Post list and Papelera (#176)', () => {
     const { email } = await seedStaff('admin')
     await trashPost((await addPost({ title: 'Sin red', summary: 'B', categoryIds: [] })).id)
     await login(page, email)
-    await page.goto(admin('/notas?estado=papelera'))
+    await page.goto(admin('/posts?state=trash'))
 
     await page.getByRole('checkbox', { name: 'Seleccionar «Sin red»' }).check()
     await page.context().setOffline(true)
@@ -185,7 +185,7 @@ test.describe('Post list and Papelera (#176)', () => {
     for (const title of ['Uno', 'Dos'])
       await trashPost((await addPost({ title, summary: 'B', categoryIds: [] })).id)
     await login(page, email)
-    await page.goto(admin('/notas?estado=papelera'))
+    await page.goto(admin('/posts?state=trash'))
 
     await page.getByRole('checkbox', { name: 'Seleccionar «Uno»' }).check()
     await page.getByRole('button', { name: 'Restaurar' }).click()
@@ -204,7 +204,7 @@ test.describe('Post list and Papelera (#176)', () => {
     const { email } = await seedStaff('admin')
     await trashPost((await addPost({ title: 'Borrar', summary: 'B', categoryIds: [] })).id)
     await login(page, email)
-    await page.goto(admin('/notas?estado=papelera'))
+    await page.goto(admin('/posts?state=trash'))
 
     await page.getByRole('checkbox', { name: 'Seleccionar «Borrar»' }).check()
     const button = page.getByRole('button', { name: 'Eliminar para siempre' }).first()
@@ -222,7 +222,7 @@ test.describe('Post list and Papelera (#176)', () => {
     await addPost({ title: 'Quedarse', summary: 'B', categoryIds: [] })
     await addPost({ title: 'Irse', summary: 'B', categoryIds: [] })
     await login(page, email)
-    await page.goto(admin('/notas'))
+    await page.goto(admin('/posts'))
 
     await page.getByRole('button', { name: 'Enviar «Irse» a la Papelera' }).click()
     await expect(toasts(page)).toContainText('Nota enviada a la Papelera')
@@ -235,7 +235,7 @@ test.describe('Post list and Papelera (#176)', () => {
     const { email } = await seedStaff('guest')
     await trashPost((await addPost({ title: 'De un invitado', summary: 'B', categoryIds: [] })).id)
     await login(page, email)
-    await page.goto(admin('/notas?estado=papelera'))
+    await page.goto(admin('/posts?state=trash'))
 
     await page.getByRole('checkbox', { name: 'Seleccionar «De un invitado»' }).check()
     await expect(page.getByRole('button', { name: 'Restaurar' })).toBeVisible()

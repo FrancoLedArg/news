@@ -15,10 +15,10 @@ import type { Network, Source } from './readerCounts'
  */
 
 /** The statistics page's address inside the admin. */
-export const statsPath = '/estadisticas'
+export const statsPath = '/stats'
 
-export type PeriodKind = 'semana' | 'mes' | 'ano'
-export const periodKinds: Record<PeriodKind, string> = { semana: 'Semana', mes: 'Mes', ano: 'Año' }
+export type PeriodKind = 'week' | 'month' | 'year'
+export const periodKinds: Record<PeriodKind, string> = { week: 'Semana', month: 'Mes', year: 'Año' }
 
 export const sourceLabels: Record<Source, string> = {
   whatsapp: 'WhatsApp',
@@ -52,11 +52,11 @@ export function period(kind: PeriodKind, on: string, today: string, start: strin
   const y = d.getUTCFullYear()
   const m = d.getUTCMonth()
   let from: string, end: string, prevFrom: string
-  if (kind === 'semana') {
+  if (kind === 'week') {
     from = addDays(iso(d), -((d.getUTCDay() + 6) % 7))
     end = addDays(from, 6)
     prevFrom = addDays(from, -7)
-  } else if (kind === 'mes') {
+  } else if (kind === 'month') {
     from = iso(new Date(Date.UTC(y, m, 1)))
     end = iso(new Date(Date.UTC(y, m + 1, 0)))
     prevFrom = iso(new Date(Date.UTC(y, m - 1, 1)))
@@ -71,17 +71,17 @@ export function period(kind: PeriodKind, on: string, today: string, start: strin
   const whole = to === end
   const prevMonth = months[day(prevFrom).getUTCMonth()]
   const label =
-    kind === 'semana'
+    kind === 'week'
       ? `${dayAndMonth(from)} al ${dayAndMonth(end)}`
-      : kind === 'mes'
+      : kind === 'month'
         ? `${months[m][0].toUpperCase()}${months[m].slice(1)} ${y}`
         : String(y)
   const vs =
-    kind === 'semana'
+    kind === 'week'
       ? whole
         ? 'la semana anterior'
         : 'los mismos días de la semana anterior'
-      : kind === 'mes'
+      : kind === 'month'
         ? whole
           ? prevMonth
           : from === to
@@ -107,7 +107,7 @@ export type Period = ReturnType<typeof period>
 
 /** The page opens on the current month; in a month's first 7 days, on the month before. */
 export const openingDay = (kind: PeriodKind, today: string) =>
-  kind === 'mes' && +today.slice(8) <= 7 ? addDays(today, -7) : today
+  kind === 'month' && +today.slice(8) <= 7 ? addDays(today, -7) : today
 
 /** A post's first 7 days: the day it went up and the 6 after it, in Argentina time. */
 export function firstWeek(publishedAt: Date | string) {
@@ -208,8 +208,8 @@ export const shareOf = <K extends string>(
 
 /** The shown period in words, for the lines that compare with its average: "noviembre de 2026". */
 export function periodName(p: Pick<Period, 'kind' | 'from' | 'end'>) {
-  if (p.kind === 'semana') return `la semana del ${dayAndMonth(p.from)} al ${dayAndMonth(p.end)}`
-  if (p.kind === 'ano') return p.from.slice(0, 4)
+  if (p.kind === 'week') return `la semana del ${dayAndMonth(p.from)} al ${dayAndMonth(p.end)}`
+  if (p.kind === 'year') return p.from.slice(0, 4)
   return `${months[+p.from.slice(5, 7) - 1]} de ${p.from.slice(0, 4)}`
 }
 

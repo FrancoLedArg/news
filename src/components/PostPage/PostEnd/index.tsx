@@ -36,10 +36,7 @@ export function PostEnd({
             {categories.map((category, i) => (
               <Fragment key={category.id}>
                 {i > 0 && <span aria-hidden>·</span>}
-                <Link
-                  href={`/categoria/${category.slug}`}
-                  className="group label text-tab text-ink"
-                >
+                <Link href={`/category/${category.slug}`} className="group label text-tab text-ink">
                   <span className="sweep">{category.name}</span>
                 </Link>
               </Fragment>

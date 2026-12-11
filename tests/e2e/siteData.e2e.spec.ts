@@ -18,7 +18,7 @@ const clock = (at: Date) =>
 async function openAsAdmin(page: Page) {
   const { email } = await seedStaff('admin')
   await login(page, email)
-  await page.goto(admin('/datos-del-sitio'))
+  await page.goto(admin('/site-data'))
   await expect(page.getByRole('heading', { name: 'Datos del sitio', level: 1 })).toBeVisible()
 }
 
@@ -73,7 +73,7 @@ test.describe('Datos del sitio (#182)', () => {
       .click()
     const dialog = page.getByRole('alertdialog', { name: 'Hay cambios sin guardar. ¿Salir igual?' })
     await dialog.getByRole('button', { name: 'Quedarse' }).click()
-    await expect(page).toHaveURL(admin('/datos-del-sitio'))
+    await expect(page).toHaveURL(admin('/site-data'))
     await expect(page.getByLabel('Facebook')).toHaveValue('https://www.facebook.com/botica')
   })
 
@@ -115,7 +115,7 @@ test.describe('Datos del sitio (#182)', () => {
   test('is not open to a guest', async ({ page }) => {
     const { email } = await seedStaff('guest')
     await login(page, email)
-    await page.goto(admin('/datos-del-sitio'))
+    await page.goto(admin('/site-data'))
     await expect(page.getByRole('heading', { name: 'Sin permiso' })).toBeVisible()
   })
 })

@@ -233,7 +233,7 @@ export async function readStats(kind: PeriodKind, on: string | undefined, now: D
 
   // Visits per day (per 7 days for Año), and the period before on the same slots.
   const line =
-    kind === 'ano'
+    kind === 'year'
       ? Array.from({ length: Math.ceil((daysBetween(shown.from, shown.to) + 1) / 7) }, (_, i) => {
           const from = addDays(shown.from, 7 * i)
           const to = min(addDays(from, 6), shown.to)
@@ -248,7 +248,7 @@ export async function readStats(kind: PeriodKind, on: string | undefined, now: D
           partial: r.day === today,
         }))
   const ghost =
-    shown.prev && kind !== 'ano' ? countsByDay(siteSource, shown.prev.from, shown.prev.end) : []
+    shown.prev && kind !== 'year' ? countsByDay(siteSource, shown.prev.from, shown.prev.end) : []
 
   const nowSources = shareOf(sources, inPeriod(siteSource, shownRange))
   const prevSources = shown.prev ? shareOf(sources, inPeriod(siteSource, shown.prev)) : null
