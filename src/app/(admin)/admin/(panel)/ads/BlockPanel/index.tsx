@@ -1,21 +1,23 @@
 'use client'
 
+import { zodResolver } from '@hookform/resolvers/zod'
 import { Cancel01Icon } from '@hugeicons/core-free-icons'
+import { useHookFormAction } from '@next-safe-action/adapter-react-hook-form/hooks'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useId, useRef, useState } from 'react'
 import { useWatch } from 'react-hook-form'
 
 import { restoreBlocksAction, saveBlockAction, trashBlockAction } from '@/actions/blocks'
 import { AdminForm } from '@/components/admin/AdminForm'
-import { useConfirmLeave } from '@/components/admin/LeaveGuard'
+import { useConfirmLeave, useLeaveGuard } from '@/components/admin/LeaveGuard'
 import { Dialog } from '@/components/admin/Dialog'
 import { Icon } from '@/components/admin/Icon'
 import { PhotoWindow, photoShapes } from '@/components/admin/PhotoWindow'
 import { useToast } from '@/components/admin/Toasts'
-import { useAdminForm } from '@/hooks/useAdminForm'
 import { useFocusReturn, useFocusTrap } from '@/hooks/useFocusTrap'
 import { useRun } from '@/hooks/useRun'
 import { blockFormSchema } from '@/utils/blockInput'
+import { failedMessage } from '@/utils/refused'
 
 import { type AdBlock, type PanelImage, type Place, placeNames } from '../adBlock'
 import { BlockFields, type Images, newTitles } from './BlockFields'
@@ -63,25 +65,39 @@ function Drawer({ editing, onClose }: { editing: Editing; onClose: () => void })
   const [confirming, setConfirming] = useState(false)
   const panelRef = useRef<HTMLDivElement>(null)
 
-  const { form, action, handleSubmitWithAction } = useAdminForm(saveBlockAction, blockFormSchema, {
-    defaultValues: {
-      id: block?.id,
-      location,
-      type: block?.type,
-      name: block && block.type !== 'widget' ? block.name : '',
-      widget: block?.widget ?? null,
-      link: block?.link ?? '',
-      startDate: block?.startDate ?? '',
-      endDate: block?.endDate ?? '',
-      slots: block?.slots ?? 1,
-      imageId: block?.image?.id ?? null,
-      phoneImageId: block?.phoneImage?.id ?? null,
+  const { form, action, handleSubmitWithAction } = useHookFormAction(
+    saveBlockAction,
+    zodResolver(blockFormSchema),
+    {
+      formProps: {
+        defaultValues: {
+          id: block?.id,
+          location,
+          type: block?.type,
+          name: block && block.type !== 'widget' ? block.name : '',
+          widget: block?.widget ?? null,
+          link: block?.link ?? '',
+          startDate: block?.startDate ?? '',
+          endDate: block?.endDate ?? '',
+          slots: block?.slots ?? 1,
+          imageId: block?.image?.id ?? null,
+          phoneImageId: block?.phoneImage?.id ?? null,
+        },
+      },
+      actionProps: {
+        onSuccess: ({ input }) => {
+          form.reset(input)
+          onClose()
+          toast({ message: 'Cambios guardados' })
+        },
+        onError: ({ error }) => {
+          if (error.serverError) toast({ message: error.serverError, tone: 'error' })
+          else if (error.thrownError) toast({ message: failedMessage, tone: 'error' })
+        },
+      },
     },
-    onSaved: () => {
-      onClose()
-      return 'Cambios guardados'
-    },
-  })
+  )
+  useLeaveGuard(form.formState.isDirty)
   const { confirmLeave, asking } = useConfirmLeave()
   const requestClose = () => confirmLeave(onClose)
 

@@ -1,5 +1,7 @@
 'use client'
 
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useHookFormAction } from '@next-safe-action/adapter-react-hook-form/hooks'
 import { useRouter } from 'next/navigation'
 import { type ReactNode, useId } from 'react'
 
@@ -7,7 +9,9 @@ import type { saveStaffAction } from '@/actions/staff'
 import { AdminForm } from '@/components/admin/AdminForm'
 import { AdminPage } from '@/components/admin/AdminPage'
 import { Field, Input } from '@/components/admin/Field'
-import { useAdminForm } from '@/hooks/useAdminForm'
+import { useLeaveGuard } from '@/components/admin/LeaveGuard'
+import { useToast } from '@/components/admin/Toasts'
+import { failedMessage } from '@/utils/refused'
 import { staffFormSchema } from '@/utils/staffForm'
 
 /**
@@ -36,17 +40,33 @@ export function StaffForm({
 }) {
   const router = useRouter()
   const formId = useId()
-  const { form, action, handleSubmitWithAction } = useAdminForm(save, staffFormSchema, {
-    defaultValues: { id: staff?.id, name: staff?.name ?? '', email: staff?.email ?? '' },
-    onSaved: (data) => {
-      if (!staff && data) {
-        router.replace(`/staff/${data.id}`)
-        return 'Persona agregada.'
-      }
-      router.refresh()
-      return 'Cambios guardados.'
+  const toast = useToast()
+  const { form, action, handleSubmitWithAction } = useHookFormAction(
+    save,
+    zodResolver(staffFormSchema),
+    {
+      formProps: {
+        defaultValues: { id: staff?.id, name: staff?.name ?? '', email: staff?.email ?? '' },
+      },
+      actionProps: {
+        onSuccess: ({ data, input }) => {
+          form.reset(input)
+          if (!staff && data) {
+            router.replace(`/staff/${data.id}`)
+            toast({ message: 'Persona agregada.' })
+          } else {
+            router.refresh()
+            toast({ message: 'Cambios guardados.' })
+          }
+        },
+        onError: ({ error }) => {
+          if (error.serverError) toast({ message: error.serverError, tone: 'error' })
+          else if (error.thrownError) toast({ message: failedMessage, tone: 'error' })
+        },
+      },
     },
-  })
+  )
+  useLeaveGuard(form.formState.isDirty)
   return (
     <AdminPage
       title={title}

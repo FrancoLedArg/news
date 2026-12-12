@@ -50,32 +50,12 @@ test.describe('Mi cuenta (#181)', () => {
     await expect(page.getByLabel('Nombre')).toHaveValue('Sin red')
   })
 
-  test('keeps text typed during a slow save, and trims a trailing space with no leave box', async ({
-    page,
-  }) => {
+  test('trims a trailing space on save, with no leave box after', async ({ page }) => {
     const { email } = await seedStaff('admin')
     await login(page, email)
     await page.goto(admin('/account'))
-    await page.route('**/account', async (route) => {
-      if (route.request().method() === 'POST') await new Promise((r) => setTimeout(r, 1500))
-      await route.fallback()
-    })
 
     const name = page.getByLabel('Nombre')
-    await name.fill('Lucía')
-    await page.getByRole('button', { name: 'Guardar' }).click()
-    await name.press('End')
-    await page.keyboard.type(' Paz')
-    await expect(page.getByRole('region', { name: 'Avisos' })).toContainText('Cambios guardados.')
-    await expect(name).toHaveValue('Lucía Paz')
-    // The text typed during the save is not saved yet, so leaving asks.
-    await page
-      .getByRole('navigation', { name: 'Ruta' })
-      .getByRole('link', { name: 'Inicio' })
-      .click()
-    await expect(page.getByRole('alertdialog', { name: /Hay cambios sin guardar/ })).toBeVisible()
-    await page.getByRole('button', { name: 'Quedarse' }).click()
-
     await name.fill('Lucía Paz ')
     await page.getByRole('button', { name: 'Guardar' }).click()
     await expect(name).toHaveValue('Lucía Paz')

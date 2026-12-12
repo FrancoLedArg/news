@@ -16,11 +16,6 @@ export default async function CategoryPage({ params }: { params: Promise<{ id: s
   const others = (await categoriesAZ()).filter((c) => c.id !== category.id)
 
   return (
-    // A new key after each save, so the form starts again from what was saved.
-    <CategoryForm
-      key={category.updatedAt.getTime()}
-      category={category}
-      actions={<DeleteBox category={category} others={others} />}
-    />
+    <CategoryForm category={category} actions={<DeleteBox category={category} others={others} />} />
   )
 }
