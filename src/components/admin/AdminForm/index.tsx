@@ -3,7 +3,7 @@
 import type { ComponentProps, FormEvent } from 'react'
 import { type FieldValues, FormProvider, useFormState, type UseFormReturn } from 'react-hook-form'
 
-/** For a form on `useAdminForm`: a second submit while one runs (Enter in a field, a second click) is ignored. */
+/** For a form on `useHookFormAction`: a second submit while one runs (Enter in a field, a second click) is ignored. */
 export function AdminForm<Values extends FieldValues, Context, Output>({
   form,
   onSubmit,
@@ -21,7 +21,8 @@ export function AdminForm<Values extends FieldValues, Context, Output>({
         {...props}
         onSubmit={(event) => {
           if (isSubmitting) return event.preventDefault()
-          void onSubmit(event)
+          // A request that fails on the network rejects too; the form's onError has already shown it.
+          onSubmit(event).catch(() => {})
         }}
       >
         {children}
