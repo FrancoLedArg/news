@@ -1,2 +1,0 @@
-CREATE TYPE "public"."block_widget" AS ENUM('weather', 'dollar', 'mostRead');--> statement-breakpoint
-ALTER TABLE "blocks" ALTER COLUMN "widget" SET DATA TYPE "public"."block_widget" USING "widget"::text::"public"."block_widget";

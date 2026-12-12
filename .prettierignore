@@ -1,2 +1,0 @@
-# Written by drizzle-kit (pnpm db:generate); checks.sh compares them instead.
-src/lib/db/migrations/
