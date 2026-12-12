@@ -66,7 +66,7 @@ describe('Categories', () => {
   it('gives an old address back to whoever takes that name again', async () => {
     const sports = await addCategory({ name: 'Fútbol' })
     await updateCategory(sports.id, { name: 'Deportes' })
-    // Back to its first name: /categoria/futbol is live again, and /categoria/deportes now redirects.
+    // Back to its first name: /category/futbol is live again, and /category/deportes now redirects.
     await updateCategory(sports.id, { name: 'Fútbol' })
     expect(await categoryBySlug('futbol')).toMatchObject({ id: sports.id })
     expect(await categoryByOldSlug('futbol')).toBeUndefined()

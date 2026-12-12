@@ -60,7 +60,7 @@ test.describe('Publicidad: the ads map and the ad panel (#180)', () => {
     await ad('La Estrella', 5, 30)
     await ad('Óptica Visión', -40, -10)
 
-    await page.goto(admin('/publicidad'))
+    await page.goto(admin('/ads'))
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Publicidad')
     await expect(page.getByRole('button', { name: /^2 En el sitio/ })).toBeVisible()
     await expect(page.getByRole('button', { name: /^1 Vencen pronto/ })).toBeVisible()
@@ -94,7 +94,7 @@ test.describe('Publicidad: the ads map and the ad panel (#180)', () => {
     await expect(panel(page)).toContainText(/Terminó el.*Duró 31 días/)
     await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
     await page.getByRole('link', { name: 'Volver a Publicidad' }).click()
-    await expect(page).toHaveURL(admin('/publicidad'))
+    await expect(page).toHaveURL(admin('/ads'))
   })
 
   test('moves a block inside its place and saves at once, by dragging or with the arrows', async ({
@@ -109,7 +109,7 @@ test.describe('Publicidad: the ads map and the ad panel (#180)', () => {
         .filter((b) => b.location === location)
         .map((b) => b.widget ?? b.name)
         .join(',')
-    await page.goto(admin('/publicidad'))
+    await page.goto(admin('/ads'))
 
     // Drag Boletín by its handle to below Radio. The banner does not take side blocks.
     const from = (await page.getByRole('button', { name: 'Mover «Boletín»' }).boundingBox())!
@@ -137,7 +137,7 @@ test.describe('Publicidad: the ads map and the ad panel (#180)', () => {
   test('adds a block: the banner takes no widget, and a side promo gets its image and height', async ({
     page,
   }) => {
-    await page.goto(admin('/publicidad'))
+    await page.goto(admin('/ads'))
     await page.getByRole('button', { name: 'Agregar al banner' }).click()
     await expect(panel(page)).toContainText('¿Qué desea agregar en el banner?')
     await expect(panel(page).getByRole('button', { name: /^Publicidad/ })).toBeVisible()
@@ -158,7 +158,7 @@ test.describe('Publicidad: the ads map and the ad panel (#180)', () => {
 
     await page.getByLabel('Nombre (solo lo ve el equipo)').fill('Boletín por WhatsApp')
     // Only a full http(s) address (#166), never a page of our own site.
-    await page.getByLabel('Enlace').fill('/publicidad')
+    await page.getByLabel('Enlace').fill('/ads')
     await page.getByRole('button', { name: 'Guardar' }).click()
     await expect(
       page.getByText('Use una dirección que empiece con http:// o https://.'),
@@ -201,7 +201,7 @@ test.describe('Publicidad: the ads map and the ad panel (#180)', () => {
 
   test('gives focus back to Editar when the drawer closes', async ({ page }) => {
     await ad('Ruta 9 Automotores', -1, 59)
-    await page.goto(admin('/publicidad'))
+    await page.goto(admin('/ads'))
     const edit = card(page, 'Ruta 9 Automotores').getByRole('button', { name: 'Editar' })
     await edit.click()
     await expect(panel(page)).toBeVisible()
@@ -214,7 +214,7 @@ test.describe('Publicidad: the ads map and the ad panel (#180)', () => {
     page,
   }) => {
     await ad('Ruta 9 Automotores', -1, 59)
-    await page.goto(admin('/publicidad'))
+    await page.goto(admin('/ads'))
     await card(page, 'Ruta 9 Automotores').getByRole('button', { name: 'Editar' }).click()
     await expect(panel(page)).toContainText('Columna lateral · 1º')
     await expect(panel(page)).toContainText('Día 2 de 61')
@@ -256,7 +256,7 @@ test.describe('Publicidad: the ads map and the ad panel (#180)', () => {
     await expect(card(page, 'Ruta 9 Automotores')).toHaveCount(0)
 
     await page.getByRole('link', { name: 'Papelera' }).click()
-    await expect(page).toHaveURL(admin('/publicidad?estado=papelera'))
+    await expect(page).toHaveURL(admin('/ads?state=trash'))
     await page.getByLabel('Seleccionar «Ruta 9 Automotores»').check()
     await page.getByRole('button', { name: 'Restaurar' }).click()
     await toast(page, 'Bloque restaurado')

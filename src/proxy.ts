@@ -4,7 +4,7 @@ import { isAdminHost } from '@/utils/adminUrl'
 
 /**
  * One app, two addresses (ADR 0018). On `admin.…` every page is served from src/app/(admin)/admin/…, so the admin's
- * `/notas` is the app's `/admin/notas`; Better Auth's `/api/…` answers only there. On the main address, `/admin…`
+ * `/posts` is the app's `/admin/posts`; Better Auth's `/api/…` answers only there. On the main address, `/admin…`
  * and `/api/…` are not found. Logins are checked by each page and action (requireStaff), not here.
  */
 export function proxy(request: NextRequest) {

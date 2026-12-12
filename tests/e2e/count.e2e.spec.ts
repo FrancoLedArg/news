@@ -25,7 +25,7 @@ test.describe('Reader counts (/count, ADR 0010)', () => {
   }) => {
     const [post] = (await livePostsPage({ page: 1, perPage: 1 })).posts
     const sent = report(page, { post: post.id, source: 'google' })
-    await page.goto(`/nota/${post.slug}`, { referer: 'https://www.google.com/' })
+    await page.goto(`/post/${post.slug}`, { referer: 'https://www.google.com/' })
     expect((await sent).status()).toBe(204)
     expect(
       await postCounts({ kind: 'source', from: today(), to: today(), post: post.id }, ['key']),

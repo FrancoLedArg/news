@@ -26,7 +26,7 @@ export async function MostReadWidget() {
               </span>
               <div>
                 <h3 className="headline line-clamp-3 text-most">
-                  <Link href={`/nota/${post.slug}`}>
+                  <Link href={`/post/${post.slug}`}>
                     <span className="sweep">{post.title}</span>
                   </Link>
                 </h3>

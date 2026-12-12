@@ -52,7 +52,7 @@ test.describe('The post form (#177)', () => {
   test('the photo window opens on Elegir archivo, keeps Shift+Tab inside, and gives focus back', async ({
     page,
   }) => {
-    await page.goto(admin('/notas/nueva'))
+    await page.goto(admin('/posts/new'))
     const cover = page.getByRole('button', { name: 'Foto de portada (obligatorio)' })
     await cover.click()
     const window = page.getByRole('dialog')
@@ -70,14 +70,14 @@ test.describe('The post form (#177)', () => {
   test('saves nothing on opening; the first typing creates the post and moves to its address', async ({
     page,
   }) => {
-    await page.goto(admin('/notas/nueva'))
+    await page.goto(admin('/posts/new'))
     await expect(state(page)).toContainText('Borrador')
     await page.waitForTimeout(2500)
     expect((await adminPostsPage({ page: 1 })).total).toBe(0)
 
     await page.getByLabel('Título').fill('Lluvia en la capital')
-    await page.waitForURL(/\/notas\/\d+$/)
-    await expect(page.getByText('/nota/lluvia-en-la-capital')).toBeVisible()
+    await page.waitForURL(/\/posts\/\d+$/)
+    await expect(page.getByText('/post/lluvia-en-la-capital')).toBeVisible()
     await expect(page.getByText('Escrita por Martín Ruiz')).toBeVisible()
 
     await page.getByRole('textbox', { name: 'Texto' }).fill('Llovió toda la noche.')
@@ -94,7 +94,7 @@ test.describe('The post form (#177)', () => {
     page,
   }) => {
     const { id } = await savePost({ title: 'Lluvia en la capital' }, staffId)
-    await page.goto(admin(`/notas/${id}`))
+    await page.goto(admin(`/posts/${id}`))
     await expect(falta(page).getByRole('button')).toHaveText([
       'Categorías',
       'Bajada',
@@ -122,7 +122,7 @@ test.describe('The post form (#177)', () => {
     await button(page, 'Publicar').click()
     await toast(page, 'Publicada.')
     await expect(state(page)).toContainText('Publicada')
-    await page.goto('/nota/lluvia-en-la-capital')
+    await page.goto('/post/lluvia-en-la-capital')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lluvia en la capital')
     await expect(page.getByText('La plaza, a la mañana.')).toBeVisible()
   })
@@ -131,16 +131,16 @@ test.describe('The post form (#177)', () => {
     page,
   }) => {
     const id = await livePost('Lluvia')
-    await page.goto(admin(`/notas/${id}`))
+    await page.goto(admin(`/posts/${id}`))
     await expect(state(page)).toContainText('Publicada')
     await expect(button(page, 'Publicar cambios')).toBeDisabled()
 
     await page.getByLabel('Título').fill('Lluvia fuerte')
     await expect(state(page)).toContainText('Pendiente')
-    await page.goto('/nota/lluvia')
+    await page.goto('/post/lluvia')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lluvia')
 
-    await page.goto(admin(`/notas/${id}`))
+    await page.goto(admin(`/posts/${id}`))
     const [preview] = await Promise.all([
       page.waitForEvent('popup'),
       button(page, 'Vista previa').click(),
@@ -163,7 +163,7 @@ test.describe('The post form (#177)', () => {
     await button(page, 'Publicar cambios').click()
     await toast(page, 'Cambios publicados.')
     await expect(state(page)).toContainText('Publicada')
-    await page.goto('/nota/lluvia')
+    await page.goto('/post/lluvia')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lluvia fuerte')
   })
 
@@ -171,7 +171,7 @@ test.describe('The post form (#177)', () => {
     page,
   }) => {
     const id = await livePost('Lluvia')
-    await page.goto(admin(`/notas/${id}`))
+    await page.goto(admin(`/posts/${id}`))
     await page.getByLabel('Título').fill('Otro título')
     await expect(state(page)).toContainText('Pendiente')
 
@@ -186,14 +186,14 @@ test.describe('The post form (#177)', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Despublicar' }).click()
     await toast(page, 'Nota despublicada.')
     await expect(button(page, 'Publicar')).toBeVisible()
-    const offline = await page.request.get('/nota/lluvia')
+    const offline = await page.request.get('/post/lluvia')
     expect(offline.status()).toBe(404)
   })
 
   test('creates a category from the form, as a guest, keeping what was typed', async ({ page }) => {
-    await page.goto(admin('/notas/nueva'))
+    await page.goto(admin('/posts/new'))
     await page.getByLabel('Título').fill('Turismo en invierno')
-    await page.waitForURL(/\/notas\/\d+$/)
+    await page.waitForURL(/\/posts\/\d+$/)
     await page.getByLabel('Bajada').fill('Llegan más visitantes.')
     await page.getByRole('button', { name: '+ Nueva categoría' }).click()
     await page.getByLabel('Nombre de la categoría nueva').fill('deportes')
@@ -209,17 +209,17 @@ test.describe('The post form (#177)', () => {
 
   test('sends the post to the Papelera from the ⋯ menu', async ({ page }) => {
     const { id } = await savePost({ title: 'Para borrar' }, staffId)
-    await page.goto(admin(`/notas/${id}`))
+    await page.goto(admin(`/posts/${id}`))
     await page.getByRole('button', { name: 'Más acciones' }).click()
     await page.getByRole('menuitem', { name: 'Mover a la papelera' }).click()
     await toast(page, 'Nota enviada a la Papelera')
-    await page.waitForURL(admin('/notas'))
-    expect((await adminPostsPage({ page: 1, state: 'papelera' })).total).toBe(1)
+    await page.waitForURL(admin('/posts'))
+    expect((await adminPostsPage({ page: 1, state: 'trash' })).total).toBe(1)
   })
 
   test('shows why a save was refused, in Spanish', async ({ page }) => {
     const { id } = await savePost({ title: 'En otra pestaña' }, staffId)
-    await page.goto(admin(`/notas/${id}`))
+    await page.goto(admin(`/posts/${id}`))
     // Someone sends it to the Papelera meanwhile: the next autosave is refused, and says why.
     await trashPost(id)
     await page.getByLabel('Título').fill('En otra pestaña, cambiada')
@@ -229,12 +229,12 @@ test.describe('The post form (#177)', () => {
   })
 
   test('answers a bad or missing post address with the admin’s Spanish 404', async ({ page }) => {
-    for (const path of ['/notas/999999', '/notas/99999999999', '/notas/abc', '/estadisticas/0']) {
+    for (const path of ['/posts/999999', '/posts/99999999999', '/posts/abc', '/stats/0']) {
       await page.goto(admin(path))
       await expect(page.getByRole('heading', { name: 'Página no encontrada' })).toBeVisible()
     }
     // A wrong day in the address falls back to the opening period instead of failing.
-    await page.goto(admin('/estadisticas?periodo=mes&dia=2026-00-10'))
+    await page.goto(admin('/stats?period=month&day=2026-00-10'))
     await expect(page.getByRole('heading', { name: 'Estadísticas', level: 1 })).toBeVisible()
   })
 })

@@ -28,9 +28,9 @@ test.describe('Public pages on a phone (390px)', () => {
 
     const pages = [
       '/',
-      '/pagina/2',
-      `/categoria/${slugify(categoryNames[0])}`,
-      `/nota/${slugify(newest)}`,
+      '/page/2',
+      `/category/${slugify(categoryNames[0])}`,
+      `/post/${slugify(newest)}`,
       '/no-existe',
     ]
     for (const path of pages) {
@@ -50,27 +50,27 @@ test.describe('Public pages on a phone (390px)', () => {
         .first()
         .getAttribute('href')
     }
-    const post = await firstLink('/notas')
+    const post = await firstLink('/posts')
     const pages = [
       '/',
-      '/notas',
-      '/notas?estado=papelera',
-      '/notas/nueva',
+      '/posts',
+      '/posts?state=trash',
+      '/posts/new',
       post!,
-      '/categorias',
-      '/categorias/nueva',
-      (await firstLink('/categorias'))!,
-      '/publicidad',
-      '/publicidad?estado=papelera',
-      '/publicidad/terminadas',
-      '/estadisticas',
-      post!.replace('/notas/', '/estadisticas/'),
+      '/categories',
+      '/categories/new',
+      (await firstLink('/categories'))!,
+      '/ads',
+      '/ads?state=trash',
+      '/ads/ended',
+      '/stats',
+      post!.replace('/posts/', '/stats/'),
       '/staff',
-      '/staff/nuevo',
+      '/staff/new',
       (await firstLink('/staff'))!,
-      '/cuenta',
-      '/datos-del-sitio',
-      post!.replace('/notas/', '/vista-previa/'),
+      '/account',
+      '/site-data',
+      post!.replace('/posts/', '/preview/'),
     ]
     for (const path of pages) {
       await page.goto(admin(path))

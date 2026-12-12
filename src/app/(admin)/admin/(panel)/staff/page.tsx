@@ -19,7 +19,7 @@ export default async function StaffPage() {
       crumbs={[{ label: 'Staff' }]}
       description="Las personas que pueden entrar al panel."
       actions={
-        <AdminLink href="/staff/nuevo" className="btn">
+        <AdminLink href="/staff/new" className="btn">
           <HugeiconsIcon icon={Add01Icon} size={16} strokeWidth={2.2} aria-hidden="true" />
           Nuevo Staff
         </AdminLink>

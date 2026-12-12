@@ -28,7 +28,7 @@ async function tabThroughCategories(page: Page, stop: string) {
 test.describe('The header and menu (#90, #93)', () => {
   test('the bar has the logo, YouTube and Menú, and no categories', async ({ page }) => {
     await seedSite()
-    await page.goto('/categoria/deportes')
+    await page.goto('/category/deportes')
     const header = page.getByRole('banner')
     await expect(header.getByRole('link', { name: 'BOTICA, portada' })).toHaveAttribute('href', '/')
     await expect(header.getByRole('link', { name: /YouTube/ })).toHaveAttribute(
@@ -80,7 +80,7 @@ test.describe('The header and menu (#90, #93)', () => {
       .getByRole('navigation', { name: 'Categorías' })
       .getByRole('link', { name: 'Interior' })
       .click()
-    await expect(page).toHaveURL('/categoria/interior')
+    await expect(page).toHaveURL('/category/interior')
     await expect(page.locator('#menu')).toHaveCount(0)
   })
 

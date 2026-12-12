@@ -42,7 +42,7 @@ test.describe('The photo window (#175, 1B v3/v4)', () => {
     await emptyDatabase()
     const { email } = await seedStaff('guest')
     await login(page, email)
-    await page.goto(admin('/prueba-foto'))
+    await page.goto(admin('/photo-test'))
   })
 
   test('starts with a drop area, refuses files that are not photos, and crops what staff frame', async ({

@@ -6,7 +6,7 @@ const start = '2026-01-01' // the first counted day
 
 describe('period: the chosen Semana / Mes / Año, compared with the same days of the one before', () => {
   it('compares a month in progress with the same days of the month before', () => {
-    const p = period('mes', '2026-11-15', '2026-11-15', start)
+    const p = period('month', '2026-11-15', '2026-11-15', start)
     expect(p).toMatchObject({ from: '2026-11-01', to: '2026-11-15', label: 'Noviembre 2026' })
     expect(p.prev).toEqual({ from: '2026-10-01', to: '2026-10-15', end: '2026-10-31' })
     expect(p.vs).toBe('el 1 al 15 de octubre')
@@ -15,7 +15,7 @@ describe('period: the chosen Semana / Mes / Año, compared with the same days of
   })
 
   it('compares a whole month with the whole month before, even a shorter one', () => {
-    const p = period('mes', '2026-03-10', '2026-11-15', start)
+    const p = period('month', '2026-03-10', '2026-11-15', start)
     expect(p).toMatchObject({ from: '2026-03-01', to: '2026-03-31', current: false })
     expect(p.prev).toMatchObject({ from: '2026-02-01', to: '2026-02-28' })
     expect(p.vs).toBe('febrero')
@@ -25,7 +25,7 @@ describe('period: the chosen Semana / Mes / Año, compared with the same days of
 
   it('runs a week from Monday to Sunday', () => {
     // Wednesday 2/12/2026
-    const p = period('semana', '2026-12-02', '2026-12-02', start)
+    const p = period('week', '2026-12-02', '2026-12-02', start)
     expect(p).toMatchObject({ from: '2026-11-30', to: '2026-12-02', end: '2026-12-06' })
     expect(p.prev).toMatchObject({ from: '2026-11-23', to: '2026-11-25' })
     expect(p.label).toBe('30/11 al 6/12')
@@ -33,18 +33,18 @@ describe('period: the chosen Semana / Mes / Año, compared with the same days of
   })
 
   it('has no comparison and no step back before the counting started', () => {
-    const year = period('ano', '2026-06-01', '2026-12-02', start)
+    const year = period('year', '2026-06-01', '2026-12-02', start)
     expect(year).toMatchObject({ from: '2026-01-01', to: '2026-12-02', label: '2026' })
     expect(year.prev).toBeNull()
     expect(year.back).toBeNull()
 
-    const firstMonth = period('mes', '2026-01-20', '2026-12-02', start)
+    const firstMonth = period('month', '2026-01-20', '2026-12-02', start)
     expect(firstMonth.prev).toBeNull()
     expect(firstMonth.back).toBeNull()
   })
 
   it('never goes past today', () => {
-    expect(period('mes', '2027-02-01', '2026-12-02', start).from).toBe('2026-12-01')
+    expect(period('month', '2027-02-01', '2026-12-02', start).from).toBe('2026-12-01')
   })
 })
 
@@ -132,10 +132,10 @@ describe('placeShares: Desde dónde leen', () => {
 
 describe('periodName: what a "promedio" line compares against (#171)', () => {
   it('names the shown period', () => {
-    expect(periodName(period('mes', '2026-11-15', '2026-11-20', start))).toBe('noviembre de 2026')
-    expect(periodName(period('semana', '2026-12-02', '2026-12-02', start))).toBe(
+    expect(periodName(period('month', '2026-11-15', '2026-11-20', start))).toBe('noviembre de 2026')
+    expect(periodName(period('week', '2026-12-02', '2026-12-02', start))).toBe(
       'la semana del 30/11 al 6/12',
     )
-    expect(periodName(period('ano', '2026-06-01', '2026-12-02', start))).toBe('2026')
+    expect(periodName(period('year', '2026-06-01', '2026-12-02', start))).toBe('2026')
   })
 })

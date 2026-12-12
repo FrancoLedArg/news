@@ -23,7 +23,7 @@ test.describe('Home', () => {
     await expect(pages.getByRole('link')).toHaveText(['2', '3', 'Siguiente ›'])
     await expect(pages.locator('[aria-current="page"]')).toHaveText('1')
     await pages.getByRole('link', { name: 'Siguiente' }).click()
-    await expect(page).toHaveURL('/pagina/2')
+    await expect(page).toHaveURL('/page/2')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lo último · Página 2 de 3')
     await expect(headlines).toHaveText(titles.slice(12, 24))
 
@@ -32,8 +32,8 @@ test.describe('Home', () => {
     await expect(pages.getByRole('link', { name: 'Siguiente' })).toHaveCount(0)
     await pages.getByRole('link', { name: '1' }).click()
     await expect(page).toHaveURL('/')
-    expect((await page.goto('/pagina/4'))?.status()).toBe(404)
-    expect((await page.goto('/pagina/cero'))?.status()).toBe(404)
+    expect((await page.goto('/page/4'))?.status()).toBe(404)
+    expect((await page.goto('/page/cero'))?.status()).toBe(404)
   })
 
   test('each card shows its post’s first category and age', async ({ page }) => {

@@ -188,7 +188,7 @@ describe('Estadísticas (#112)', () => {
   })
 
   it('ranks posts by visits in their first 7 days and compares with the same days before', async () => {
-    const s = await readStats('mes', '2026-03-10', now)
+    const s = await readStats('month', '2026-03-10', now)
 
     expect(s.period).toMatchObject({ from: '2026-03-01', to: '2026-03-20' })
     expect(s).toMatchObject({
@@ -223,7 +223,7 @@ describe('Estadísticas (#112)', () => {
     expect(await readPostStats(ids.Old, now)).toMatchObject({ old: true, firstWeekVisits: null })
     expect((await readPostStats(ids.A, now))?.old).toBe(false)
     // Old went up in January, before the first counted day (1 February): it never ranks.
-    const january = await readStats('mes', '2026-01-15', now)
+    const january = await readStats('month', '2026-01-15', now)
     expect(january.best).toEqual([])
     expect(january.counting).toBe(0)
   })

@@ -137,7 +137,7 @@ function Categories({ categories }: { categories: Category[] }) {
           {categories.map((category, i) => (
             <li key={category.id} className={hidden(i)}>
               <Link
-                href={`/categoria/${category.slug}`}
+                href={`/category/${category.slug}`}
                 className="group flex min-h-12 items-center justify-between gap-3 border-b border-rule text-menu font-medium text-ink min-[900px]:h-12 min-[900px]:text-menu-wide"
               >
                 <span className="sweep">{category.name}</span>

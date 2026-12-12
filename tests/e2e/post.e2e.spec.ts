@@ -58,7 +58,7 @@ test.describe('Post page', () => {
     // WhatsApp opens in a new tab; the test never leaves for the real site.
     await context.route('https://wa.me/**', (route) => route.abort())
     const [post] = (await livePostsPage({ page: 1, perPage: 1 })).posts
-    await page.goto(`/nota/${post.slug}`)
+    await page.goto(`/post/${post.slug}`)
     const top = page.getByRole('article').first().locator('header')
 
     const copied = report(page, { post: post.id, network: 'copy' })
@@ -66,7 +66,7 @@ test.describe('Post page', () => {
     expect((await copied).status()).toBe(204)
     await expect(top.getByRole('button', { name: 'Enlace copiado' })).toBeVisible()
     expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
-      new RegExp(`/nota/${post.slug}$`),
+      new RegExp(`/post/${post.slug}$`),
     )
 
     const shared = report(page, { post: post.id, network: 'whatsapp' })
@@ -84,7 +84,7 @@ test.describe('Post page', () => {
       categoryIds: [],
       publishedAt: new Date(),
     })
-    await page.goto('/nota/con-autora')
+    await page.goto('/post/con-autora')
     await expect(page.getByRole('article').first().getByText('Por Carla Juárez')).toHaveCount(2)
   })
 
@@ -98,7 +98,7 @@ test.describe('Post page', () => {
       categoryIds: [],
       publishedAt: new Date(),
     })
-    await page.goto('/nota/solo-el-credito')
+    await page.goto('/post/solo-el-credito')
     await expect(page.locator('header figcaption')).toHaveText('Foto: Diego Paz')
   })
 
@@ -127,7 +127,7 @@ test.describe('Post page', () => {
       asked.push(route.request().url())
       return route.abort()
     })
-    await page.goto('/nota/con-un-posteo')
+    await page.goto('/post/con-un-posteo')
     const link = page.getByRole('link', { name: 'Ver la publicación en Instagram' })
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     expect(asked).toEqual([])
@@ -168,13 +168,13 @@ test.describe('Post page', () => {
         return route.fulfill({ contentType: 'text/javascript', body: '' })
       })
     }
-    await page.goto('/nota/con-facebook-e-instagram')
+    await page.goto('/post/con-facebook-e-instagram')
     await expect.poll(() => loaded).toEqual(['instagram', 'facebook'])
   })
 
   test('a post that was never published is not found', async ({ page }) => {
     await addPost({ title: 'Borrador secreto', summary: 'Bajada', categoryIds: [] })
-    const response = await page.goto('/nota/borrador-secreto')
+    const response = await page.goto('/post/borrador-secreto')
     expect(response?.status()).toBe(404)
     await expect(page.getByRole('heading', { name: 'Nota no encontrada' })).toBeVisible()
   })
@@ -197,7 +197,7 @@ test.describe('Post page', () => {
       categoryIds: [lonely.id],
       publishedAt: new Date(),
     })
-    await page.goto('/nota/nota-sola-en-su-categoria')
+    await page.goto('/post/nota-sola-en-su-categoria')
     await expect(page.getByRole('heading', { name: 'Seguí leyendo' })).toBeVisible()
     await expect(keepReading(page)).toHaveText(titles.slice(0, 3))
   })

@@ -58,7 +58,7 @@ describe('only what the site shows (#169)', () => {
       $getRoot().append(
         $createParagraphNode().append(
           $createLinkNode('mailto:a@b.com').append($createTextNode('escribanos')),
-          $createLinkNode('/nota/otra').append($createTextNode(' y otra')),
+          $createLinkNode('/post/otra').append($createTextNode(' y otra')),
           $createLinkNode('https://botica.com.ar').append($createTextNode(' bien')),
         ),
       )

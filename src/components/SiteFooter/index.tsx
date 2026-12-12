@@ -8,7 +8,7 @@ import { readSocialLinks } from '@/utils/db/socialLinks'
 // The fixed pages don't exist yet (#101 waits on the client): 404s until then, and #101 may change the addresses.
 const newsroom = [
   ['Sobre nosotros', '/sobre-nosotros'],
-  ['Publicidad', '/publicidad'],
+  ['Publicidad', '/ads'],
   ['Contacto', '/contacto'],
 ]
 const legal = [

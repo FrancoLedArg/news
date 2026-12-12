@@ -356,9 +356,9 @@ describe('The admin’s post list and Papelera (#176)', () => {
       ['Con cambios', 'pendiente', true],
       ['Nunca publicada', 'borrador', false],
     ])
-    expect(await titles({ state: 'borradores' })).toEqual(['Nunca publicada'])
-    expect(await titles({ state: 'pendientes' })).toEqual(['Despublicada', 'Con cambios'])
-    expect(await titles({ state: 'publicadas' })).toEqual(['En el sitio'])
+    expect(await titles({ state: 'drafts' })).toEqual(['Nunca publicada'])
+    expect(await titles({ state: 'pending' })).toEqual(['Despublicada', 'Con cambios'])
+    expect(await titles({ state: 'published' })).toEqual(['En el sitio'])
     expect(await openPostsCount()).toBe(3)
   })
 
@@ -400,7 +400,7 @@ describe('The admin’s post list and Papelera (#176)', () => {
     expect(await livePost('choque-en-la-ruta')).toBeUndefined()
     expect(await titles()).toEqual([])
     expect(await openPostsCount()).toBe(0)
-    const trash = await list({ state: 'papelera' })
+    const trash = await list({ state: 'trash' })
     expect(trash.posts.map((p) => [p.title, p.state, p.live])).toEqual([
       ['Choque en la ruta', 'publicada', false],
     ])
@@ -437,7 +437,7 @@ describe('The admin’s post list and Papelera (#176)', () => {
     await restorePosts([live.id, draft.id])
 
     expect(await livePost('estaba-publicada')).toBeUndefined()
-    expect((await list({ state: 'papelera' })).total).toBe(0)
+    expect((await list({ state: 'trash' })).total).toBe(0)
     const { posts } = await list()
     expect(posts.map((p) => [p.title, p.state, p.slug, p.publishedAt])).toEqual([
       ['Era borrador', 'borrador', 'era-borrador', null],
@@ -454,7 +454,7 @@ describe('The admin’s post list and Papelera (#176)', () => {
 
     await trashPost(trashed.id)
     await deletePostsForever([trashed.id])
-    expect((await list({ state: 'papelera' })).total).toBe(0)
+    expect((await list({ state: 'trash' })).total).toBe(0)
     expect(await titles()).toEqual(['Buena'])
     // Its address is free again.
     const again = await addPost({ title: 'Repetida', summary: 'B', categoryIds: [] })

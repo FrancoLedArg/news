@@ -31,13 +31,13 @@ test.describe('Categorías in the admin (#179)', () => {
     await addCategory({ name: 'Turismo' })
     await post('Una', [politica.id])
     await post('Dos', [deportes.id, politica.id])
-    await asAdmin(page, '/categorias')
+    await asAdmin(page, '/categories')
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Categorías')
     await expect(rows(page)).toHaveText([
-      /^Deportes—1\/categoria\/deportes$/,
-      /^PolíticaGobierno y concejos\.2\/categoria\/politica$/,
-      /^Turismo—0\/categoria\/turismo$/,
+      /^Deportes—1\/category\/deportes$/,
+      /^PolíticaGobierno y concejos\.2\/category\/politica$/,
+      /^Turismo—0\/category\/turismo$/,
     ])
     await expect(page.getByText('3 categorías')).toBeVisible()
 
@@ -49,7 +49,7 @@ test.describe('Categorías in the admin (#179)', () => {
 
   test('creates a category, checking the name first', async ({ page }) => {
     await addCategory({ name: 'Deportes' })
-    await asAdmin(page, '/categorias')
+    await asAdmin(page, '/categories')
     await page.getByRole('link', { name: 'Nueva categoría' }).click()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nueva categoría')
     await expect(
@@ -63,36 +63,36 @@ test.describe('Categorías in the admin (#179)', () => {
     await expect(page.getByText('Ya existe una categoría con ese nombre.')).toBeVisible()
 
     await page.getByLabel('Nombre').fill('Interior Provincial')
-    await expect(page.getByText('/categoria/interior-provincial')).toBeVisible()
+    await expect(page.getByText('/category/interior-provincial')).toBeVisible()
     await page.getByLabel('Descripción').fill('Los pueblos.')
     await expect(page.getByText('12 / 160')).toBeVisible()
     await save(page)
     await toast(page, 'Categoría creada')
-    await expect(page).toHaveURL(/\/categorias\/\d+$/)
+    await expect(page).toHaveURL(/\/categories\/\d+$/)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Interior Provincial')
   })
 
   test('renaming moves the address, and the old one still leads there', async ({ page }) => {
     const { id } = await addCategory({ name: 'Policial' })
-    await asAdmin(page, `/categorias/${id}`)
+    await asAdmin(page, `/categories/${id}`)
 
     await page.getByLabel('Nombre').fill('Policiales')
     await save(page)
     await toast(page, 'Cambios guardados')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Policiales')
-    await expect(page.getByText('/categoria/policiales', { exact: true })).toBeVisible()
-    const olds = page.getByRole('list').filter({ hasText: '/categoria/policial' })
-    await expect(olds).toHaveText('/categoria/policial')
+    await expect(page.getByText('/category/policiales', { exact: true })).toBeVisible()
+    const olds = page.getByRole('list').filter({ hasText: '/category/policial' })
+    await expect(olds).toHaveText('/category/policial')
 
     // The public site, on the main address.
-    await page.goto('/categoria/policial')
-    await expect(page).toHaveURL('/categoria/policiales')
+    await page.goto('/category/policial')
+    await expect(page).toHaveURL('/category/policiales')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Policiales')
   })
 
   test('asks before leaving with unsaved changes', async ({ page }) => {
     const { id } = await addCategory({ name: 'Salud' })
-    await asAdmin(page, `/categorias/${id}`)
+    await asAdmin(page, `/categories/${id}`)
 
     await page.getByLabel('Descripción').fill('Hospitales.')
     await page
@@ -108,20 +108,20 @@ test.describe('Categorías in the admin (#179)', () => {
       .getByRole('link', { name: 'Categorías' })
       .click()
     await box.getByRole('button', { name: 'Salir' }).click()
-    await expect(page).toHaveURL(admin('/categorias'))
+    await expect(page).toHaveURL(admin('/categories'))
   })
 
   test('deletes a category without posts after a simple confirm', async ({ page }) => {
     const { id } = await addCategory({ name: 'Turismo' })
     await addCategory({ name: 'Deportes' })
-    await asAdmin(page, `/categorias/${id}`)
+    await asAdmin(page, `/categories/${id}`)
 
     await page.getByRole('button', { name: 'Eliminar' }).click()
     const box = page.getByRole('alertdialog', { name: '¿Eliminar Turismo?' })
     await expect(box).toHaveAccessibleDescription('No tiene notas. Deja de verse en el menú.')
     await box.getByRole('button', { name: 'Eliminar' }).click()
     await toast(page, 'Categoría eliminada')
-    await expect(page).toHaveURL(admin('/categorias'))
+    await expect(page).toHaveURL(admin('/categories'))
     await expect(rows(page)).toHaveCount(1)
   })
 
@@ -132,7 +132,7 @@ test.describe('Categorías in the admin (#179)', () => {
     await post('Solo fútbol', [futbol.id])
     await post('Fútbol y policiales', [futbol.id, policiales.id])
     await post('Ya en deportes', [deportes.id, futbol.id])
-    await asAdmin(page, `/categorias/${futbol.id}`)
+    await asAdmin(page, `/categories/${futbol.id}`)
 
     await page.getByRole('button', { name: 'Eliminar' }).click()
     const box = page.getByRole('alertdialog', { name: '¿Eliminar Fútbol?' })
@@ -141,7 +141,7 @@ test.describe('Categorías in the admin (#179)', () => {
     await expect(box).toContainText(
       '2 notas pasan a Deportes.1 ya está en Deportes: solo pierde Fútbol.',
     )
-    await expect(box).toContainText('La dirección /categoria/futbol pasa a llevar a Deportes.')
+    await expect(box).toContainText('La dirección /category/futbol pasa a llevar a Deportes.')
     await box.getByLabel('Pasar las notas a').selectOption('Policiales')
     await expect(box).toContainText('2 notas pasan a Policiales.1 ya está en Policiales')
     await box.getByLabel('Pasar las notas a').selectOption('Deportes')
@@ -149,14 +149,14 @@ test.describe('Categorías in the admin (#179)', () => {
 
     await toast(page, 'Categoría eliminada')
     await expect(rows(page)).toHaveText([/^Deportes—3/, /^Policiales—1/])
-    await page.goto('/categoria/futbol')
-    await expect(page).toHaveURL('/categoria/deportes')
+    await page.goto('/category/futbol')
+    await expect(page).toHaveURL('/category/deportes')
   })
 
   test('is not for guests', async ({ page }) => {
     const { id } = await addCategory({ name: 'Deportes' })
     await login(page, (await seedStaff('guest')).email)
-    for (const path of ['/categorias', '/categorias/nueva', `/categorias/${id}`]) {
+    for (const path of ['/categories', '/categories/new', `/categories/${id}`]) {
       await page.goto(admin(path))
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sin permiso')
     }

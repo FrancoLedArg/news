@@ -70,7 +70,7 @@ export default async function StartPage() {
       description={<span className="text-[14px]">{today[0].toUpperCase() + today.slice(1)}</span>}
       actions={
         <div className="flex gap-2 max-lg:w-full">
-          <AdminLink href="/notas/nueva" className="btn max-lg:flex-1">
+          <AdminLink href="/posts/new" className="btn max-lg:flex-1">
             {icon(Add01Icon)}
             Nueva nota
           </AdminLink>
@@ -119,7 +119,7 @@ export default async function StartPage() {
               heading="h2"
               size="side"
               alert={counts.endsToday > 0}
-              more={{ href: '/publicidad', label: 'Revisar' }}
+              more={{ href: '/ads', label: 'Revisar' }}
             >
               <ul className="grid gap-2.5">
                 {(Object.keys(rowTone) as (keyof typeof rowTone)[]).map((state) => (
@@ -147,7 +147,7 @@ export default async function StartPage() {
               <b className="text-[32px] leading-none font-semibold tracking-[-0.02em] tabular-nums">
                 {number(drafts)}
               </b>
-              <MoreLink href="/notas" label="Ver" />
+              <MoreLink href="/posts" label="Ver" />
             </div>
           </Card>
           <Service icon={Sun03Icon} name="Clima" source="SMN" health={health.weather} />

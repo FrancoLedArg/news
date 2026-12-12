@@ -17,7 +17,7 @@ test.describe('The footer (#95)', () => {
 
     const fixedPages = [
       ['Sobre nosotros', '/sobre-nosotros'],
-      ['Publicidad', '/publicidad'],
+      ['Publicidad', '/ads'],
       ['Contacto', '/contacto'],
       ['Términos y condiciones', '/terminos-y-condiciones'],
       ['Política de privacidad', '/politica-de-privacidad'],

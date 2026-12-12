@@ -44,7 +44,7 @@ const formatDate = new Intl.DateTimeFormat('es-AR', {
  */
 export function PostPage({ post, countVisit = true }: { post: PagePost; countVisit?: boolean }) {
   const title = post.title ?? ''
-  const url = new URL(`/nota/${post.slug}`, env.SITE_URL).href
+  const url = new URL(`/post/${post.slug}`, env.SITE_URL).href
   const [category] = post.categories
   const share = (className: string) => (
     <ShareStrip post={post.id} url={url} title={title} counted={countVisit} className={className} />
@@ -55,7 +55,7 @@ export function PostPage({ post, countVisit = true }: { post: PagePost; countVis
       <header className="page grid justify-items-center gap-4 pt-7 text-center">
         <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5">
           {category && (
-            <Link href={`/categoria/${category.slug}`} className="label text-ink">
+            <Link href={`/category/${category.slug}`} className="label text-ink">
               {category.name}
             </Link>
           )}

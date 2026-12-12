@@ -18,13 +18,13 @@ describe('adminUrl', () => {
 
 describe('safeRedirect', () => {
   it('keeps a path on the admin', () => {
-    expect(safeRedirect('/notas?estado=papelera')).toBe('/notas?estado=papelera')
+    expect(safeRedirect('/posts?state=trash')).toBe('/posts?state=trash')
   })
 
   it('sends everything else to the start screen', () => {
     for (const value of [
       undefined,
-      ['/notas', '/staff'],
+      ['/posts', '/staff'],
       '',
       'https://evil.com',
       '//evil.com',

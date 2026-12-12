@@ -53,7 +53,7 @@ export function blocksForMap() {
 
 export type MapRow = Awaited<ReturnType<typeof blocksForMap>>[number]
 
-/** The blocks' Papelera (`/publicidad?estado=papelera`), the last one sent first. */
+/** The blocks' Papelera (`/ads?state=trash`), the last one sent first. */
 export function blocksInTrash() {
   return db.query.blocks.findMany({
     where: isNotNull(blocks.deletedAt),

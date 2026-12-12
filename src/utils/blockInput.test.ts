@@ -10,7 +10,7 @@ describe('blockFormSchema: the ad panel’s link', () => {
     expect(promo('https://example.com/a').success).toBe(true)
     expect(promo('http://example.com').success).toBe(true)
     expect(promo('').success).toBe(true)
-    expect(promo('/publicidad').success).toBe(false)
+    expect(promo('/ads').success).toBe(false)
     expect(promo('ftp://example.com').success).toBe(false)
     expect(promo('//evil.example').success).toBe(false)
     expect(promo('javascript:alert(1)').success).toBe(false)
