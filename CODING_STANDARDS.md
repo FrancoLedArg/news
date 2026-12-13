@@ -55,6 +55,9 @@ One tool for each job (ADR 0021 says why); versions and Context7 IDs are in `doc
 - Every write is a server action. The action checks the login through its Better Auth middleware, parses its input with the schema from `src/lib/validation/`, then does its own Drizzle work and rules: it finds the row before changing it, and refuses what a rule forbids. A helper exists only when two actions need exactly the same rule.
 - An action refuses in the documented ways: `returnValidationErrors` for one field, `returnServerError` with a Spanish message for staff when a rule forbids the change. Anything unexpected goes through `handleServerError`, which logs it and returns a general message.
 - Admin pages check the login in each `page.tsx`; a layout does not re-run on navigation, so it does not guard a page.
+- The site's cached reads use `'use cache'` with `cacheTag` naming each table they read, and `cacheLife('max')` unless they depend on time, as Next's caching guide shows.
+- An action that changes something readers see calls `updateTag` with each table it writes. Draft saves and reader counts refresh nothing.
+- Code that reads the session, headers, `params` or `searchParams` renders inside `<Suspense>` (a `loading.tsx` counts), as Next's caching guide requires.
 
 ## Tests
 
