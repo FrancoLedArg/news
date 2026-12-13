@@ -3,3 +3,4 @@
 .claude/
 .impeccable/
 pnpm-lock.yaml
+src/lib/db/migrations/
