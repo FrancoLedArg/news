@@ -11,7 +11,7 @@ Each package is pinned to an exact version in `package.json`. The versions below
 | `pg` | 8.23.1 | — | The Postgres driver under Drizzle. |
 | `better-auth` | 1.7.30 | `/better-auth/better-auth` | Context7's docs stop at 1.6; check the 1.7 changelog for anything new, or read `node_modules/better-auth/dist`. Its CLI is the `auth` package at the same version, run by `pnpm auth:generate` (not installed). |
 | `zod` | 4.6.7 | `/colinhacks/zod` | Zod 4: `import * as z from 'zod'`, `z.url()`, `z.looseObject()`. |
-| `@t3-oss/env-nextjs` | 0.13.11 | `/t3-oss/t3-env` | `src/config/env.ts`. |
+| `@t3-oss/env-nextjs` | 0.13.11 | `/t3-oss/t3-env` | `src/env.ts`, imported in `next.config.ts`. |
 | `next-safe-action` | 8.7.4 | `/next-safe-action/next-safe-action` | Server actions in `src/actions/`. |
 | `react-hook-form` | 7.93.0 | `/react-hook-form/documentation` | No agent skill: look up the exact case in Context7. |
 | `@hookform/resolvers` | 7.0.15 | `/react-hook-form/resolvers` | 7.x. |
