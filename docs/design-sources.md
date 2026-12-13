@@ -59,7 +59,9 @@ The old build of the redesign: spec #157, tickets #158–#163.
 
 ## ADRs
 
-In force: 0010, 0013, 0015, 0016, 0017, 0018, 0019, 0020. The superseded ones (0001–0009, 0011, 0012, 0014) were removed; they are at the tag `old-app`.
+In force: 0010, 0013, 0016, 0017, 0018, 0020, 0021. The superseded ones (0001–0009, 0011, 0012, 0014, 0015, 0019) were removed; they are at the tag `old-app`.
+
+Hosting, for the launch (outside the rewrite map): ADR 0015 at `old-app` kept ADR 0001's setup, one Docker Compose stack (the app, PostgreSQL, Caddy and the cron timer) on one DonWeb VPS behind Cloudflare, images on the VPS disk, built on GitHub Actions, backups by DonWeb, errors to Sentry.
 
 ## Not linked from any issue
 
