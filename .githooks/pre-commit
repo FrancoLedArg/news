@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Turned on by `pnpm install`, through the prepare script.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+# Without --no-renames, a code file renamed to .md would list only its new name.
+staged="$(git diff --cached --name-only --no-renames -z | tr '\0' '\n')"
+if [ -n "$staged" ] && ! grep -qv '\.md$' <<<"$staged"; then
+  echo "pre-commit: only .md files are staged, so only Prettier checks them"
+  git diff --cached --name-only --no-renames --diff-filter=d -z | xargs -0 -r pnpm exec prettier --check
+  exit
+fi
+
+exec pnpm check

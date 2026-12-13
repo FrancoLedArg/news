@@ -10,7 +10,7 @@ mkdir -p ~/.config/news
 [ -e ~/.config/news/.env ] || sed -e "s/change-me/$(openssl rand -hex 24)/g" .env.example > ~/.config/news/.env
 chmod 600 ~/.config/news/.env
 ln -s ~/.config/news/.env .env        # the app reads secrets through this link
-pnpm install
+pnpm install                          # also turns on the pre-commit hook
 pnpm exec playwright install chromium
 docker compose up -d --wait
 pnpm db:migrate                       # creates the database and applies the migrations
@@ -30,9 +30,9 @@ pnpm dev                              # the app on http://localhost:3000
 - Settings and secrets live only in `~/.config/news/.env` (`.env.example` lists them). `src/env.ts` checks them: a missing or malformed one stops `pnpm dev` and `pnpm build`. A worktree needs its own `.env` link to it. Never print, commit or post its values.
 - One PostgreSQL server (Compose project `news`) is shared by every copy of the repo. Each copy uses its own database by setting `DATABASE_URL`, and `pnpm db:migrate`, `pnpm seed` and the tests create a missing database by themselves. With `NODE_ENV=production`, `pnpm db:migrate` refuses to create one: there a missing database means a wrong `DATABASE_URL`.
 - Schema: change `src/lib/db/schema.ts`, run `pnpm db:generate`, read and commit the new SQL file in `src/lib/db/migrations/`, then `pnpm db:migrate`. After pulling, run `pnpm db:migrate` too. Never `drizzle-kit push`.
-- Checks: `pnpm typecheck`, `pnpm lint`, `pnpm format:check` (`pnpm format` writes the formatting) and `pnpm build`.
+- Checks: `pnpm check` runs them all, cheapest first, and stops at the first failure: `pnpm typecheck` (route types, then TypeScript), `pnpm lint`, `pnpm format:check` (`pnpm format` writes the formatting), the migration check (`pnpm db:generate` must write nothing; if it writes, the check puts the migrations folder back and fails), `pnpm test:int`, `pnpm build` and `pnpm test:e2e`. It needs Docker and stops at once if `pnpm dev` is running in the same folder. It uses its own database, `news_checks`, rebuilt every run (the tests add `_test` and `_e2e` to it), and port 3100, never your dev data. Two copies of the repo running it at once take turns.
+- The git pre-commit hook runs `pnpm check`; when every staged file is `.md`, it runs only `prettier --check` on them. `pnpm install` turns it on (`core.hooksPath` set to `.githooks`). Never skip it with `--no-verify`: fix what fails.
 - Tests: `pnpm test:int` (Vitest, every `*.test.ts` in `src/` and `tests/`) and `pnpm test:e2e` (Playwright, `tests/e2e/`, one file per screen). Playwright starts its own `pnpm dev` on `PORT`, default 3001, and runs the files in `tests/e2e/site/` on `localhost` and those in `tests/e2e/admin/` on `admin.localhost`. Each empties and migrates a test database of its own before it runs, never your dev data: the `.env` database's name plus `_test` for Vitest (`news_test`) and `_e2e` for Playwright (`news_e2e`). Next.js allows one `pnpm dev` per folder, so stop yours before running browser tests in the same folder.
-- After switching branches, run `rm -rf .next/types .next/dev/types` before `pnpm build`. Old route types left by `pnpm dev` make the build fail.
 
 ## The production setup on the laptop
 

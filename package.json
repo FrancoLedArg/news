@@ -7,15 +7,17 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "check": "scripts/check.sh",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test:int": "vitest run",
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
-    "seed": "tsx scripts/seed.ts"
+    "seed": "tsx scripts/seed.ts",
+    "prepare": "git config core.hooksPath .githooks"
   },
   "dependencies": {
     "@t3-oss/env-nextjs": "0.13.11",
