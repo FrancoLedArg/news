@@ -18,23 +18,26 @@ How a ticket is built and how code is written here. Decisions and their reasons 
 
 One tool for each job (ADR 0021 says why); versions and Context7 IDs are in `docs/libraries.md`. Code that does one of these jobs another way is a bug, even when the tests pass. Before writing, look up the tool's documented way for that exact case.
 
-| Job | Tool | Done right |
-| --- | --- | --- |
-| App and routing | Next.js | Read `node_modules/next/dist/docs/` for the installed version first. |
-| Database | PostgreSQL through Drizzle | Every schema change ships with its migration. |
-| Server actions | next-safe-action | Every action is a next-safe-action action. |
-| Forms | React Hook Form, `@next-safe-action/adapter-react-hook-form`, `@hookform/resolvers/zod` | Values and errors live in the form. Look up the documented way for the case: a form that saves through an action (`useHookFormAction`), parts of a form in child components (`FormProvider` + `useFormContext`), a custom control (`useController`), a list of fields (`useFieldArray`), several steps (the "Multi-step forms" page). |
-| Outside data | zod | Action input, settings, fetched JSON and URL params are parsed with a zod schema before use. |
-| Settings and secrets | t3-env | Read through the checked `env`, never `process.env`. |
-| Login | Better Auth | `authClient` in the browser, `auth` on the server. |
-| Admin UI | shadcn/ui on Base UI, Tailwind | Screens use only the design system's components, styled to look A. A missing part is built from shadcn's Base UI bases and joins the system. Load the `shadcn` skill. |
-| Site UI | Tailwind, React Bits Pro | Our own JSX. React Bits Pro components live in `src/components/react-bits-pro/` as installed, and are changed only there. Interactive controls (menus, dialogs) use shadcn's Base UI bases with the site's look. |
-| Icons | Hugeicons | The only icon set, also set as shadcn's `iconLibrary`. |
-| Editor | Lexical | Extensions, as the docs for the installed version show. |
-| Images | sharp | |
-| Animation | motion | `motion/react`. |
-| Dark mode | next-themes | Set up as the shadcn docs show. |
-| Email | resend | |
+- **App and routing**: Next.js. Read `node_modules/next/dist/docs/` for the installed version first.
+- **Database**: PostgreSQL through Drizzle. Every schema change ships with its migration.
+- **Server actions**: next-safe-action. Every action is a next-safe-action action.
+- **Forms**: React Hook Form, `@next-safe-action/adapter-react-hook-form`, `@hookform/resolvers/zod`. Values and errors live in the form. Look up the documented way for the case:
+  - a form that saves through an action: `useHookFormAction`
+  - parts of a form in child components: `FormProvider` + `useFormContext`
+  - a custom control: `useController`
+  - a list of fields: `useFieldArray`
+  - several steps: the "Multi-step forms" page
+- **Outside data**: zod. Action input, settings, fetched JSON and URL params are parsed with a zod schema before use.
+- **Settings and secrets**: t3-env. Read through the checked `env`, never `process.env`.
+- **Login**: Better Auth. `authClient` in the browser, `auth` on the server.
+- **Admin UI**: shadcn/ui on Base UI, Tailwind. Screens use only the design system's components, styled to look A. A missing part is built from shadcn's Base UI bases and joins the system. Load the `shadcn` skill.
+- **Site UI**: Tailwind, React Bits Pro. Our own JSX. React Bits Pro components live in `src/components/react-bits-pro/` as installed, and are changed only there. Interactive controls (menus, dialogs) use shadcn's Base UI bases with the site's look.
+- **Icons**: Hugeicons. The only icon set, also set as shadcn's `iconLibrary`.
+- **Editor**: Lexical. Extensions, as the docs for the installed version show.
+- **Images**: sharp.
+- **Animation**: motion. `motion/react`.
+- **Dark mode**: next-themes. Set up as the shadcn docs show.
+- **Email**: resend.
 
 ## The structure worth keeping
 
