@@ -172,18 +172,18 @@ Not called (needs a key). From the [plans page](https://www.visualcrossing.com/w
 
 ## Comparison
 
-| Source | Data we need | Key | Limit vs 48/day | Commercial use | Attribution | Freshness | Who runs it |
-|---|---|---|---|---|---|---|---|
-| SMN open data | Current (station) + high/low (computed from model forecast) | No | No limit published. OK | Yes (CC BY 2.5 AR, "incluso comercialmente") | Yes, SMN | Hourly obs, daily forecast | Argentine government |
-| MET Norway | Current (model) + 6 h max/min | No, but identifying UA required | **Max once per 3 h** outside Nordics → 8/day | Yes (CC BY 4.0 / NLOD) | Yes, "MET Norway" | Every 6 h | Norwegian government |
-| Open-Meteo free | All, one call | No | 10k/day. OK | **No** (ads = commercial) | CC BY 4.0 | Hourly-ish | Swiss company |
-| OpenWeather free | Current; high/low needs a 2nd call | Yes | 1M/month. OK | Yes (ODbL) | Yes | Up to 10 min | UK company, 95% |
-| WeatherAPI free | All, one call | Yes | 100k/month. OK | Yes | Yes (name/logo) | Not stated | UK company, 95.5% |
-| Visual Crossing free | All, one call | Yes | 1,000 records/day. OK | Yes (table) | Yes (link) | Not checked | US company |
-| DolarApi | Oficial + blue, buy/sell | No | No max; suggests 1 per 3 h per series | Yes (owner: "todo permitido") | Yes, "DolarApi https://dolarapi.com" | ~1 h | One volunteer |
-| Bluelytics | Oficial + blue, buy/sell/avg | No | None published | "No use terms" | Not required | Weekdays 10–23 h | One volunteer |
-| ArgentinaDatos | Daily close only | No | 1 per 3 h per series | Yes, cite | Yes | Daily | Same volunteer as DolarApi |
-| BCRA | Official reference only, no blue | No | Not checked | **Needs BCRA permission** | Yes, BCRA | Daily | Central bank |
+| Source               | Data we need                                                | Key                             | Limit vs 48/day                              | Commercial use                               | Attribution                          | Freshness                  | Who runs it                |
+| -------------------- | ----------------------------------------------------------- | ------------------------------- | -------------------------------------------- | -------------------------------------------- | ------------------------------------ | -------------------------- | -------------------------- |
+| SMN open data        | Current (station) + high/low (computed from model forecast) | No                              | No limit published. OK                       | Yes (CC BY 2.5 AR, "incluso comercialmente") | Yes, SMN                             | Hourly obs, daily forecast | Argentine government       |
+| MET Norway           | Current (model) + 6 h max/min                               | No, but identifying UA required | **Max once per 3 h** outside Nordics → 8/day | Yes (CC BY 4.0 / NLOD)                       | Yes, "MET Norway"                    | Every 6 h                  | Norwegian government       |
+| Open-Meteo free      | All, one call                                               | No                              | 10k/day. OK                                  | **No** (ads = commercial)                    | CC BY 4.0                            | Hourly-ish                 | Swiss company              |
+| OpenWeather free     | Current; high/low needs a 2nd call                          | Yes                             | 1M/month. OK                                 | Yes (ODbL)                                   | Yes                                  | Up to 10 min               | UK company, 95%            |
+| WeatherAPI free      | All, one call                                               | Yes                             | 100k/month. OK                               | Yes                                          | Yes (name/logo)                      | Not stated                 | UK company, 95.5%          |
+| Visual Crossing free | All, one call                                               | Yes                             | 1,000 records/day. OK                        | Yes (table)                                  | Yes (link)                           | Not checked                | US company                 |
+| DolarApi             | Oficial + blue, buy/sell                                    | No                              | No max; suggests 1 per 3 h per series        | Yes (owner: "todo permitido")                | Yes, "DolarApi https://dolarapi.com" | ~1 h                       | One volunteer              |
+| Bluelytics           | Oficial + blue, buy/sell/avg                                | No                              | None published                               | "No use terms"                               | Not required                         | Weekdays 10–23 h           | One volunteer              |
+| ArgentinaDatos       | Daily close only                                            | No                              | 1 per 3 h per series                         | Yes, cite                                    | Yes                                  | Daily                      | Same volunteer as DolarApi |
+| BCRA                 | Official reference only, no blue                            | No                              | Not checked                                  | **Needs BCRA permission**                    | Yes, BCRA                            | Daily                      | Central bank               |
 
 ## Open questions and risks
 
