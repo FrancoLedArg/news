@@ -1,0 +1,5 @@
+# Written by tools, kept as they write it
+.agents/
+.claude/
+.impeccable/
+pnpm-lock.yaml
