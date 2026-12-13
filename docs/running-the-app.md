@@ -1,6 +1,6 @@
 # Running the app
 
-One Next.js app with Drizzle and PostgreSQL (ADRs 0001, 0015, 0018). It needs Node 24 through fnm, pnpm, and Docker Desktop (on this Mac the CLI is in `~/.docker/bin`).
+One Next.js app with Drizzle and PostgreSQL (ADRs 0018, 0021). It needs Node 24 through fnm, pnpm, and Docker Desktop (on this Mac the CLI is in `~/.docker/bin`).
 
 First time, from the repo root:
 
@@ -35,7 +35,7 @@ pnpm dev                              # the app on http://localhost:3000
 - Secrets live only in `~/.config/news/.env` (`.env.example` lists them). A worktree needs its own `.env` link to it. Never print, commit or post its values.
 - One PostgreSQL server (Compose project `news`) is shared by every copy of the repo. Each copy uses its own database by setting `DATABASE_URL`, and the app (or the tests, or the seed) creates a missing database by itself: `news` for your own dev, `news_checks` for checks.
 - Tests: `pnpm test:int` (Vitest, every `src/**/*.test.ts`) and `pnpm test:e2e` (Playwright, `tests/e2e/`, starts its own `pnpm dev` on `PORT`, default 3001). Both empty and refill a test database of their own, never your dev data: the `.env` database's name plus `_test` for Vitest (`news_test`) and `_e2e` for Playwright (`news_e2e`). `scripts/checks.sh` runs every gate on port 3100 with a fresh `news_checks`. Next.js allows one `pnpm dev` per folder, so stop yours before running checks or browser tests in the same folder.
-- Schema: change `src/lib/db/schema.ts`, run `pnpm db:generate`, and commit the new SQL file in `src/lib/db/migrations/` (ADR 0015). The app applies new migrations when it starts, in dev too. Never `drizzle-kit push`. Checks fail when a migration is missing.
+- Schema: change `src/lib/db/schema.ts`, run `pnpm db:generate`, and commit the new SQL file in `src/lib/db/migrations/`. The app applies new migrations when it starts, in dev too. Never `drizzle-kit push`. Checks fail when a migration is missing.
 - The git pre-commit hook runs `scripts/checks.sh`. Never skip it with `--no-verify`.
 - After switching branches, run `rm -rf .next/types .next/dev/types` before `pnpm build`. Old route types left by `pnpm dev` make the build fail.
 

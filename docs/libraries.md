@@ -1,6 +1,6 @@
 # Libraries
 
-Each package is pinned to an exact version in `package.json` (#171): update only on purpose, with the tests. Look things up in Context7 with the ID below, and say which version you read. When Context7 has a version-specific ID for the pinned version, use that one.
+Each package is pinned to an exact version in `package.json`. The versions below are the latest stable ones when the rewrite started (2026-12-13); development tools (TypeScript, ESLint, Prettier, test tools) are re-checked in #218. Look things up in Context7 with the ID below, and say which version you read. When Context7 has a version-specific ID for the pinned version, use that one.
 
 | Package | Version | Context7 ID | Notes |
 | --- | --- | --- | --- |
@@ -13,15 +13,17 @@ Each package is pinned to an exact version in `package.json` (#171): update only
 | `zod` | 4.6.7 | `/colinhacks/zod` | Zod 4: `import * as z from 'zod'`, `z.url()`, `z.looseObject()`. |
 | `@t3-oss/env-nextjs` | 0.13.11 | `/t3-oss/t3-env` | `src/config/env.ts`. |
 | `next-safe-action` | 8.7.4 | `/next-safe-action/next-safe-action` | Server actions in `src/actions/`. |
-| `react-hook-form` | 7.93.0 | `/react-hook-form/documentation` | |
-| `@hookform/resolvers` | 7.0.12 | `/react-hook-form/resolvers` | 7.x. |
+| `react-hook-form` | 7.93.0 | `/react-hook-form/documentation` | No agent skill: look up the exact case in Context7. |
+| `@hookform/resolvers` | 7.0.15 | `/react-hook-form/resolvers` | 7.x. |
 | `@next-safe-action/adapter-react-hook-form` | 2.1.0 | `/next-safe-action/next-safe-action` | |
 | `lexical`, `@lexical/*` | 0.54.0 | `/meta/lexical` | All Lexical packages on the same version. Extensions (`LexicalExtensionComposer`) as the docs show today (#169). |
-| `sharp` | 0.35.6 | `/lovell/sharp` | One WebP per image (#168). |
-| `resend` | 6.42.0 | `/websites/resend` | Only the login code email. |
-| `motion` | 14.14.0 | `/motiondivision/motion` | Stays on 14.x until 15 is a few weeks old. |
-| `next-themes` | 0.4.6 | — | Admin dark mode, as the shadcn docs set it up. |
-| `@hugeicons/react`, `@hugeicons/core-free-icons` | 1.1.10, 4.4.0 | — | The only icons. |
+| `sharp` | 0.35.6 | `/lovell/sharp` | |
+| `resend` | 6.44.0 | `/websites/resend` | |
+| `motion` | 15.0.2 | `/motiondivision/motion` | |
+| `next-themes` | 0.4.6 | — | Set up as the shadcn docs show. |
+| `shadcn` (CLI) | 4.24.1 | `/websites/ui_shadcn` | Admin design system and the site's controls, on Base UI. Components are copied into the repo; the official `shadcn` skill is installed. Its MCP server exists (`npx shadcn@latest mcp init --client claude`), not installed. |
+| `@base-ui/react` | 1.9.0 | `/mui/base-ui` | The accessible base under shadcn's components (formerly `@base-ui-components/react`). |
+| `@hugeicons/react`, `@hugeicons/core-free-icons` | 1.1.11, 4.5.0 | — | The only icons. |
 | `tailwindcss`, `@tailwindcss/postcss` | 4.3.5 | `/tailwindlabs/tailwindcss.com` | Tailwind 4: theme variables in CSS. |
 | `vitest` | 5.1.2 | `/vitest-dev/vitest` | Vitest 5. |
 | `@playwright/test` | 1.65.2 | `/microsoft/playwright` | |
@@ -33,4 +35,4 @@ Each package is pinned to an exact version in `package.json` (#171): update only
 | `prettier` | 3.10.1 | — | Formatting, checked by `scripts/checks.sh`. |
 | `@types/node`, `@types/pg`, `@types/react`, `@types/react-dom` | 24.19.2, 8.23.1, 19.3.3, 19.2.3 | — | Types only. |
 
-React Bits Pro pieces come through its MCP (`mcp__react-bits-pro__*`), not Context7.
+React Bits Pro components come through its MCP (`mcp__react-bits-pro__*`), not Context7, and are installed with the shadcn CLI into `src/components/react-bits-pro/`.
