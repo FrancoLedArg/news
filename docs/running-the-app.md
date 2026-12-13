@@ -29,7 +29,7 @@ pnpm dev                              # the app on http://localhost:3000
 - Secrets live only in `~/.config/news/.env` (`.env.example` lists them). A worktree needs its own `.env` link to it. Never print, commit or post its values.
 - One PostgreSQL server (Compose project `news`) is shared by every copy of the repo. Each copy uses its own database by setting `DATABASE_URL`, and the app (or the tests, or the seed) creates a missing database by itself: `news` for your own dev, `news_checks` for checks.
 - Tests: `pnpm test:int` (Vitest, every `src/**/*.test.ts`) and `pnpm test:e2e` (Playwright, `tests/e2e/`, starts its own `pnpm dev` on `PORT`, default 3001). Both empty and refill a test database of their own, never your dev data: the `.env` database's name plus `_test` for Vitest (`news_test`) and `_e2e` for Playwright (`news_e2e`). `scripts/checks.sh` runs every gate on port 3100 with a fresh `news_checks`. Next.js allows one `pnpm dev` per folder, so stop yours before running checks or browser tests in the same folder.
-- Schema: change `src/lib/db/schema.ts`, run `pnpm db:generate`, and commit the new SQL file in `src/lib/db/migrations/`. The app applies new migrations when it starts, in dev too. Never `drizzle-kit push`. Checks fail when a migration is missing.
+- Schema: change `src/lib/db/schema.ts`, run `pnpm db:generate`, read and commit the new SQL file in `src/lib/db/migrations/`, then `pnpm db:migrate`. After pulling, run `pnpm db:migrate` too. Never `drizzle-kit push`.
 - The git pre-commit hook runs `scripts/checks.sh`. Never skip it with `--no-verify`.
 - After switching branches, run `rm -rf .next/types .next/dev/types` before `pnpm build`. Old route types left by `pnpm dev` make the build fail.
 
@@ -46,7 +46,7 @@ docker compose -f docker-compose.prod.yml down -v           # stop and delete th
 
 - The site is at http://localhost:8080 (Caddy). Only Caddy is open on the laptop. The app and PostgreSQL are reachable only inside Docker's network.
 - Logging in here needs `RESEND_API_KEY`: in production the app never writes login codes to its log, so without the key no code arrives anywhere.
-- To rebuild after a code change, run the first command again. The app applies new migrations when it starts.
+- To rebuild after a code change, run the first command again. Its `pre_start` step applies new migrations before the app starts.
 - At 4:00 (Argentina time) it calls the image clean-up (`/internal/clean-images`, ADR 0016). It deletes images older than 24 hours that nothing uses, and old files in `media/` with no row; the app's log shows "Cleaned up unused images" with the counts.
 
 ## Before launch
