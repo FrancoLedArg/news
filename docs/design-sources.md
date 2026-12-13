@@ -59,7 +59,7 @@ The old build of the redesign: spec #157, tickets #158–#163.
 
 ## ADRs
 
-In force: 0010, 0012, 0013, 0015, 0016, 0017, 0018, 0019. The superseded ones (0001–0009, 0011, 0014) were removed; they are at the tag `old-app`.
+In force: 0010, 0013, 0015, 0016, 0017, 0018, 0019, 0020. The superseded ones (0001–0009, 0011, 0012, 0014) were removed; they are at the tag `old-app`.
 
 ## Not linked from any issue
 
