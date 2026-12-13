@@ -1,6 +1,6 @@
 # Libraries
 
-Each package is pinned to an exact version in `package.json`. The versions below are the latest stable ones when the rewrite started (2026-12-13); development tools (TypeScript, ESLint, Prettier, test tools) are re-checked in #218. Look things up in Context7 with the ID below, and say which version you read. When Context7 has a version-specific ID for the pinned version, use that one.
+Each package is pinned to an exact version in `package.json`. The versions below are the latest stable ones when the rewrite started (2026-12-13), development tools included. Look things up in Context7 with the ID below, and say which version you read. When Context7 has a version-specific ID for the pinned version, use that one.
 
 | Package | Version | Context7 ID | Notes |
 | --- | --- | --- | --- |
@@ -26,13 +26,16 @@ Each package is pinned to an exact version in `package.json`. The versions below
 | `@hugeicons/react`, `@hugeicons/core-free-icons` | 1.1.11, 4.5.0 | — | The only icons. |
 | `tailwindcss`, `@tailwindcss/postcss` | 4.3.5 | `/tailwindlabs/tailwindcss.com` | Tailwind 4: theme variables in CSS. |
 | `vitest` | 5.1.2 | `/vitest-dev/vitest` | Vitest 5. |
-| `@playwright/test` | 1.65.2 | `/microsoft/playwright` | |
-| `typescript` | 5.7.3 | — | |
-| `tsx` | 4.23.15 | — | Runs `pnpm seed` and loads TypeScript for Playwright. |
+| `@playwright/test` | 1.66.0 | `/microsoft/playwright` | |
+| `typescript` | 6.0.3 | — | TypeScript 7 waits until `typescript-eslint` supports it (Next's ESLint docs, "With TypeScript 7"). `strict` and `noUncheckedIndexedAccess`. |
+| `tsx` | 4.23.16 | — | Runs `pnpm seed` and loads TypeScript for Playwright. |
 | `vite-tsconfig-paths` | 6.1.1 | — | The `@/` paths in Vitest. |
-| `dotenv`, `cross-env` | 16.4.7, 7.0.3 | — | Load `.env` and set variables for the scripts, the seed and the tests (dev only). |
-| `eslint`, `eslint-config-next` | 9.39.5, 16.5.1 | — | `pnpm lint`; Next.js's own rules. |
-| `prettier` | 3.10.1 | — | Formatting, checked by `scripts/checks.sh`. |
-| `@types/node`, `@types/pg`, `@types/react`, `@types/react-dom` | 24.19.2, 8.23.1, 19.3.3, 19.2.3 | — | Types only. |
+| `dotenv`, `cross-env` | 18.0.10, 10.1.0 | — | Load `.env` and set variables for the scripts, the seed and the tests (dev only). |
+| `eslint`, `eslint-config-next` | 9.39.5, 16.5.1 | — | Next.js's own rules. ESLint 10 waits until the plugins inside `eslint-config-next` support it. |
+| `eslint-plugin-react-you-might-not-need-an-effect` | 1.4.0 | — | Its strict config: effects that copy a value or sync state. |
+| `@eslint-community/eslint-plugin-eslint-comments` | 4.8.1 | — | `require-description` and `no-unlimited-disable`: every skipped rule is named, with a reason. |
+| `prettier` | 3.10.2 | `/websites/prettier_io` | Its default options. |
+| `prettier-plugin-tailwindcss` | 0.8.1 | `/tailwindlabs/prettier-plugin-tailwindcss` | Orders Tailwind classes, also inside `cn()`. Each side's files name their own theme file as `tailwindStylesheet`, through Prettier `overrides`. |
+| `@types/node`, `@types/pg`, `@types/react`, `@types/react-dom` | 24.19.5, 8.23.1, 19.3.3, 19.2.3 | — | Types only. |
 
 React Bits Pro components come through its MCP (`mcp__react-bits-pro__*`), not Context7, and are installed with the shadcn CLI into `src/components/react-bits-pro/`.

@@ -1,6 +1,6 @@
 # Coding standards
 
-How a ticket is built and how code is written here. Decisions and their reasons are in `docs/adr/`, the domain's words in `GLOSSARY.md`. The automated checks (#218) are still being decided; they add their section here when they close.
+How a ticket is built and how code is written here. Decisions and their reasons are in `docs/adr/`, the domain's words in `GLOSSARY.md`.
 
 ## Building a ticket
 
@@ -8,7 +8,7 @@ How a ticket is built and how code is written here. Decisions and their reasons 
 2. Design before code. In the session, before writing any code, set out the change: the parts it touches, the documented way of each library it uses for that exact case (read for the pinned version), one alternative and why you did not pick it, and every new piece it adds (function, hook, component, state, effect, ref, context, package). Judge that design against this file, and keep a new piece only when something in the ticket needs it and no library already does the job.
 3. Work test first with the `tdd` skill. Logic and data rules: a failing test first. Screens: a Playwright test for each acceptance criterion a person checks in the browser. A trivial change (a text, a style) needs no test.
 4. Review before saving, in this order, and fix what each step finds:
-   1. The checks pass.
+   1. `pnpm check` passes.
    2. `/code-review` against the ticket.
    3. React code: a subagent with a fresh context reads every rule file of `vercel-react-best-practices` and `vercel-composition-patterns` and reports each rule as a finding, passes or not relevant.
    4. Changes to logins, stored data, user input, dependencies or secrets: `/security-review`.
@@ -38,6 +38,15 @@ One tool for each job (ADR 0021 says why); versions and Context7 IDs are in `doc
 - **Animation**: motion. `motion/react`.
 - **Dark mode**: next-themes. Set up as the shadcn docs show.
 - **Email**: resend.
+
+## Automated checks
+
+- `pnpm check` runs every check, cheapest first, and stops at the first failure: types, lint, formatting, comments, migrations, Vitest, the build, Playwright. It runs on this computer, with its own database (`news_checks`) and port (3100); two copies of the repo running it at once take turns behind one lock. There is no CI until the launch.
+- The git pre-commit hook runs `pnpm check`. A commit of only `.md` files runs just Prettier on them.
+- Prettier writes the formatting and the order of Tailwind classes, with its default options. Run it rather than fixing either by hand.
+- A lint error names the right way: follow it. To skip a rule on one line, write `// eslint-disable-next-line <rule> -- <reason>`; the review reads every one.
+- An indexed read can be `undefined` (`noUncheckedIndexedAccess`): handle the missing case.
+- `src/components/react-bits-pro/` stays as installed: Prettier and ESLint skip it.
 
 ## Where things go
 
