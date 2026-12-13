@@ -47,7 +47,6 @@ docker compose -f docker-compose.prod.yml down -v           # stop and delete th
 - The site is at http://localhost:8080 (Caddy). Only Caddy is open on the laptop. The app and PostgreSQL are reachable only inside Docker's network.
 - Logging in here needs `RESEND_API_KEY`: in production the app never writes login codes to its log, so without the key no code arrives anywhere.
 - To rebuild after a code change, run the first command again. The app applies new migrations when it starts.
-- The cron container calls the refresh address at :00 and :30. Each call shows "Refreshed the readings and the site" in the app's log.
 - At 4:00 (Argentina time) it calls the image clean-up (`/internal/clean-images`, ADR 0016). It deletes images older than 24 hours that nothing uses, and old files in `media/` with no row; the app's log shows "Cleaned up unused images" with the counts.
 
 ## Before launch
