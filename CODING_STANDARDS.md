@@ -83,7 +83,7 @@ One tool for each job (ADR 0021 says why); versions and Context7 IDs are in `doc
 
 - Vitest tests sit next to their file as `name.test.ts`, against a real PostgreSQL database. Actions are called directly, with the session as the only mock; the database is never mocked.
 - Playwright tests are in `tests/e2e/`, one file per screen. They find elements by role or visible text, and use relative URLs.
-- Tests start from an empty database. Test data and `pnpm seed` are written with Drizzle directly (helpers in `tests/helpers/`), never by clicking or with raw SQL.
+- Tests start from an empty database. Test data and `pnpm seed` are written with Drizzle directly (helpers in `tests/helpers/`), never by clicking or with raw SQL. Each feature adds its own seed data to `pnpm seed` in the ticket that adds its tables.
 
 ## Styling
 

@@ -6,6 +6,23 @@ Each grill issue holds its decisions in its last comments. An old decision is a 
 
 Artifact links open only for Franco; agents read them with `read_artifact`.
 
+## Build order
+
+Decided in #219. The foundations come first: the app with its two groups and theme files, the admin on `admin.`, settings, PostgreSQL and Drizzle with an empty schema, Vitest and Playwright, `pnpm check` with its hook, and an empty `pnpm seed`. No login and no real screens.
+
+Then one feature at a time (#214), each through its own grill, spec, tickets and build:
+
+1. Login and the admin menu
+2. Categories
+3. Posts: list and Papelera, form, editor, photo and Vista previa, in layers (images have no screen of their own)
+4. The site: header and menu, Home, post page, category page, footer, 404
+5. Ads: the admin map and the site's slots
+6. Widgets: weather, dollar, Más leídas
+7. Statistics
+8. Staff and settings, with Datos del sitio
+9. The admin start screen
+10. Fixed pages, once the client sends their content (#101)
+
 ## Public site
 
 | Piece | Grill / spec | Artifacts |
