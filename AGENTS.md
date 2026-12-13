@@ -4,7 +4,7 @@ BOTICA is an online newspaper: a public site and an admin for its staff. It is b
 
 ## Language
 
-Chat with Franco in Spanish. Everything in the repo (code, comments, docs, commits, issues) is in English. Text that readers and staff see on screen is in Spanish.
+Everything in the repo (code, comments, docs, commits, issues) is in English. Text that readers and staff see on screen is in Spanish.
 
 ## Where to look
 
@@ -25,7 +25,7 @@ Before writing or reviewing a component or hook, load the `vercel-react-best-pra
 
 ## Saving work
 
-Each ticket is built on its own branch, made from `rewrite`. When the checks pass and the review is done, commit and push that branch without asking. Merge only when Franco says so. Never commit with `--no-verify`: fix what fails.
+Each ticket is built on its own branch, made from `rewrite` while the rewrite lasts; once the rewrite is merged into `main`, tickets branch from `main`. When the checks pass and the review is done, commit and push that branch without asking. Merge only when Franco says so. Never commit with `--no-verify`: fix what fails.
 
 ## This is NOT the Next.js you know
 
