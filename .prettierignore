@@ -4,3 +4,4 @@
 .impeccable/
 pnpm-lock.yaml
 src/lib/db/migrations/
+src/components/react-bits-pro/

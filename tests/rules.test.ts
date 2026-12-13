@@ -1,0 +1,291 @@
+import { ESLint } from "eslint";
+import { describe, expect, it } from "vitest";
+
+const eslint = new ESLint();
+
+async function lint(code: string, filePath: string) {
+  const [result] = await eslint.lintText(code, { filePath });
+  return result?.messages ?? [];
+}
+
+const sitePage = "src/app/(site)/probe/page.tsx";
+
+function importOf(module: string) {
+  return `import thing from "${module}";\nexport const used = thing;\n`;
+}
+
+describe("imports of the stack's alternatives", () => {
+  it.each([
+    ["lucide-react", "Hugeicons"],
+    ["@radix-ui/react-dialog", "Base UI"],
+    ["sonner", "toast"],
+    ["formik", "React Hook Form"],
+    ["@prisma/client", "Drizzle"],
+    ["framer-motion", "motion/react"],
+    ["yup", "zod"],
+    ["next-auth/react", "Better Auth"],
+    ["@tiptap/react", "Lexical"],
+    ["nodemailer", "resend"],
+  ])("%s is refused, naming %s", async (module, rightTool) => {
+    const messages = await lint(importOf(module), sitePage);
+    expect(messages).toContainEqual(
+      expect.objectContaining({
+        ruleId: "no-restricted-imports",
+        message: expect.stringContaining(rightTool),
+      }),
+    );
+  });
+
+  it("allows a folder of ours with the same name", async () => {
+    expect(await lint(importOf("@/utils/db/postgres"), sitePage)).toEqual([]);
+  });
+});
+
+describe("React 19's forms of refs and context", () => {
+  it.each([
+    [
+      "forwardRef imported",
+      `import { forwardRef } from "react";\nexport const used = forwardRef;\n`,
+      "no-restricted-syntax",
+      "ref prop",
+    ],
+    [
+      "useContext imported",
+      `import { useContext } from "react";\nexport const used = useContext;\n`,
+      "no-restricted-syntax",
+      "use(Context)",
+    ],
+    [
+      "React.forwardRef",
+      `import * as React from "react";\nexport const used = React.forwardRef;\n`,
+      "no-restricted-properties",
+      "ref prop",
+    ],
+    [
+      "React.useContext",
+      `import * as React from "react";\nexport const used = React.useContext;\n`,
+      "no-restricted-properties",
+      "use(Context)",
+    ],
+  ])("%s is refused", async (_case, code, ruleId, rightWay) => {
+    const messages = await lint(code, sitePage);
+    expect(messages).toContainEqual(
+      expect.objectContaining({
+        ruleId,
+        message: expect.stringContaining(rightWay),
+      }),
+    );
+  });
+
+  it("allows the namespace import that shadcn's components use", async () => {
+    const code = `import * as React from "react";\nexport const used = React.useState;\n`;
+    expect(await lint(code, sitePage)).toEqual([]);
+  });
+});
+
+describe("settings read through the checked env", () => {
+  const readsSetting = `export const address = process.env.SITE_URL;\n`;
+
+  it("refuses process.env in app code", async () => {
+    const messages = await lint(readsSetting, "src/lib/probe.ts");
+    expect(messages).toContainEqual(
+      expect.objectContaining({
+        ruleId: "no-restricted-properties",
+        message: expect.stringContaining("@/env"),
+      }),
+    );
+  });
+
+  it.each(["src/env.ts", "tests/helpers/probe.ts", "scripts/probe.ts"])(
+    "allows it in %s",
+    async (filePath) => {
+      expect(await lint(readsSetting, filePath)).toEqual([]);
+    },
+  );
+});
+
+describe("React Bits Pro stays out of the admin", () => {
+  const adminPage = "src/app/(admin)/admin/probe/page.tsx";
+
+  it.each([
+    "@/components/react-bits-pro/Aurora",
+    "../../../../components/react-bits-pro/Aurora",
+  ])("refuses %s in the admin", async (module) => {
+    const messages = await lint(importOf(module), adminPage);
+    expect(messages).toContainEqual(
+      expect.objectContaining({
+        ruleId: "no-restricted-imports",
+        message: expect.stringContaining("shadcn/ui"),
+      }),
+    );
+  });
+
+  it("allows it on the site", async () => {
+    expect(
+      await lint(importOf("@/components/react-bits-pro/Aurora"), sitePage),
+    ).toEqual([]);
+  });
+
+  it("still refuses the stack's alternatives in the admin", async () => {
+    const messages = await lint(importOf("lucide-react"), adminPage);
+    expect(messages).toContainEqual(
+      expect.objectContaining({
+        ruleId: "no-restricted-imports",
+        message: expect.stringContaining("Hugeicons"),
+      }),
+    );
+  });
+});
+
+describe("files the lint skips", () => {
+  it.each([
+    "src/components/react-bits-pro/Aurora/index.tsx",
+    "src/lib/db/migrations/meta/probe.ts",
+    ".next/server/probe.js",
+  ])("skips %s", async (filePath) => {
+    expect(await eslint.isPathIgnored(filePath)).toBe(true);
+  });
+});
+
+describe("Playwright tests find elements as a person does", () => {
+  const spec = "tests/e2e/site/probe.spec.ts";
+  const inTest = (body: string) =>
+    `import { test } from "@playwright/test";\n\ntest("probe", async ({ page }) => {\n  ${body}\n});\n`;
+
+  it.each([
+    ["a CSS locator", `await page.locator(".save").click();`, "getByRole"],
+    [
+      "a wait for a CSS selector",
+      `await page.waitForSelector(".save");`,
+      "getByRole",
+    ],
+    [
+      "an address without a scheme",
+      `await page.goto("//example.com/");`,
+      "relative",
+    ],
+    [
+      "an absolute URL",
+      `await page.goto("http://localhost:3000/");`,
+      "relative",
+    ],
+    [
+      "an absolute URL in a template",
+      "await page.goto(`http://admin.localhost:${3000}/`);",
+      "relative",
+    ],
+  ])("refuses %s", async (_case, body, rightWay) => {
+    const messages = await lint(inTest(body), spec);
+    expect(messages).toContainEqual(
+      expect.objectContaining({
+        ruleId: "no-restricted-syntax",
+        message: expect.stringContaining(rightWay),
+      }),
+    );
+  });
+
+  it("allows roles, text and relative URLs", async () => {
+    const body = `await page.goto("/");\n  await page.getByRole("link", { name: "Inicio" }).click();`;
+    expect(await lint(inTest(body), spec)).toEqual([]);
+  });
+});
+
+describe("effects that copy a value", () => {
+  it("refuses derived state kept by an effect", async () => {
+    const code = `"use client";
+
+import { useEffect, useState } from "react";
+
+export function FullName({ first, last }: { first: string; last: string }) {
+  const [fullName, setFullName] = useState("");
+  useEffect(() => {
+    setFullName(first + " " + last);
+  }, [first, last]);
+  return <p>{fullName}</p>;
+}
+`;
+    const messages = await lint(code, "src/components/FullName/index.tsx");
+    expect(messages).toContainEqual(
+      expect.objectContaining({
+        ruleId: "react-you-might-not-need-an-effect/no-derived-state",
+      }),
+    );
+  });
+});
+
+describe("skipped rules name the rule and give a reason", () => {
+  const appFile = "src/lib/probe.ts";
+  const readsSetting = "export const address = process.env.SITE_URL;";
+
+  it("refuses a bare eslint-disable", async () => {
+    const messages = await lint(
+      `/* eslint-disable */\n${readsSetting}\n`,
+      appFile,
+    );
+    expect(messages).toContainEqual(
+      expect.objectContaining({
+        ruleId: "@eslint-community/eslint-comments/no-unlimited-disable",
+      }),
+    );
+  });
+
+  it("refuses a skipped rule without a reason", async () => {
+    const messages = await lint(
+      `// eslint-disable-next-line no-restricted-properties\n${readsSetting}\n`,
+      appFile,
+    );
+    expect(messages).toContainEqual(
+      expect.objectContaining({
+        ruleId: "@eslint-community/eslint-comments/require-description",
+      }),
+    );
+  });
+
+  it("allows a skipped rule with its reason", async () => {
+    const messages = await lint(
+      `// eslint-disable-next-line no-restricted-properties -- Next's own runtime value, not a setting\n${readsSetting}\n`,
+      appFile,
+    );
+    expect(messages).toEqual([]);
+  });
+});
+
+describe("comments name no tickets or ADRs", () => {
+  it.each([
+    [
+      "a ticket in a line comment",
+      "src/lib/probe.ts",
+      "// Built for #123\nexport const a = 1;\n",
+    ],
+    [
+      "an ADR in a block comment",
+      "src/lib/probe.ts",
+      "/* See ADR 0015 */\nexport const a = 1;\n",
+    ],
+    [
+      "a ticket in a JSX comment",
+      sitePage,
+      "export const a = <p>{/* #45 */}</p>;\n",
+    ],
+    [
+      "a ticket in a test",
+      "tests/helpers/probe.ts",
+      "// Covers #12\nexport const a = 1;\n",
+    ],
+  ])("refuses %s", async (_case, filePath, code) => {
+    expect(await lint(code, filePath)).toContainEqual(
+      expect.objectContaining({ ruleId: "local/no-comment-references" }),
+    );
+  });
+
+  it.each([
+    [
+      "a colour in a class name",
+      'export const a = <p className="text-[#111]">a</p>;\n',
+    ],
+    ["an address in a string", 'export const a = "https://example.com/#1";\n'],
+    ["a colour in a comment", "// The ink is #1f2937.\nexport const a = 1;\n"],
+  ])("passes %s", async (_case, code) => {
+    expect(await lint(code, sitePage)).toEqual([]);
+  });
+});

@@ -41,9 +41,10 @@ One tool for each job (ADR 0021 says why); versions and Context7 IDs are in `doc
 
 ## Automated checks
 
-- `pnpm check` runs every check, cheapest first, and stops at the first failure: types, lint, formatting, comments, migrations, Vitest, the build, Playwright. It runs on this computer, with its own database (`news_checks`) and port (3100); two copies of the repo running it at once take turns behind one lock. There is no CI until the launch.
+- `pnpm check` runs every check, cheapest first, and stops at the first failure: types, lint, formatting, migrations, Vitest, the build, Playwright. It runs on this computer, with its own database (`news_checks`) and port (3100); two copies of the repo running it at once take turns behind one lock. There is no CI until the launch.
 - The git pre-commit hook runs `pnpm check`. A commit of only `.md` files runs just Prettier on them.
 - Prettier writes the formatting and the order of Tailwind classes, with its default options. Run it rather than fixing either by hand.
+- The lint refuses ticket and ADR numbers in comments (`#123`, `ADR 0015`), reading only real comments.
 - A lint error names the right way: follow it. To skip a rule on one line, write `// eslint-disable-next-line <rule> -- <reason>`; the review reads every one.
 - An indexed read can be `undefined` (`noUncheckedIndexedAccess`): handle the missing case.
 - `src/components/react-bits-pro/` stays as installed: Prettier and ESLint skip it.
