@@ -19,7 +19,7 @@ How a ticket is built and how code is written here. Decisions and their reasons 
 One tool for each job (ADR 0021 says why); versions and Context7 IDs are in `docs/libraries.md`. Code that does one of these jobs another way is a bug, even when the tests pass. Before writing, look up the tool's documented way for that exact case.
 
 - **App and routing**: Next.js. Read `node_modules/next/dist/docs/` for the installed version first.
-- **Database**: PostgreSQL through Drizzle. Every schema change ships with its migration.
+- **Database**: PostgreSQL through Drizzle, as the Database section below says.
 - **Server actions**: next-safe-action. Every action is a next-safe-action action.
 - **Forms**: React Hook Form, `@next-safe-action/adapter-react-hook-form`, `@hookform/resolvers/zod`. Values and errors live in the form. Look up the documented way for the case:
   - a form that saves through an action: `useHookFormAction`
@@ -58,6 +58,17 @@ One tool for each job (ADR 0021 says why); versions and Context7 IDs are in `doc
 - The site's cached reads use `'use cache'` with `cacheTag` naming each table they read, and `cacheLife('max')` unless they depend on time, as Next's caching guide shows.
 - An action that changes something readers see calls `updateTag` with each table it writes. Draft saves and reader counts refresh nothing.
 - Code that reads the session, headers, `params` or `searchParams` renders inside `<Suspense>` (a `loading.tsx` counts), as Next's caching guide requires.
+
+## Database
+
+- The whole schema is one file, `src/lib/db/schema.ts`, with its `relations()`. Each table arrives with the feature that needs it.
+- IDs are numbers: `integer().primaryKey().generatedAlwaysAsIdentity()`. Better Auth's tables too, through its `generateId: "serial"` option.
+- Code uses camelCase and the database snake_case; Drizzle's `casing: 'snake_case'` maps them, so a column's name is written once.
+- Every table has `createdAt` and `updatedAt`. A moment is `timestamp({ withTimezone: true })`, a calendar day is `date`, and "today" is always worked out in Argentina time (`America/Argentina/Buenos_Aires`), as is every date on screen.
+- The database enforces required columns, unique values, foreign keys and fixed lists of values (`pgEnum`). Every other rule lives in the action that writes the data. No triggers.
+- Read "a thing with its related things" with relational queries (`db.query.posts.findFirst({ with: … })`), and lists, counts and totals with the SQL-style builder.
+- A schema change ships with its migration in the same commit: `pnpm db:generate` writes the SQL, which you read before committing, and `pnpm db:migrate` applies it. Never `drizzle-kit push`.
+- Migrations are applied by `drizzle-kit migrate` everywhere: by you after pulling, by the test setup on its own database before tests run, and in production by a Docker Compose `pre_start` step, so the new app never starts on an old database.
 
 ## Tests
 

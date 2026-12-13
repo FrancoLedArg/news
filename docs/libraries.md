@@ -6,8 +6,8 @@ Each package is pinned to an exact version in `package.json`. The versions below
 | --- | --- | --- | --- |
 | `next` | 16.5.1 | `/vercel/next.js` | Read `node_modules/next/dist/docs/` first: it ships with the package and matches the installed version. |
 | `react`, `react-dom` | 19.3.1 | `/reactjs/react.dev` | |
-| `drizzle-orm` | 0.45.4 | `/drizzle-team/drizzle-orm-docs` | Stable 0.45. The docs mix in 1.0-rc pages: use `relations()`, not `defineRelations()`, and `drizzle-orm/node-postgres`. |
-| `drizzle-kit` | 0.31.11 | `/drizzle-team/drizzle-orm-docs` | Only `generate` (`pnpm db:generate`). Never `push`: the app applies migrations at start. |
+| `drizzle-orm` | 0.45.4 | `/drizzle-team/drizzle-orm-docs` | Stable 0.45. The docs mix in 1.0-rc pages: use `relations()`, not `defineRelations()`, the `casing: 'snake_case'` option, not `snakeCase.table`, and `drizzle-orm/node-postgres`. |
+| `drizzle-kit` | 0.31.11 | `/drizzle-team/drizzle-orm-docs` | `generate` (`pnpm db:generate`) and `migrate` (`pnpm db:migrate`). Never `push`. |
 | `pg` | 8.23.1 | — | The Postgres driver under Drizzle. |
 | `better-auth` | 1.7.30 | `/better-auth/better-auth` | Context7's docs stop at 1.6; check the 1.7 changelog for anything new, or read `node_modules/better-auth/dist`. Its CLI is the `auth` package at the same version, run by `pnpm auth:generate` (not installed). |
 | `zod` | 4.6.7 | `/colinhacks/zod` | Zod 4: `import * as z from 'zod'`, `z.url()`, `z.looseObject()`. |
