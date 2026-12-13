@@ -1,4 +1,10 @@
+import "dotenv/config";
 import { defineConfig, devices } from "@playwright/test";
+
+import { testDatabaseUrl } from "./tests/helpers/testDatabase";
+
+// Before the global setup and the dev server start, so they both use the test database.
+process.env.DATABASE_URL = testDatabaseUrl(process.env.DATABASE_URL!, "_e2e");
 
 // Not 3000, the port `pnpm dev` uses.
 const port = Number(process.env.PORT || 3001);
@@ -8,6 +14,7 @@ const adminURL = `http://admin.localhost:${port}`;
 export default defineConfig({
   testDir: "./tests/e2e",
   workers: 1,
+  globalSetup: "./tests/helpers/testDatabase.ts",
   reporter: "list",
   use: {
     trace: "retain-on-failure",
@@ -29,6 +36,6 @@ export default defineConfig({
     url: siteURL,
     reuseExistingServer: false,
     timeout: 180_000,
-    env: { SITE_URL: siteURL },
+    env: { SITE_URL: siteURL, DATABASE_URL: process.env.DATABASE_URL },
   },
 });

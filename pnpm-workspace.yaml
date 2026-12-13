@@ -1,5 +1,8 @@
 saveExact: true
 engineStrict: true
 allowBuilds:
+  esbuild: true
   sharp: true
   unrs-resolver: true
+minimumReleaseAgeExclude:
+  - tsx@4.23.16
