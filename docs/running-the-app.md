@@ -1,6 +1,6 @@
 # Running the app
 
-One Next.js app with Drizzle and PostgreSQL (ADRs 0018, 0021). It needs Node 24 through fnm, pnpm, and Docker Desktop (on this Mac the CLI is in `~/.docker/bin`).
+One Next.js app with Drizzle and PostgreSQL (ADRs 0021, 0022). It needs Node 24 through fnm, pnpm, and Docker Desktop (on this Mac the CLI is in `~/.docker/bin`).
 
 First time, from the repo root:
 
@@ -22,16 +22,10 @@ docker compose up -d --wait           # PostgreSQL on 127.0.0.1:5432
 pnpm dev                              # the app on http://localhost:3000
 ```
 
-- Home page: http://localhost:3000. The admin: http://admin.localhost:3000 (ADR 0018; browsers send `*.localhost` to this computer). On the main address `/admin` is a 404.
+- Home page: http://localhost:3000. The admin: http://admin.localhost:3000 (ADR 0022; browsers send `*.localhost` to this computer). On the main address `/admin` is a 404.
 - Logging in to the admin: `pnpm seed` adds two staff, `admin@botica.test` (Administrador) and `invitado@botica.test` (Invitado); or set `FIRST_STAFF_EMAIL` in `.env` before the first start of an empty database. Type the address at http://admin.localhost:3000/login: without `RESEND_API_KEY` the login link and code are printed in the `pnpm dev` terminal ("Dev mail to …").
 - Better Auth's tables (`src/lib/db/authSchema.ts`) are written by its CLI: after changing its config in `src/lib/auth/index.ts`, run `pnpm auth:generate`, then `pnpm db:generate`. Never edit that file by hand.
 - `pnpm seed` fills an empty database with fake data (6 categories, 30 posts, ads, widgets, social links). It refuses a database that already has data, and refuses to run with `NODE_ENV=production`. To start over: `docker compose exec postgres dropdb -U news --force news`, then `pnpm seed` (it creates the database again).
-- The weather and dollar widgets: in production a timer calls `/internal/refresh` every 30 minutes (ADR 0013); in development nothing does. To fetch SMN and DolarApi and refresh the site once, while `pnpm dev` runs (it answers `{"weather":true,"dollar":true}` when both reads worked):
-
-  ```
-  curl -X POST -H "Authorization: Bearer $(grep '^REFRESH_SECRET=' .env | cut -d= -f2-)" http://localhost:3000/internal/refresh
-  ```
-
 - Secrets live only in `~/.config/news/.env` (`.env.example` lists them). A worktree needs its own `.env` link to it. Never print, commit or post its values.
 - One PostgreSQL server (Compose project `news`) is shared by every copy of the repo. Each copy uses its own database by setting `DATABASE_URL`, and the app (or the tests, or the seed) creates a missing database by itself: `news` for your own dev, `news_checks` for checks.
 - Tests: `pnpm test:int` (Vitest, every `src/**/*.test.ts`) and `pnpm test:e2e` (Playwright, `tests/e2e/`, starts its own `pnpm dev` on `PORT`, default 3001). Both empty and refill a test database of their own, never your dev data: the `.env` database's name plus `_test` for Vitest (`news_test`) and `_e2e` for Playwright (`news_e2e`). `scripts/checks.sh` runs every gate on port 3100 with a fresh `news_checks`. Next.js allows one `pnpm dev` per folder, so stop yours before running checks or browser tests in the same folder.
