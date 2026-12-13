@@ -1,5 +1,7 @@
 saveExact: true
 engineStrict: true
+# So every install runs the prepare script, which turns on the pre-commit hook.
+optimisticRepeatInstall: false
 allowBuilds:
   esbuild: true
   sharp: true
