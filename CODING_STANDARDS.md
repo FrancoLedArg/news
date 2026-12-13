@@ -1,11 +1,11 @@
 # Coding standards
 
-How a ticket is built and how code is written here. Decisions and their reasons are in `docs/adr/`, the domain's words in `GLOSSARY.md`. The code layout and tests (#215) and the automated checks (#218) are still being decided; each adds its section here when it closes.
+How a ticket is built and how code is written here. Decisions and their reasons are in `docs/adr/`, the domain's words in `GLOSSARY.md`. The automated checks (#218) are still being decided; they add their section here when they close.
 
 ## Building a ticket
 
 1. Read the ticket, its parent spec, `GLOSSARY.md` and the ADRs it touches.
-2. Design before code. In the session, before writing any code, set out the change: the parts it touches, the documented way of each library it uses for that exact case (read for the pinned version), one alternative and why you did not pick it, and every new piece it adds (function, hook, component, state, effect, ref, context). Judge that design against this file, and keep a new piece only when something in the ticket needs it and no library already does the job.
+2. Design before code. In the session, before writing any code, set out the change: the parts it touches, the documented way of each library it uses for that exact case (read for the pinned version), one alternative and why you did not pick it, and every new piece it adds (function, hook, component, state, effect, ref, context, package). Judge that design against this file, and keep a new piece only when something in the ticket needs it and no library already does the job.
 3. Work test first with the `tdd` skill. Logic and data rules: a failing test first. Screens: a Playwright test for each acceptance criterion a person checks in the browser. A trivial change (a text, a style) needs no test.
 4. Review before saving, in this order, and fix what each step finds:
    1. The checks pass.
@@ -28,7 +28,7 @@ One tool for each job (ADR 0021 says why); versions and Context7 IDs are in `doc
   - a list of fields: `useFieldArray`
   - several steps: the "Multi-step forms" page
 - **Outside data**: zod. Action input, settings, fetched JSON and URL params are parsed with a zod schema before use.
-- **Settings and secrets**: t3-env. Read through the checked `env`, never `process.env`.
+- **Settings and secrets**: t3-env. Read through the checked `env` from `src/env.ts`, never `process.env`.
 - **Login**: Better Auth. `authClient` in the browser, `auth` on the server.
 - **Admin UI**: shadcn/ui on Base UI, Tailwind. Screens use only the design system's components, styled to look A. A missing part is built from shadcn's Base UI bases and joins the system. Load the `shadcn` skill.
 - **Site UI**: Tailwind, React Bits Pro. Our own JSX. React Bits Pro components live in `src/components/react-bits-pro/` as installed, and are changed only there. Interactive controls (menus, dialogs) use shadcn's Base UI bases with the site's look.
@@ -38,6 +38,39 @@ One tool for each job (ADR 0021 says why); versions and Context7 IDs are in `doc
 - **Animation**: motion. `motion/react`.
 - **Dark mode**: next-themes. Set up as the shadcn docs show.
 - **Email**: resend.
+
+## Where things go
+
+- `src/app/` holds the routes, in two groups: `(site)` and `(admin)/admin`. Route folders and URLs are in English.
+- A route keeps what only it uses in its private folders: `_components/`, `_hooks/`, `_utils/`. What two or more routes use moves up to `src/components/`, `src/hooks/` or `src/utils/`. There are no folders that group by topic.
+- `src/actions/<thing>/<action>.ts` holds every server action (`posts/createPost.ts`, `categories/deleteCategory.ts`).
+- `src/lib/` holds each library's setup (`db/` with the schema and migrations, `auth/`, the next-safe-action client) and `validation/<thing>.ts`, the zod schemas that an action and its form both import.
+- `src/utils/db/<thing>.ts` holds the query conditions that are rules (which posts readers see, which ads are running).
+- `src/components/ui/` holds shadcn's components and `src/components/react-bits-pro/` holds React Bits Pro's, both as their installer writes them.
+- `src/env.ts` holds the settings, and `next.config.ts` imports it so a missing value fails the build. `drizzle.config.ts` sits at the repo root.
+
+## Reading and writing data
+
+- A page reads with its own Drizzle query in the Server Component, shaped to what that page shows. A condition that is a rule comes from `src/utils/db/<thing>.ts`, so every page applies it the same way. A whole query becomes a shared function only when several pages run exactly the same one.
+- Every write is a server action. The action checks the login through its Better Auth middleware, parses its input with the schema from `src/lib/validation/`, then does its own Drizzle work and rules: it finds the row before changing it, and refuses what a rule forbids. A helper exists only when two actions need exactly the same rule.
+- An action refuses in the documented ways: `returnValidationErrors` for one field, `returnServerError` with a Spanish message for staff when a rule forbids the change. Anything unexpected goes through `handleServerError`, which logs it and returns a general message.
+- Admin pages check the login in each `page.tsx`; a layout does not re-run on navigation, so it does not guard a page.
+
+## Tests
+
+- Vitest tests sit next to their file as `name.test.ts`, against a real PostgreSQL database. Actions are called directly, with the session as the only mock; the database is never mocked.
+- Playwright tests are in `tests/e2e/`, one file per screen. They find elements by role or visible text, and use relative URLs.
+- Tests start from an empty database. Test data and `pnpm seed` are written with Drizzle directly (helpers in `tests/helpers/`), never by clicking or with raw SQL.
+
+## Styling
+
+- Style with Tailwind classes in the JSX.
+- Each side has its own theme file: `src/app/(site)/styles.css` for the site's colours, fonts and marks, and `src/app/(admin)/admin/styles.css` for shadcn's variables in look A, light and dark (the file shadcn's `components.json` names).
+
+## Settings and dependencies
+
+- A new setting or secret gets its check in `src/env.ts` and a placeholder in `.env.example`. Never log or print a secret.
+- Packages are pinned to exact versions. Before adding one, stop and ask Franco: what it saves over writing the code, its size, and whether it is maintained. Install it only on his yes.
 
 ## The structure worth keeping
 
@@ -64,5 +97,6 @@ One tool for each job (ADR 0021 says why); versions and Context7 IDs are in `doc
 ## Names and language
 
 - Code uses the glossary's terms and avoids its "Avoid" words.
+- Components are `PascalCase/index.tsx`, with their test beside them as `Name.test.tsx`, side by side in `_components/` rather than nested. Hooks are `useThing.ts`, other modules `camelCase.ts`, actions a verb and a thing (`createPost.ts`). Route folders are kebab-case.
 - Code, comments, test names, docs and commit messages are in English. Everything readers and staff see on screen is in Spanish, and pages are `lang="es"`.
 - Commit messages say what changed for readers or staff.
