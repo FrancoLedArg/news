@@ -1,68 +1,43 @@
 # Coding standards
 
-How code in this repo is written. `scripts/checks.sh` enforces types, lint, Prettier formatting, migrations, tests and the build; this file covers what it can't. `GLOSSARY.md` and `docs/adr/` win over anything here.
+How a ticket is built and how code is written here. Decisions and their reasons are in `docs/adr/`, the domain's words in `GLOSSARY.md`. The stack (#213), the code layout and tests (#215) and the automated checks (#218) are still being decided; each adds its section here when it closes.
 
 ## Building a ticket
 
-- Read the ticket, its parent spec, `GLOSSARY.md` and the ADRs it touches. Start every shell with `fnm use`.
-- Work test first with the `tdd` skill: a failing test for each acceptance criterion, then the code.
-- A ticket that touches several parts goes in this order: platform (packages, config, Docker), then data (schema and `src/utils/db/`), then pages and actions.
-- Public pages also need no browser console errors and a layout that works at phone width (390px).
-- Before saving work, self-review the diff (`git diff main`) and put the result in your final message. Done means every item in the diff is accounted for:
-  - Each new `useEffect`, `useState`, `useRef` and context: why it is needed, and the documented library way you checked first.
-  - Each job the diff touches is done the agreed-stack way (below).
-  - Each library call checked against the pinned version's docs for this exact case.
-  - React components checked against the `vercel-composition-patterns` skill and the `rerender-` rules of `vercel-react-best-practices`.
-  - Deviations: each place the diff differs from the ticket or the docs, and why.
-- Then: `scripts/checks.sh` is green, and `/code-review` passes against the ticket. Changes to logins, stored data, user input, dependencies or secrets also get `/security-review`.
-- Before calling a ticket done, check each acceptance criterion in the running app the way the user will (`docs/running-the-app.md`).
-- Commit messages say what changed for readers or staff.
+1. Read the ticket, its parent spec, `GLOSSARY.md` and the ADRs it touches.
+2. Design before code. In the session, before writing any code, set out the change: the parts it touches, the documented way of each library it uses (read for the pinned version), one alternative and why you did not pick it, and every new piece it adds (function, hook, component, state, effect, ref, context). Judge that design against this file, and keep a new piece only when something in the ticket needs it and no library already does the job.
+3. Work test first with the `tdd` skill. Logic and data rules: a failing test first. Screens: a Playwright test for each acceptance criterion a person checks in the browser. A trivial change (a text, a style) needs no test.
+4. Review before saving, in this order, and fix what each step finds:
+   1. The checks pass.
+   2. `/code-review` against the ticket.
+   3. React code: a subagent with a fresh context reads every rule file of `vercel-react-best-practices` and `vercel-composition-patterns` and reports each rule as a finding, passes or not relevant.
+   4. Changes to logins, stored data, user input, dependencies or secrets: `/security-review`.
+5. Save the work as `AGENTS.md` says. The final message lists what you checked, what you did not check, and every place the work differs from the ticket or your design, with the reason.
 
-## Where things go
+## The structure worth keeping
 
-- Folders: the "Code layout" section of `AGENTS.md`.
-- Server code reads and writes data only through the functions in `src/utils/db/` (ADR 0015), never with its own queries. Server actions in `src/actions/` stay thin: check the login, parse with zod, call a function.
+- Write the structure worth keeping: the library's documented way, and the root cause fixed once in the shared code. Call library hooks and APIs directly, as their docs show. When that structure is only a little longer than the smallest fix, take it. When it is much bigger or reaches outside the ticket, stop and ask Franco, with both options side by side.
+- Build what the ticket asks for. Options, settings and code "for later" wait until something needs them.
+- Each new `useEffect`, `useState`, `useRef` or context needs a reason the library cannot cover. One that copies what a library already holds is a bug.
+- When a component renders too often, measure and fix why before reaching for `useMemo`, `useCallback` or `memo`.
+- When a lint rule or a test pushes the code into an odd shape, stop and raise it with Franco instead of bending the code.
+- React code follows every rule of `vercel-react-best-practices` and `vercel-composition-patterns`; the review checks each one.
 
-## Agreed stack
+## Comments
 
-The grills chose one tool per job (#165, ADR 0015, ADR 0019); versions and doc IDs are in `docs/libraries.md`. Code that does one of these jobs another way is a bug, even when the tests pass. The part of old code your change touches moves to the stack's way in the same change.
+- A comment says, in one line, a why the code cannot show.
+- Code carries no references to tickets, ADRs or prototypes.
+- A choice that needs a comment to defend it is a question for Franco, not a comment.
+- When you touch a file, check each comment in what you change still earns its place.
 
-| Job               | Tool                                                                                      | Done right                                                                                                                                                                                                                                                                                                                         |
-| ----------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Forms             | React Hook Form + `@next-safe-action/adapter-react-hook-form` + `@hookform/resolvers/zod` | Field values and errors live in the form: `register`, or `useController` for a custom control; read with `useWatch`; refusals through the resolver or `setError`. A form that saves through an action calls `useHookFormAction` itself, as the adapter's docs show. Shared parts: `AdminForm`, `Field` (`AGENTS.md`, Code layout). |
-| Server actions    | next-safe-action                                                                          | Each action starts from `staffAction` (`src/lib/safeAction.ts`).                                                                                                                                                                                                                                                                   |
-| Outside data      | zod                                                                                       | Action input, settings, fetched JSON and URL params are parsed with a zod schema before use.                                                                                                                                                                                                                                       |
-| Login             | Better Auth                                                                               | `authClient` in the browser (the login screen only), `auth` on the server.                                                                                                                                                                                                                                                         |
-| Admin and site UI | React Bits Pro first, Tailwind                                                            | Look in the React Bits Pro MCP before writing a part (ADR 0019). Icons: Hugeicons.                                                                                                                                                                                                                                                 |
-| Editor            | Lexical                                                                                   | Extensions (`defineExtension`, `LexicalExtensionComposer`), as the installed docs show.                                                                                                                                                                                                                                            |
-| Images            | sharp                                                                                     | One WebP per image (#168).                                                                                                                                                                                                                                                                                                         |
-| Animation         | motion                                                                                    | `motion/react`.                                                                                                                                                                                                                                                                                                                    |
-| Dark mode         | next-themes                                                                               | Set up as in the shadcn docs.                                                                                                                                                                                                                                                                                                      |
-| Email             | resend                                                                                    | Only the login code.                                                                                                                                                                                                                                                                                                               |
+## Decisions and ADRs
 
-When a library offers a documented way to do something, use it instead of hand-written state: a `useEffect`, `useState` or ref that copies what the library already holds is a bug.
+- Write an ADR only for a decision that is hard to reverse, surprising without context and the result of a real trade-off. It says what was decided, why, and the options turned down; it names no files, functions or steps.
+- ADRs are context, not law. When the work collides with one, stop and ask Franco.
+- When a decision changes, the same commit deletes the old ADR (git keeps it), writes the new one and fixes every doc that repeats the old decision (`CODING_STANDARDS.md`, `GLOSSARY.md`, `docs/design-sources.md`). Code that still follows the old decision gets a ticket.
 
 ## Names and language
 
-- Code uses the glossary's terms and avoids its "Avoid" words: `staff`, not `users` or `admin`.
-- Code, comments and test names are in English. Everything a reader or staff member reads on screen is in Spanish, and pages are `lang="es"`.
-
-## Pages and styling
-
-- Style with Tailwind classes in the JSX. `src/app/(site)/styles.css` holds the site's theme tokens and a few custom utilities.
-- Public pages must stay cacheable (ADR 0003): no cookies, headers or per-reader data on the server. Anything per reader runs in the browser.
-
-## Schema
-
-- Any change to `src/lib/db/schema.ts` ships with its migration (`pnpm db:generate`), in the same commit. Never `drizzle-kit push`.
-
-## Tests
-
-- `tests/e2e/*.e2e.spec.ts` (Playwright): every acceptance criterion a person checks in the browser gets a test. Use relative URLs and find elements by role or visible text.
-- `src/**/name.test.ts` (Vitest), next to their file: pure logic, and the `src/utils/db/` rules against the real database (`DATABASE_URL`). No mocks of the database.
-- Database tests start from an empty database (`emptyDatabase()` in `tests/helpers/db.ts`) and fill it through `src/utils/db/`. Browser tests seed the same way (`tests/helpers/seed.ts`), never by clicking or raw SQL.
-
-## Secrets and dependencies
-
-- Settings and secrets come from `env` (`src/config/env.ts`, checked with zod). A new one gets a check there, a placeholder in `.env.example` and a note in the PR so the user adds it to `~/.config/news/.env`. Never log or print a secret.
-- Dependencies are pinned to exact versions. `docs/libraries.md` lists them; all `@lexical/*` packages move together with `lexical`. Add a package only when it saves real work over a few lines of code.
+- Code uses the glossary's terms and avoids its "Avoid" words.
+- Code, comments, test names, docs and commit messages are in English. Everything readers and staff see on screen is in Spanish, and pages are `lang="es"`.
+- Commit messages say what changed for readers or staff.
