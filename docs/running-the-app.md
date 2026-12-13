@@ -35,12 +35,11 @@ pnpm dev                              # the app on http://localhost:3000
 
 ## The production setup on the laptop
 
-The same Docker setup the VPS will run (ADR 0001): the app image, PostgreSQL, Caddy and the cron timer, in `docker-compose.prod.yml`. It is its own Compose project (`news-prod`) with its own database and `media` volume, so it never touches your dev data. It reads the same `.env`.
+The same Docker setup the VPS will run (ADR 0001): the app image, PostgreSQL and Caddy, in `docker-compose.prod.yml`. It is its own Compose project (`news-prod`) with its own database and `media` volume, so it never touches your dev data. It reads the same `.env`.
 
 ```
-docker compose -f docker-compose.prod.yml up -d --build    # build the app image and start all four
-docker compose -f docker-compose.prod.yml logs -f app       # the app's log (or caddy, cron, postgres)
-docker compose -f docker-compose.prod.yml exec cron refresh # call /internal/refresh once, like the timer does
+docker compose -f docker-compose.prod.yml up -d --build    # build the app image and start all three
+docker compose -f docker-compose.prod.yml logs -f app       # the app's log (or caddy, postgres)
 docker compose -f docker-compose.prod.yml down              # stop; the data stays in the volumes
 docker compose -f docker-compose.prod.yml down -v           # stop and delete the database and images
 ```
