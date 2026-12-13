@@ -108,8 +108,8 @@ describe("React Bits Pro stays out of the admin", () => {
   const adminPage = "src/app/(admin)/admin/probe/page.tsx";
 
   it.each([
-    "@/components/react-bits-pro/Aurora",
-    "../../../../components/react-bits-pro/Aurora",
+    "@/components/react-bits/Aurora",
+    "../../../../components/react-bits/Aurora",
   ])("refuses %s in the admin", async (module) => {
     const messages = await lint(importOf(module), adminPage);
     expect(messages).toContainEqual(
@@ -122,7 +122,7 @@ describe("React Bits Pro stays out of the admin", () => {
 
   it("allows it on the site", async () => {
     expect(
-      await lint(importOf("@/components/react-bits-pro/Aurora"), sitePage),
+      await lint(importOf("@/components/react-bits/Aurora"), sitePage),
     ).toEqual([]);
   });
 
@@ -139,7 +139,7 @@ describe("React Bits Pro stays out of the admin", () => {
 
 describe("files the lint skips", () => {
   it.each([
-    "src/components/react-bits-pro/Aurora/index.tsx",
+    "src/components/react-bits/Aurora/index.tsx",
     "src/lib/db/migrations/meta/probe.ts",
     ".next/server/probe.js",
   ])("skips %s", async (filePath) => {

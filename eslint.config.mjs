@@ -182,7 +182,7 @@ const eslintConfig = defineConfig([
           patterns: [
             ...stackAlternatives,
             {
-              regex: "(^|/)components/react-bits-pro(/|$)",
+              regex: "(^|/)components/react-bits(/|$)",
               message:
                 "The admin uses only the design system: shadcn/ui components on Base UI.",
             },
@@ -225,7 +225,7 @@ const eslintConfig = defineConfig([
     "playwright-report/**",
     "src/lib/db/migrations/**",
     // Kept exactly as its installer writes it.
-    "src/components/react-bits-pro/**",
+    "src/components/react-bits/**",
     // Installed agent skills and agent worktrees, not app code.
     ".agents/**",
     ".claude/**",

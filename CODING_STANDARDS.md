@@ -31,7 +31,7 @@ One tool for each job (ADR 0021 says why); versions and Context7 IDs are in `doc
 - **Settings and secrets**: t3-env. Read through the checked `env` from `src/env.ts`, never `process.env`.
 - **Login**: Better Auth. `authClient` in the browser, `auth` on the server.
 - **Admin UI**: shadcn/ui on Base UI, Tailwind. Screens use only the design system's components, styled to look A. A missing part is built from shadcn's Base UI bases and joins the system. Load the `shadcn` skill.
-- **Site UI**: Tailwind, React Bits Pro. Our own JSX. React Bits Pro components live in `src/components/react-bits-pro/` as installed, and are changed only there. Interactive controls (menus, dialogs) use shadcn's Base UI bases with the site's look.
+- **Site UI**: Tailwind, React Bits Pro. Our own JSX. React Bits Pro components live in `src/components/react-bits/` as installed, and are changed only there. Interactive controls (menus, dialogs) use shadcn's Base UI bases with the site's look.
 - **Icons**: Hugeicons. The only icon set, also set as shadcn's `iconLibrary`.
 - **Editor**: Lexical. Extensions, as the docs for the installed version show.
 - **Images**: sharp.
@@ -47,7 +47,7 @@ One tool for each job (ADR 0021 says why); versions and Context7 IDs are in `doc
 - The lint refuses ticket and ADR numbers in comments (`#123`, `ADR 0015`), reading only real comments.
 - A lint error names the right way: follow it. To skip a rule on one line, write `// eslint-disable-next-line <rule> -- <reason>`; the review reads every one.
 - An indexed read can be `undefined` (`noUncheckedIndexedAccess`): handle the missing case.
-- `src/components/react-bits-pro/` stays as installed: Prettier and ESLint skip it.
+- `src/components/react-bits/` stays as installed: Prettier and ESLint skip it.
 
 ## Where things go
 
@@ -56,7 +56,7 @@ One tool for each job (ADR 0021 says why); versions and Context7 IDs are in `doc
 - `src/actions/<thing>/<action>.ts` holds every server action (`posts/createPost.ts`, `categories/deleteCategory.ts`).
 - `src/lib/` holds each library's setup (`db/` with the schema and migrations, `auth/`, the next-safe-action client) and `validation/<thing>.ts`, the zod schemas that an action and its form both import.
 - `src/utils/db/<thing>.ts` holds the query conditions that are rules (which posts readers see, which ads are running).
-- `src/components/ui/` holds shadcn's components and `src/components/react-bits-pro/` holds React Bits Pro's, both as their installer writes them.
+- `src/components/ui/` holds shadcn's components and `src/components/react-bits/` holds React Bits Pro's, both as their installer writes them.
 - `src/env.ts` holds the settings, and `next.config.ts` imports it so a missing value fails the build. `drizzle.config.ts` sits at the repo root.
 
 ## Reading and writing data
