@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-logo: var(--font-archivo-black), "Arial Black", sans-serif;
+}
+
+@theme {
+  --color-paper: #f4f4f0;
+  --color-paper-2: #e6e6df;
+  --color-ink: #0d0d0d;
+  --color-text: #1b1b19;
+  --color-muted: #55554f; /* author, date, age, credits */
+  --color-rule: #cfcfc6; /* thin lines, on paper and in cards */
+  --color-photo: #d9d9d2;
+  --color-hot: #ff3b1f; /* only the focus ring, the button hover and the under-one-hour square */
+  --color-marker: #fff04d;
+  --color-on-ink: #e2e2da;
+  --color-on-ink-dim: #a9a9a1;
+}

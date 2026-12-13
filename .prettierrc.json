@@ -1,0 +1,13 @@
+{
+  "plugins": ["prettier-plugin-tailwindcss"],
+  "tailwindFunctions": ["cn"],
+  "tailwindStylesheet": "./src/app/(admin)/admin/styles.css",
+  "overrides": [
+    {
+      "files": "src/app/\\(site\\)/**",
+      "options": {
+        "tailwindStylesheet": "./src/app/(site)/styles.css"
+      }
+    }
+  ]
+}
