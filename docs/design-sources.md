@@ -89,7 +89,7 @@ Each feature's grill decides its tables' columns, starting from the [database dr
 
 ## ADRs
 
-In force: 0010, 0016, 0017, 0020, 0021, 0022. The superseded ones (0001–0009, 0011–0015, 0018, 0019) were removed; they are at the tag `old-app`.
+In force: 0010, 0016, 0017, 0021, 0022, 0023. The superseded ones (0001–0009, 0011–0015, 0018, 0019) were removed; they are at the tag `old-app`. 0020 was replaced by 0023 and stays in git history.
 
 Hosting, for the launch (outside the rewrite map): ADR 0015 at `old-app` kept ADR 0001's setup, one Docker Compose stack (the app, PostgreSQL, Caddy and the cron timer) on one DonWeb VPS behind Cloudflare, images on the VPS disk, built on GitHub Actions, backups by DonWeb, errors to Sentry. Migrations run in a Docker Compose `pre_start` step before the app starts (#217); that step needs an image with `drizzle-kit`, the schema and the migrations, because Next's standalone image has none of them. CI is decided with the launch (#218): checks run only on this computer until then; at the launch, add GitHub Actions with Dependabot so security updates of Next and React arrive already checked.
 
