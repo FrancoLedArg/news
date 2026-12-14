@@ -48,7 +48,7 @@ The old build of the redesign: spec #157, tickets #158–#163.
 | ---------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Direction              | #86, build spec #127               |                                                                                                                                                                                                                |
 | Look and parts         | #102, #170                         | [Admin looks](https://claude.ai/artifact/8tcGsfzFbm13zynTj5AXgR), [React Bits Pro blocks](https://claude.ai/artifact/5nXzFKD4TU3hXxkEeBh1gr)                                                                   |
-| Menu and login         | #103, #167                         | [Admin menu and login](https://claude.ai/artifact/3ipzDmYvTEGusr7F5zTC3F)                                                                                                                                      |
+| Menu and login         | #103, #167, #227                   | [Admin menu and login](https://claude.ai/artifact/3ipzDmYvTEGusr7F5zTC3F)                                                                                                                                      |
 | Start screen           | #104                               | [Admin start screen](https://claude.ai/artifact/EKnDV76A9jWHND93dF34pz)                                                                                                                                        |
 | Post list and Papelera | #105                               | [Post list](https://claude.ai/artifact/7MUw8owt9q7i6Ppj6q6u8z)                                                                                                                                                 |
 | Post form              | #106                               | [Post form](https://claude.ai/artifact/2QJhetDS7eTswSRJVohgT2), [Post form, last round](https://claude.ai/artifact/Lm8QoAKsSJx1xcDUm1T74Q)                                                                     |
@@ -78,7 +78,7 @@ The old build of the redesign: spec #157, tickets #158–#163.
 
 Each feature's grill decides its tables' columns, starting from the [database draft](https://claude.ai/artifact/462xmAfMZCWDEUEtMnUjZ5) of #166 (#217). The tables each feature owns:
 
-- Login and staff: Better Auth's `staff` (its user table), `session`, `account`, `verification`.
+- Login and staff: Better Auth's `user`, `session`, `account`, `verification`, in their own schema file written by its CLI (ADR 0024).
 - Categories: `categories`, `category_old_slugs`.
 - Posts: `posts`, `post_categories`.
 - Images: `images`.
@@ -89,7 +89,7 @@ Each feature's grill decides its tables' columns, starting from the [database dr
 
 ## ADRs
 
-In force: 0010, 0016, 0017, 0021, 0022, 0023. The superseded ones (0001–0009, 0011–0015, 0018, 0019) were removed; they are at the tag `old-app`. 0020 was replaced by 0023 and stays in git history.
+In force: 0010, 0016, 0021, 0022, 0023, 0024. The superseded ones (0001–0009, 0011–0015, 0018, 0019) were removed; they are at the tag `old-app`. 0020 was replaced by 0023 and 0017 by 0024; both stay in git history.
 
 Hosting, for the launch (outside the rewrite map): ADR 0015 at `old-app` kept ADR 0001's setup, one Docker Compose stack (the app, PostgreSQL, Caddy and the cron timer) on one DonWeb VPS behind Cloudflare, images on the VPS disk, built on GitHub Actions, backups by DonWeb, errors to Sentry. Migrations run in a Docker Compose `pre_start` step before the app starts (#217); that step needs an image with `drizzle-kit`, the schema and the migrations, because Next's standalone image has none of them. CI is decided with the launch (#218): checks run only on this computer until then; at the launch, add GitHub Actions with Dependabot so security updates of Next and React arrive already checked.
 

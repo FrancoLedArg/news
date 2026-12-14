@@ -62,16 +62,16 @@ One tool for each job (ADR 0021 says why); versions and Context7 IDs are in `doc
 ## Reading and writing data
 
 - A page reads with its own Drizzle query in the Server Component, shaped to what that page shows. A condition that is a rule comes from `src/utils/db/<thing>.ts`, so every page applies it the same way. A whole query becomes a shared function only when several pages run exactly the same one.
-- Every write is a server action. The action checks the login through its Better Auth middleware, parses its input with the schema from `src/lib/validation/`, then does its own Drizzle work and rules: it finds the row before changing it, and refuses what a rule forbids. A helper exists only when two actions need exactly the same rule.
+- Every write is a server action. An admin action is built on `authActionClient` (`src/lib/safeAction.ts`), whose Better Auth middleware checks the login and the permission; the action parses its input with the schema from `src/lib/validation/`, then does its own Drizzle work and rules: it finds the row before changing it, and refuses what a rule forbids. A helper exists only when two actions need exactly the same rule.
 - An action refuses in the documented ways: `returnValidationErrors` for one field, `returnServerError` with a Spanish message for staff when a rule forbids the change. Anything unexpected goes through `handleServerError`, which logs it and returns a general message.
-- Admin pages check the login in each `page.tsx`; a layout does not re-run on navigation, so it does not guard a page.
+- Admin pages check the login and the permission in each `page.tsx` with `requireAuth()` (`src/lib/auth/requireAuth.ts`); a layout does not re-run on navigation, so it does not guard a page.
 - The site's cached reads use `'use cache'` with `cacheTag` naming each table they read, and `cacheLife('max')` unless they depend on time, as Next's caching guide shows.
 - An action that changes something readers see calls `updateTag` with each table it writes. Draft saves and reader counts refresh nothing.
 - Code that reads the session, headers, `params` or `searchParams` renders inside `<Suspense>` (a `loading.tsx` counts), as Next's caching guide requires.
 
 ## Database
 
-- The whole schema is one file, `src/lib/db/schema.ts`, with its `relations()`. Each table arrives with the feature that needs it.
+- The whole schema is one file, `src/lib/db/schema.ts`, with its `relations()`. Each table arrives with the feature that needs it. The one exception is Better Auth's tables: its CLI writes them to `src/lib/db/authSchema.ts`, which nobody edits by hand (ADR 0024).
 - IDs are numbers: `integer().primaryKey().generatedAlwaysAsIdentity()`. Better Auth's tables too, through its `generateId: "serial"` option.
 - Code uses camelCase and the database snake_case; Drizzle's `casing: 'snake_case'` maps them, so a column's name is written once.
 - Every table has `createdAt` and `updatedAt`. A moment is `timestamp({ withTimezone: true })`, a calendar day is `date`, and "today" is always worked out in Argentina time (`America/Argentina/Buenos_Aires`), as is every date on screen.

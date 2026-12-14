@@ -9,7 +9,7 @@ Anyone who visits the public site. Readers are anonymous; they don't log in or h
 _Avoid_: User, visitor, subscriber
 
 **Staff** (_staff_ / _redacción_):
-A person on the publication's team who logs in to the admin to produce or manage content. Only staff log in, by email code (ADR 0017). Each has one role, and an Acceso switch: off blocks the login. In the code and database a staff member is Better Auth's `user`.
+A person on the publication's team who logs in to the admin to produce or manage content. Only staff log in, by email code (ADR 0024). Each has one role, and an Acceso switch: off blocks the login. In the code and database a staff member is Better Auth's `user`.
 _Avoid_: User, member, editor, writer
 
 **Role** (_rol_):
