@@ -18,7 +18,7 @@ Everything in the repo (code, comments, docs, commits, issues) is in English. Te
 
 ## Library docs
 
-Before writing code that uses a library, read the docs for its pinned version: the library's own skill when one is installed (`safe-action-*` for next-safe-action), otherwise Context7 (rule in `.claude/rules/context7.md`).
+Before writing code that uses a library, read the docs for its pinned version: the library's own skill when one is installed (`safe-action-*` for next-safe-action, `react-hook-form`), otherwise Context7 (rule in `.claude/rules/context7.md`).
 
 ## React code
 

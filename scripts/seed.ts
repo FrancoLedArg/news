@@ -1,6 +1,8 @@
 import "dotenv/config";
 
 import { env } from "@/env";
+import { db } from "@/lib/db";
+import { user } from "@/lib/db/authSchema";
 
 import { findTablesWithRows, migrateDatabase } from "./database";
 
@@ -25,4 +27,12 @@ if (tablesWithRows.length > 0) {
   process.exit(1);
 }
 
-console.info("The database is ready. No feature has seed data yet.");
+await db.insert(user).values([
+  { name: "admin", email: "admin@botica.test", emailVerified: true },
+  { name: "invitado", email: "invitado@botica.test", emailVerified: true },
+]);
+
+console.info(
+  "The database is ready: log in at /login as admin@botica.test or invitado@botica.test.",
+);
+await db.$client.end();

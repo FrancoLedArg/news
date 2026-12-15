@@ -36,6 +36,10 @@ export default defineConfig({
     url: siteURL,
     reuseExistingServer: false,
     timeout: 180_000,
-    env: { SITE_URL: siteURL, DATABASE_URL: process.env.DATABASE_URL },
+    env: {
+      SITE_URL: siteURL,
+      ADMIN_URL: adminURL,
+      DATABASE_URL: process.env.DATABASE_URL,
+    },
   },
 });

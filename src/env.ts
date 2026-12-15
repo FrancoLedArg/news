@@ -6,6 +6,10 @@ export const env = createEnv({
     DATABASE_URL: z.url(),
     POSTGRES_PASSWORD: z.string().min(1),
     SITE_URL: z.url(),
+    ADMIN_URL: z.url(),
+    BETTER_AUTH_SECRET: z.string().min(32),
+    EMAIL_FROM_ADDRESS: z.email(),
+    FIRST_STAFF_EMAIL: z.email().optional(),
   },
   shared: {
     NODE_ENV: z
@@ -17,5 +21,10 @@ export const env = createEnv({
     DATABASE_URL: process.env.DATABASE_URL,
     POSTGRES_PASSWORD: process.env.POSTGRES_PASSWORD,
     SITE_URL: process.env.SITE_URL,
+    ADMIN_URL: process.env.ADMIN_URL,
+    BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
+    EMAIL_FROM_ADDRESS: process.env.EMAIL_FROM_ADDRESS,
+    FIRST_STAFF_EMAIL: process.env.FIRST_STAFF_EMAIL,
   },
+  emptyStringAsUndefined: true,
 });

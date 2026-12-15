@@ -15,5 +15,12 @@ export default defineConfig({
     // Every test file shares the one test database.
     fileParallelism: false,
     globalSetup: ["./tests/helpers/testDatabase.ts"],
+    setupFiles: ["./tests/helpers/emptyTablesAfterFile.ts"],
+    env: {
+      ADMIN_URL: "http://admin.localhost:3000",
+      FIRST_STAFF_EMAIL: "primera@botica.test",
+    },
+    // Bundled by Vitest, so its next/headers import resolves and can be mocked.
+    server: { deps: { inline: ["@next-safe-action/adapter-better-auth"] } },
   },
 });

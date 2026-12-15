@@ -7,7 +7,7 @@ First time, from the repo root:
 ```
 fnm use --install-if-missing          # Node version from .nvmrc
 mkdir -p ~/.config/news
-[ -e ~/.config/news/.env ] || sed -e "s/change-me/$(openssl rand -hex 24)/g" .env.example > ~/.config/news/.env
+[ -e ~/.config/news/.env ] || sed -e "s/change-me/$(openssl rand -hex 24)/g" -e "s/new-secret/$(openssl rand -hex 32)/" .env.example > ~/.config/news/.env
 chmod 600 ~/.config/news/.env
 ln -s ~/.config/news/.env .env        # the app reads secrets through this link
 pnpm install                          # also turns on the pre-commit hook
@@ -23,8 +23,9 @@ docker compose up -d --wait           # PostgreSQL on 127.0.0.1:5432
 pnpm dev                              # the app on http://localhost:3000
 ```
 
+- Errors the dev overlay shows ("1 Issue"), from the browser or the build: ask the running dev server, `curl -s -X POST http://localhost:3000/_next/mcp -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_errors","arguments":{}}}'`. It reports errors from browser tabs open on it.
 - Home page: http://localhost:3000. The admin: http://admin.localhost:3000 (ADR 0022; browsers send `*.localhost` to this computer). On the main address `/admin` and `/api/…` are a 404.
-- Logging in to the admin: `pnpm seed` adds two staff, `admin@botica.test` (Administrador) and `invitado@botica.test` (Invitado); or set `FIRST_STAFF_EMAIL` in `.env` before the first start of an empty database. Type the address at http://admin.localhost:3000/login: without `RESEND_API_KEY` the login link and code are printed in the `pnpm dev` terminal ("Dev mail to …").
+- Logging in to the admin: `pnpm seed` adds two staff, `admin@botica.test` (Administrador) and `invitado@botica.test` (Invitado); or, on a database with no staff, set `FIRST_STAFF_EMAIL` in `.env` and log in with that address, which becomes the first staff member. Type the address at http://admin.localhost:3000/login: without `RESEND_API_KEY` the login code is printed in the `pnpm dev` terminal ("Dev mail to …").
 - Better Auth's tables (`src/lib/db/authSchema.ts`) are written by its CLI: after changing its config in `src/lib/auth/index.ts`, run `pnpm auth:generate`, then `pnpm db:generate`. Never edit that file by hand.
 - `pnpm seed` fills an empty database with fake data (6 categories, 30 posts, ads, widgets, social links). It refuses a database that already has data, and refuses to run with `NODE_ENV=production`. To start over: `docker compose exec postgres dropdb -U news --force news`, then `pnpm seed` (it creates the database again).
 - Components: shadcn's go to `src/components/ui/` with `pnpm exec shadcn add <name>`, React Bits Pro's to `src/components/react-bits/` with the item its MCP gives (`install_command`), run the same way. React Bits Pro installs need `REACTBITS_LICENSE_KEY` in `.env`.
@@ -33,7 +34,7 @@ pnpm dev                              # the app on http://localhost:3000
 - Schema: change `src/lib/db/schema.ts`, run `pnpm db:generate`, read and commit the new SQL file in `src/lib/db/migrations/`, then `pnpm db:migrate`. After pulling, run `pnpm db:migrate` too. Never `drizzle-kit push`.
 - Checks: `pnpm check` runs them all, cheapest first, and stops at the first failure: `pnpm typecheck` (route types, then TypeScript), `pnpm lint`, `pnpm format:check` (`pnpm format` writes the formatting), the migration check (`pnpm db:generate` must write nothing; if it writes, the check puts the migrations folder back and fails), `pnpm test:int`, `pnpm build` and `pnpm test:e2e`. It needs Docker and stops at once if `pnpm dev` is running in the same folder. It uses its own database, `news_checks`, rebuilt every run (the tests add `_test` and `_e2e` to it), and port 3100, never your dev data. Two copies of the repo running it at once take turns.
 - The git pre-commit hook runs `pnpm check`; when every staged file is `.md`, it runs only `prettier --check` on them. `pnpm install` turns it on (`core.hooksPath` set to `.githooks`). Never skip it with `--no-verify`: fix what fails.
-- Tests: `pnpm test:int` (Vitest, every `*.test.ts` in `src/` and `tests/`) and `pnpm test:e2e` (Playwright, `tests/e2e/`, one file per screen). Playwright starts its own `pnpm dev` on `PORT`, default 3001, and runs the files in `tests/e2e/site/` on `localhost` and those in `tests/e2e/admin/` on `admin.localhost`. Each empties and migrates a test database of its own before it runs, never your dev data: the `.env` database's name plus `_test` for Vitest (`news_test`) and `_e2e` for Playwright (`news_e2e`). Next.js allows one `pnpm dev` per folder, so stop yours before running browser tests in the same folder.
+- Tests: `pnpm test:int` (Vitest, every `*.test.ts` in `src/` and `tests/`) and `pnpm test:e2e` (Playwright, `tests/e2e/`, one file per screen). Playwright starts its own `pnpm dev` on `PORT`, default 3001, and runs the files in `tests/e2e/site/` on `localhost` and those in `tests/e2e/admin/` on `admin.localhost`. Each empties and migrates a test database of its own before it runs, never your dev data (Vitest also empties every table after each test file): the `.env` database's name plus `_test` for Vitest (`news_test`) and `_e2e` for Playwright (`news_e2e`). Next.js allows one `pnpm dev` per folder, so stop yours before running browser tests in the same folder.
 
 ## The production setup on the laptop
 

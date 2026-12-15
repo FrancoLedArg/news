@@ -1,3 +1,5 @@
+import { globSync } from "node:fs";
+
 import { ESLint } from "eslint";
 import { describe, expect, it } from "vitest";
 
@@ -287,5 +289,16 @@ describe("comments name no tickets or ADRs", () => {
     ["a colour in a comment", "// The ink is #1f2937.\nexport const a = 1;\n"],
   ])("passes %s", async (_case, code) => {
     expect(await lint(code, sitePage)).toEqual([]);
+  });
+});
+
+describe("components are one file each", () => {
+  it("has no index.tsx outside the installers' folders", () => {
+    const installed = /^src\/components\/(ui|react-bits)\//;
+    const indexFiles = globSync("src/**/index.tsx").filter(
+      (path) => !installed.test(path),
+    );
+
+    expect(indexFiles).toEqual([]);
   });
 });

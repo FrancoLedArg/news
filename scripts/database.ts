@@ -58,6 +58,19 @@ export async function findTablesWithRows(url: string) {
   });
 }
 
+export async function emptyTables(url: string) {
+  await withClient(url, async (client) => {
+    const { rows } = await client.query<{ name: string }>(
+      "select tablename as name from pg_tables where schemaname = 'public'",
+    );
+    if (rows.length === 0) return;
+    const tables = rows.map(({ name }) => client.escapeIdentifier(name));
+    await client.query(
+      `truncate ${tables.join(", ")} restart identity cascade`,
+    );
+  });
+}
+
 export async function migrateDatabase(url: string) {
   await createDatabaseIfMissing(url);
   applyMigrations(url);
