@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { logInBrowser } from "../../helpers/logInBrowser";
+import { pageBackground } from "../../helpers/pageBackground";
 
 test("Inicio without a session leads to the login screen", async ({ page }) => {
   await page.goto("/");
@@ -22,16 +23,87 @@ test("a logged-in staff member sees Inicio", async ({ context, page }) => {
   ).toBeVisible();
 });
 
+test("the menu shows Inicio, marked, and Ver el sitio pointing at the site", async ({
+  context,
+  page,
+}) => {
+  await logInBrowser(context, "menu@botica.test");
+  await page.goto("/");
+
+  const inicio = page.getByRole("link", { name: "Inicio" });
+  await expect(inicio).toBeVisible();
+  await expect(inicio).toHaveAttribute("data-active");
+
+  const site = page.getByRole("link", { name: "Ver el sitio" });
+  const siteURL = new URL(page.url());
+  siteURL.hostname = "localhost";
+  await expect(site).toBeVisible();
+  await expect(site).toHaveAttribute("href", siteURL.origin);
+  await expect(site).toHaveAttribute("target", "_blank");
+  await expect(site).not.toHaveAttribute("data-active");
+});
+
+test("the name menu opens with Tema and Cerrar sesión", async ({
+  context,
+  page,
+}) => {
+  const staff = await logInBrowser(context, "nombre@botica.test");
+  await page.goto("/");
+
+  await page.getByRole("button", { name: staff.name }).click();
+
+  await expect(page.getByRole("menuitem", { name: "Tema" })).toBeVisible();
+  await expect(
+    page.getByRole("menuitem", { name: "Cerrar sesión" }),
+  ).toBeVisible();
+});
+
+test("picking Oscuro turns the admin dark", async ({ context, page }) => {
+  const staff = await logInBrowser(context, "tema@botica.test");
+  await page.goto("/");
+
+  await expect.poll(() => pageBackground(page)).toBe("rgb(255, 255, 255)");
+
+  await page.getByRole("button", { name: staff.name }).click();
+  await page.getByRole("menuitem", { name: "Tema" }).click();
+  await page.getByRole("menuitem", { name: "Oscuro" }).click();
+
+  await expect.poll(() => pageBackground(page)).toBe("rgb(20, 20, 20)");
+});
+
 test("Cerrar sesión ends the session and leads to the login screen", async ({
   context,
   page,
 }) => {
-  await logInBrowser(context, "salir@botica.test");
+  const staff = await logInBrowser(context, "salir@botica.test");
   await page.goto("/");
 
-  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await page.getByRole("button", { name: staff.name }).click();
+  await page.getByRole("menuitem", { name: "Cerrar sesión" }).click();
 
   await expect(page).toHaveURL("/login");
   await page.goto("/");
   await expect(page).toHaveURL("/login");
+});
+
+test("on a phone the menu button opens the drawer with the links", async ({
+  context,
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await logInBrowser(context, "telefono@botica.test");
+  await page.goto("/");
+
+  await expect(page.getByRole("link", { name: "Inicio" })).toBeHidden();
+
+  // The first click can land before the narrow window is noticed, so retry until the links show.
+  await expect(async () => {
+    if (await page.getByRole("link", { name: "Inicio" }).isHidden()) {
+      await page.getByRole("button", { name: "Menú" }).click();
+    }
+    await expect(page.getByRole("link", { name: "Inicio" })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Ver el sitio" }),
+    ).toBeVisible();
+  }).toPass();
 });

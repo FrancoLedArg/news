@@ -4,6 +4,17 @@ import { logInBrowser } from "../../helpers/logInBrowser";
 import { pageBackground } from "../../helpers/pageBackground";
 import { saveStaff } from "../../helpers/testAuth";
 
+test("the login screen has no admin menu", async ({ page }) => {
+  await page.goto("/login");
+
+  await expect(
+    page.getByRole("heading", { name: "Ingresar al panel" }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Inicio" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Ver el sitio" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Menú" })).toHaveCount(0);
+});
+
 test("asking for a code leads to the code step", async ({ page }) => {
   await page.goto("/login");
 
