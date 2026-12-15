@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { Logo } from "../_components/Logo";
+import { Logo } from "@/components/Logo";
 
 export const metadata: Metadata = { title: "Ingresar · BOTICA" };
 

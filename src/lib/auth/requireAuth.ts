@@ -1,10 +1,9 @@
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { auth } from ".";
+import { getSession } from "./getSession";
 
 export async function requireAuth() {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getSession();
   if (!session) redirect("/login");
   return session;
 }
