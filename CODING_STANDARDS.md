@@ -5,28 +5,24 @@ How a ticket is built and how code is written here. Decisions and their reasons 
 ## Building a ticket
 
 1. Read the ticket, its parent spec, `GLOSSARY.md` and the ADRs it touches.
-2. Design before code. In the session, before writing any code, set out the change: the parts it touches, the documented way of each library it uses for that exact case (read for the pinned version), one alternative and why you did not pick it, and every new piece it adds (function, hook, component, state, effect, ref, context, package). Judge that design against this file, and keep a new piece only when something in the ticket needs it and no library already does the job.
+2. Design before code. In the session, before writing any code, set out the change: the parts it touches, the documented way of each library it uses for that exact case (read for the pinned version), one alternative and why you did not pick it, and every new piece it adds (function, hook, component, state, effect, ref, context, package). Name the documentation page each part follows, one page per part (the login form: React Hook Form's "Multi-step forms" for the steps, "Server Actions" for each request and its pending state). A part no page shows is raised with Franco before it is written. Judge that design against this file, and keep a new piece only when something in the ticket needs it and no library already does the job.
 3. Work test first with the `tdd` skill. Logic and data rules: a failing test first. Screens: a Playwright test for each acceptance criterion a person checks in the browser. A trivial change (a text, a style) needs no test.
-4. Review before saving, in this order, and fix what each step finds:
+4. Review before saving, in this order, and fix what each step finds. A finding that names a library's documented way is fixed, or raised with Franco:
    1. `pnpm check` passes.
    2. `/code-review` against the ticket.
-   3. React code: a subagent with a fresh context reads every rule file of `vercel-react-best-practices` and `vercel-composition-patterns` and reports each rule as a finding, passes or not relevant.
-   4. Changes to logins, stored data, user input, dependencies or secrets: `/security-review`.
+   3. Forms: the Standards review names the React Hook Form page each part follows (the `react-hook-form` skill lists them); a part with no page, or built differently from its page, is a finding.
+   4. React code: a subagent with a fresh context reads every rule file of `vercel-react-best-practices` and `vercel-composition-patterns` and reports each rule as a finding, passes or not relevant.
+   5. Changes to logins, stored data, user input, dependencies or secrets: `/security-review`.
 5. Save the work as `AGENTS.md` says. The final message lists what you checked, what you did not check, and every place the work differs from the ticket or your design, with the reason.
 
 ## Agreed stack
 
-One tool for each job (ADR 0021 says why); versions and Context7 IDs are in `docs/libraries.md`. Code that does one of these jobs another way is a bug, even when the tests pass. Before writing, look up the tool's documented way for that exact case.
+One tool for each job (ADR 0021 says why); versions and Context7 IDs are in `docs/libraries.md`. Code that does one of these jobs another way is a bug, even when the tests pass. Before writing, look up the tool's documented way for that exact case. The review reports a listed case built another way as a violation.
 
 - **App and routing**: Next.js. Read `node_modules/next/dist/docs/` for the installed version first.
 - **Database**: PostgreSQL through Drizzle, as the Database section below says.
 - **Server actions**: next-safe-action. Every action is a next-safe-action action.
-- **Forms**: React Hook Form, `@next-safe-action/adapter-react-hook-form`, `@hookform/resolvers/zod`. Values and errors live in the form. Look up the documented way for the case:
-  - a form that saves through an action: `useHookFormAction`
-  - parts of a form in child components: `FormProvider` + `useFormContext`
-  - a custom control: `useController`
-  - a list of fields: `useFieldArray`
-  - several steps: the "Multi-step forms" page
+- **Forms**: React Hook Form, `@next-safe-action/adapter-react-hook-form`, `@hookform/resolvers/zod`. Field values and field errors live in the form; the result of a request that belongs to no field (a general error, a notice) lives in the action's state, as the "Server Actions" page does. Each part of a form follows its page of the docs: the `react-hook-form` skill maps each case to its page.
 - **Outside data**: zod. Action input, settings, fetched JSON and URL params are parsed with a zod schema before use.
 - **Settings and secrets**: t3-env. Read through the checked `env` from `src/env.ts`, never `process.env`.
 - **Login**: Better Auth. `authClient` in the browser, `auth` on the server.
@@ -56,7 +52,7 @@ One tool for each job (ADR 0021 says why); versions and Context7 IDs are in `doc
 - `src/actions/<thing>/<action>.ts` holds every server action (`posts/createPost.ts`, `categories/deleteCategory.ts`).
 - `src/lib/` holds each library's setup (`db/` with the schema and migrations, `auth/`, the next-safe-action client) and `validation/<thing>.ts`, the zod schemas that an action and its form both import.
 - `src/utils/db/<thing>.ts` holds the query conditions that are rules (which posts readers see, which ads are running).
-- `src/components/ui/` holds shadcn's components and `src/components/react-bits/` holds React Bits Pro's, both as their installer writes them.
+- `src/components/ui/` holds shadcn's components and `src/components/react-bits/` holds React Bits Pro's, both as their installer writes them. One exception, approved by Franco: `ui/spinner.tsx`, whose installed Hugeicons version failed the type check.
 - `src/env.ts` holds the settings, and `next.config.ts` imports it so a missing value fails the build. `drizzle.config.ts` sits at the repo root.
 
 ## Reading and writing data
@@ -67,7 +63,7 @@ One tool for each job (ADR 0021 says why); versions and Context7 IDs are in `doc
 - Admin pages check the login and the permission in each `page.tsx` with `requireAuth()` (`src/lib/auth/requireAuth.ts`); a layout does not re-run on navigation, so it does not guard a page.
 - The site's cached reads use `'use cache'` with `cacheTag` naming each table they read, and `cacheLife('max')` unless they depend on time, as Next's caching guide shows.
 - An action that changes something readers see calls `updateTag` with each table it writes. Draft saves and reader counts refresh nothing.
-- Code that reads the session, headers, `params` or `searchParams` renders inside `<Suspense>` (a `loading.tsx` counts), as Next's caching guide requires.
+- Code that reads the session, headers, `params` or `searchParams` renders inside a Suspense boundary, as Next's caching guide requires. A page that needs the session reads it in `page.tsx`, one component, and the segment's `loading.tsx` is its boundary. A hand-written `<Suspense>` is only for streaming part of a page that shows the rest without that read.
 
 ## Database
 
@@ -121,6 +117,6 @@ One tool for each job (ADR 0021 says why); versions and Context7 IDs are in `doc
 ## Names and language
 
 - Code uses the glossary's terms and avoids its "Avoid" words.
-- Components are `PascalCase/index.tsx`, with their test beside them as `Name.test.tsx`, side by side in `_components/` rather than nested. Hooks are `useThing.ts`, other modules `camelCase.ts`, actions a verb and a thing (`createPost.ts`). Route folders are kebab-case.
+- Components are one file each, `PascalCase.tsx`, with their test beside them as `PascalCase.test.tsx`, side by side in `_components/` or `src/components/`. Hooks are `useThing.ts`, other modules `camelCase.ts`, actions a verb and a thing (`createPost.ts`). Route folders are kebab-case.
 - Code, comments, test names, docs and commit messages are in English. Everything readers and staff see on screen is in Spanish, and pages are `lang="es"`.
 - Commit messages say what changed for readers or staff.

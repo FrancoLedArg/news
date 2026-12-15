@@ -1,0 +1,76 @@
+---
+name: react-hook-form
+description: React Hook Form's documented page for each part of a form, and an index of every docs page. Use when building or reviewing a form: its fields, steps, requests and their pending state, server errors, custom controls, lists of fields.
+---
+
+# React Hook Form
+
+Every part of a form follows a page of React Hook Form's docs, written as the page's example writes it. The pinned version is in `docs/libraries.md`'s table; the docs' `master` branch documents that 7.x line. The v8 beta has its own migration page: ignore it.
+
+## Steps
+
+1. Split the form into its parts: the fields, each step, each request with its pending state, its errors.
+2. Find each part's page in **Cases**. A part that is not there: scan the **Page index**.
+3. Read the whole page, never a search snippet: `curl -s https://raw.githubusercontent.com/react-hook-form/documentation/master/src/content/<path>.mdx`.
+4. Write the part as the page's example does: the same hooks and APIs, in the same roles. Name the page in the design.
+
+Done when every part names its page. A part no page shows is raised with Franco before it is written: combining APIs into a pattern no page shows is the mistake this skill exists to stop.
+
+The review does the same from the diff: it names the page each part follows, and reports a part that follows none, or that differs from its page.
+
+## Cases
+
+| Case                                                                                  | Page                                                                                                                                  |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| A form that saves through a next-safe-action action                                   | `useHookFormAction`, in the `safe-action-forms` skill                                                                                 |
+| A request that is not a next-safe-action action, such as Better Auth's `authClient`   | `advanced-usage/server-actions`: `handleSubmit` validates, `useActionState` runs the request inside `startTransition`, the button reads its `isPending` |
+| Several steps                                                                         | `advanced-usage/multi-step-forms`                                                                                                     |
+| Parts of a form in child components                                                   | `docs/formprovider`, `docs/useformcontext`                                                                                            |
+| A custom control, such as a shadcn component                                          | `docs/usecontroller`; with shadcn's `Field` parts, `integrations/shadcn-ui`                                                           |
+| A list of fields                                                                      | `docs/usefieldarray`                                                                                                                  |
+| Errors the server returns, on a field or on the whole form                            | `advanced-usage/server-errors`                                                                                                        |
+| A zod schema                                                                          | `integrations/zod`                                                                                                                    |
+| Loading a saved record to edit                                                        | `advanced-usage/editing-saved-data`                                                                                                   |
+
+## Page index
+
+Each `<path>` below goes into the `curl` of step 3. The line after it is the page's own summary.
+
+**Advanced usage**
+
+- `advanced-usage/accessibility`: connect labels, errors, and focus so every user can complete the form.
+- `advanced-usage/conditional-fields`: show, hide, and validate fields based on other answers.
+- `advanced-usage/connect-form`: give deeply nested inputs access to form methods.
+- `advanced-usage/controlled-and-uncontrolled`: use native inputs and controlled UI components in the same form.
+- `advanced-usage/custom-hook-with-resolver`: write a resolver to plug any validation library into the form.
+- `advanced-usage/editing-saved-data`: load a saved record into a form, keep user edits, and save only what changed.
+- `advanced-usage/error-messages`: render validation messages consistently, including multiple errors per field.
+- `advanced-usage/formprovider-performance`: keep components under FormProvider from re-rendering on every change.
+- `advanced-usage/isolating-subscriptions`: subscribe to values and form state where they are rendered.
+- `advanced-usage/multi-step-forms`: collect one typed payload across several steps and validate it on the server.
+- `advanced-usage/opaque-types`: treat rich values such as Dayjs or Decimal as single fields in TypeScript.
+- `advanced-usage/server-actions`: validate on the client, then submit to a Server Action with useActionState.
+- `advanced-usage/server-errors`: map API validation errors onto fields and report failed requests.
+- `advanced-usage/smart-form-component`: build Form and field components once, with field names checked against your form type.
+- `advanced-usage/testing`: test validation, submission, and errors the way users interact with the form.
+- `advanced-usage/transform-and-parse`: convert between input strings and the types your form stores.
+- `advanced-usage/virtualized-lists`: keep values and validation for rows that are not mounted.
+
+**Integrations**
+
+- `integrations/nextjs`: validated Next.js forms with the App Router and Server Actions.
+- `integrations/react-19`: React 19 form actions with validation, progressive enhancement, and form state.
+- `integrations/shadcn-ui`: accessible, type-safe shadcn/ui forms with React Hook Form and Zod.
+- `integrations/zod`: type-safe forms with Zod and zodResolver.
+- `integrations/resolvers`: every official schema resolver compared.
+
+**API**
+
+- `docs/useform`: the primary hook. Each of its methods has a page at `docs/useform/<method>`: `clearerrors`, `control`, `form`, `formstate`, `geterrors`, `getfieldstate`, `getvalues`, `handlesubmit`, `register`, `reset`, `resetdefaultvalues`, `resetfield`, `seterror`, `setfocus`, `setvalue`, `setvalues`, `subscribe`, `trigger`, `unregister`, `watch`.
+- `docs/formprovider`, `docs/useformcontext`: share the form's methods with nested components.
+- `docs/usecontroller`: controlled inputs with full form state access.
+- `docs/usefieldarray`: lists of fields.
+- `docs/usewatch`, `docs/useformstate`: subscribe to values or form state with isolated re-renders.
+- `docs/uselens`: scope form context to a nested field path.
+- `docs/createFormControl`: form state outside React components.
+- `faqs`: common setup, validation, state, performance, and testing questions.
