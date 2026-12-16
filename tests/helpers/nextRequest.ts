@@ -21,8 +21,11 @@ export function logOutOfRequest() {
   requestHeaders = new Headers();
 }
 
-export async function logInToRequest(email: string) {
-  const staff = await saveStaff(email);
+export async function logInToRequest(
+  email: string,
+  role: "admin" | "guest" = "guest",
+) {
+  const staff = await saveStaff(email, role);
   const test = await testHelpers();
   requestHeaders = await test.getAuthHeaders({ userId: staff.id });
   return staff;

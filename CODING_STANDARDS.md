@@ -10,7 +10,7 @@ How a ticket is built and how code is written here. Decisions and their reasons 
 4. Review before saving, in this order, and fix what each step finds. A finding that names a library's documented way is fixed, or raised with Franco:
    1. `pnpm check` passes.
    2. `/code-review` against the ticket.
-   3. Forms: the Standards review names the React Hook Form page each part follows (the `react-hook-form` skill lists them); a part with no page, or built differently from its page, is a finding.
+   3. Libraries: the Standards review names the documentation page each part follows (for forms, the `react-hook-form` skill lists them); a part with no page, or built differently from its page, is a finding.
    4. React code: a subagent with a fresh context reads every rule file of `vercel-react-best-practices` and `vercel-composition-patterns` and reports each rule as a finding, passes or not relevant.
    5. Changes to logins, stored data, user input, dependencies or secrets: `/security-review`.
 5. Save the work as `AGENTS.md` says. The final message lists what you checked, what you did not check, and every place the work differs from the ticket or your design, with the reason.
@@ -58,9 +58,9 @@ One tool for each job (ADR 0021 says why); versions and Context7 IDs are in `doc
 ## Reading and writing data
 
 - A page reads with its own Drizzle query in the Server Component, shaped to what that page shows. A condition that is a rule comes from `src/utils/db/<thing>.ts`, so every page applies it the same way. A whole query becomes a shared function only when several pages run exactly the same one.
-- Every write is a server action. An admin action is built on `authActionClient` (`src/lib/safeAction.ts`), whose Better Auth middleware checks the login and the permission; the action parses its input with the schema from `src/lib/validation/`, then does its own Drizzle work and rules: it finds the row before changing it, and refuses what a rule forbids. A helper exists only when two actions need exactly the same rule.
+- Every write is a server action. An admin action is built on `authActionClient`, for any staff member, or `adminActionClient`, for an Administrador only (`src/lib/safeAction.ts`); the action parses its input with the schema from `src/lib/validation/`, then does its own Drizzle work and rules: it finds the row before changing it, and refuses what a rule forbids. A helper exists only when two actions need exactly the same rule.
 - An action refuses in the documented ways: `returnValidationErrors` for one field, `returnServerError` with a Spanish message for staff when a rule forbids the change. Anything unexpected goes through `handleServerError`, which logs it and returns a general message.
-- Admin pages check the login and the permission in each `page.tsx` with `requireAuth()` (`src/lib/auth/requireAuth.ts`); a layout does not re-run on navigation, so it does not guard a page.
+- Admin pages check who may open them in each `page.tsx`, with `requireAuth()` (`src/lib/auth/requireAuth.ts`), which returns the session; a page for an Administrador only then calls `forbidden()` when `session.user.role` is not `"admin"`, and has a Playwright test that an Invitado sees "No tiene permiso". A layout does not re-run on navigation, so it does not guard a page.
 - The site's cached reads use `'use cache'` with `cacheTag` naming each table they read, and `cacheLife('max')` unless they depend on time, as Next's caching guide shows.
 - An action that changes something readers see calls `updateTag` with each table it writes. Draft saves and reader counts refresh nothing.
 - Code that reads the session, headers, `params` or `searchParams` renders inside a Suspense boundary, as Next's caching guide requires. A page that needs the session reads it in `page.tsx`, one component, and the segment's `loading.tsx` is its boundary. A hand-written `<Suspense>` is only for streaming part of a page that shows the rest without that read.

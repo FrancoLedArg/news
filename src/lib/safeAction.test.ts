@@ -5,7 +5,11 @@ import {
   logOutOfRequest,
 } from "../../tests/helpers/nextRequest";
 
-import { actionClient, authActionClient } from "./safeAction";
+import {
+  actionClient,
+  adminActionClient,
+  authActionClient,
+} from "./safeAction";
 
 vi.mock("next/headers", () => import("../../tests/helpers/nextRequest"));
 
@@ -47,5 +51,34 @@ describe("authActionClient", () => {
     const result = await whoAmI();
 
     expect(result.data).toBe("eva@botica.test");
+  });
+});
+
+describe("adminActionClient", () => {
+  const whoAmI = adminActionClient.action(
+    async ({ ctx }) => ctx.auth.user.email,
+  );
+
+  it("sends a caller with no session to the login screen", async () => {
+    await expect(whoAmI()).rejects.toMatchObject({
+      digest: expect.stringContaining(";/login;"),
+    });
+  });
+
+  it("refuses an Invitado", async () => {
+    await logInToRequest("invitado@botica.test", "guest");
+
+    const result = await whoAmI();
+
+    expect(result.serverError).toBe("No tiene permiso");
+    expect(result.data).toBeUndefined();
+  });
+
+  it("runs the action for an Administrador", async () => {
+    await logInToRequest("administrador@botica.test", "admin");
+
+    const result = await whoAmI();
+
+    expect(result.data).toBe("administrador@botica.test");
   });
 });

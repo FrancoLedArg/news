@@ -1,10 +1,9 @@
-import { getSession } from "@/lib/auth/getSession";
+import { requireAuth } from "@/lib/auth/requireAuth";
 
 import { NameMenu } from "./NameMenu";
 
 export async function StaffMenu() {
-  const session = await getSession();
-  if (!session) return null;
+  const session = await requireAuth();
 
   return <NameMenu name={session.user.name} />;
 }
