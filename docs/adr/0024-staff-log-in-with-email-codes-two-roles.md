@@ -8,7 +8,7 @@ Replaces ADR 0017 (#227). Staff log in by typing their email address: the app em
 - **Acceso off = ban**, with no end date: it deletes the person's sessions and refuses new logins. A blocked or unknown address gets no email, and the screen says the same as for a known one.
 - **Sessions** follow Better Auth's defaults: they last 7 days and are extended once a day while the person uses the admin. No cookie cache, so a block or a role change counts on the next click.
 - **Limits** are Better Auth's defaults: per address, at most 3 codes a minute and 3 login tries every 10 seconds, in production.
-- **Email** goes through Resend. Without its key, development prints the code in the server log, and production sends nothing and logs an error.
+- **Email** goes through Resend in production only; its key is a required setting, so the app never runs without one. Development always prints the code in the server log.
 
 ## Considered Options
 

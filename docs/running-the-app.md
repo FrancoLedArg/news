@@ -25,7 +25,7 @@ pnpm dev                              # the app on http://localhost:3000
 
 - Errors the dev overlay shows ("1 Issue"), from the browser or the build: ask the running dev server, `curl -s -X POST http://localhost:3000/_next/mcp -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_errors","arguments":{}}}'`. It reports errors from browser tabs open on it.
 - Home page: http://localhost:3000. The admin: http://admin.localhost:3000 (ADR 0022; browsers send `*.localhost` to this computer). On the main address `/admin` and `/api/…` are a 404.
-- Logging in to the admin: `pnpm seed` adds two staff, `admin@botica.test` (Administrador) and `invitado@botica.test` (Invitado); or, on a database with no staff, set `FIRST_STAFF_EMAIL` in `.env` and log in with that address, which becomes the first staff member. Type the address at http://admin.localhost:3000/login: without `RESEND_API_KEY` the login code is printed in the `pnpm dev` terminal ("Dev mail to …").
+- Logging in to the admin: `pnpm seed` adds two staff, `admin@botica.test` (Administrador) and `invitado@botica.test` (Invitado); or, on a database with no staff, set `FIRST_STAFF_EMAIL` in `.env` and log in with that address, which becomes the first staff member. Type the address at http://admin.localhost:3000/login: the login code is printed in the `pnpm dev` terminal ("Dev mail to …").
 - Better Auth's tables (`src/lib/db/authSchema.ts`) are written by its CLI: after changing its config in `src/lib/auth/index.ts`, run `pnpm auth:generate`, then `pnpm db:generate`. Never edit that file by hand.
 - `pnpm seed` fills an empty database with fake data (6 categories, 30 posts, ads, widgets, social links). It refuses a database that already has data, and refuses to run with `NODE_ENV=production`. To start over: `docker compose exec postgres dropdb -U news --force news`, then `pnpm seed` (it creates the database again).
 - Components: shadcn's go to `src/components/ui/` with `pnpm exec shadcn add <name>`, React Bits Pro's to `src/components/react-bits/` with the item its MCP gives (`install_command`), run the same way. React Bits Pro installs need `REACTBITS_LICENSE_KEY` in `.env`.
@@ -48,7 +48,7 @@ docker compose -f docker-compose.prod.yml down -v           # stop and delete th
 ```
 
 - The site is at http://localhost:8080 (Caddy). Only Caddy is open on the laptop. The app and PostgreSQL are reachable only inside Docker's network.
-- Logging in here needs `RESEND_API_KEY`: in production the app never writes login codes to its log, so without the key no code arrives anywhere.
+- Logging in here needs a real `RESEND_API_KEY`: in production the app never writes login codes to its log, so with the placeholder no code arrives anywhere.
 - To rebuild after a code change, run the first command again. Its `pre_start` step applies new migrations before the app starts.
 - At 4:00 (Argentina time) it calls the image clean-up (`/internal/clean-images`, ADR 0016). It deletes images older than 24 hours that nothing uses, and old files in `media/` with no row; the app's log shows "Cleaned up unused images" with the counts.
 
@@ -58,7 +58,7 @@ Steps only a person can do, once, before the real site opens:
 
 - **Resend:** make an account and add the newspaper's domain there. Resend shows the DNS records to add.
 - **Cloudflare DNS:** add Resend's SPF and DKIM records, and a DMARC record (`_dmarc`, for example `v=DMARC1; p=none; rua=mailto:<an inbox you read>`). Wait until Resend says the domain is verified.
-- **`~/.config/news/.env` on the server:** `RESEND_API_KEY` (from Resend), `EMAIL_FROM_ADDRESS` (an address on the verified domain) and `SITE_URL` (the real `https://` address). Without `RESEND_API_KEY`, production sends no login codes at all.
+- **`~/.config/news/.env` on the server:** `RESEND_API_KEY` (from Resend), `EMAIL_FROM_ADDRESS` (an address on the verified domain) and `SITE_URL` (the real `https://` address). With the placeholder `RESEND_API_KEY`, production sends no login codes at all.
 - **First staff account:** for a new, empty production database, set `FIRST_STAFF_EMAIL` once, start the app, log in, then remove the line.
 - **Cloudflare place headers:** turn on the Managed Transform "Add visitor location headers" (in the Rules section). Without it, Desde dónde leen shows every reader as unknown.
 - **Caddy and Cloudflare addresses:** in the Caddyfile's global options, set `trusted_proxies` to Cloudflare's IP ranges (https://www.cloudflare.com/ips/), and let only Cloudflare reach ports 80 and 443. Then the reader-count rate limit sees each reader's real address, and nobody can fake it by skipping Cloudflare.
