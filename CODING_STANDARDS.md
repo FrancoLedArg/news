@@ -12,7 +12,7 @@ How a ticket is built and how code is written here. Decisions and their reasons 
    2. `/code-review` against the ticket.
    3. Libraries: the Standards review names the documentation page each part follows (for forms, the `react-hook-form` skill lists them); a part with no page, or built differently from its page, is a finding.
    4. React code: a subagent with a fresh context reads every rule file of `vercel-react-best-practices` and `vercel-composition-patterns` and reports each rule as a finding, passes or not relevant.
-   5. Changes to logins, stored data, user input, dependencies or secrets: `/security-review`.
+   5. Changes to logins, stored data, user input, dependencies or secrets: a subagent with a fresh context reviews the security of the uncommitted work: the diff against the branch the ticket started from, plus untracked files.
 5. Save the work as `AGENTS.md` says. The final message lists what you checked, what you did not check, and every place the work differs from the ticket or your design, with the reason.
 
 ## Agreed stack
@@ -58,7 +58,7 @@ One tool for each job (ADR 0021 says why); versions and Context7 IDs are in `doc
 ## Reading and writing data
 
 - A page reads with its own Drizzle query in the Server Component, shaped to what that page shows. A condition that is a rule comes from `src/utils/db/<thing>.ts`, so every page applies it the same way. A whole query becomes a shared function only when several pages run exactly the same one.
-- Every write is a server action. An admin action is built on `authActionClient`, for any staff member, or `adminActionClient`, for an Administrador only (`src/lib/safeAction.ts`); the action parses its input with the schema from `src/lib/validation/`, then does its own Drizzle work and rules: it finds the row before changing it, and refuses what a rule forbids. A helper exists only when two actions need exactly the same rule.
+- Every write is a server action. An admin action is built on `authActionClient`, for any staff member, or `adminActionClient`, for an Administrador only (`src/lib/safeAction.ts`); the action parses its input with the schema from `src/lib/validation/`, then does its own Drizzle work and rules: it finds the row before changing it, and refuses what a rule forbids.
 - An action refuses in the documented ways: `returnValidationErrors` for one field, `returnServerError` with a Spanish message for staff when a rule forbids the change. Anything unexpected goes through `handleServerError`, which logs it and returns a general message.
 - Admin pages check who may open them in each `page.tsx`, with `requireAuth()` (`src/lib/auth/requireAuth.ts`), which returns the session; a page for an Administrador only then calls `forbidden()` when `session.user.role` is not `"admin"`, and has a Playwright test that an Invitado sees "No tiene permiso". A layout does not re-run on navigation, so it does not guard a page.
 - The site's cached reads use `'use cache'` with `cacheTag` naming each table they read, and `cacheLife('max')` unless they depend on time, as Next's caching guide shows.
@@ -95,6 +95,7 @@ One tool for each job (ADR 0021 says why); versions and Context7 IDs are in `doc
 ## The structure worth keeping
 
 - Write the structure worth keeping: the library's documented way, and the root cause fixed once in the shared code. Call library hooks and APIs directly, as their docs show. When that structure is only a little longer than the smallest fix, take it. When it is much bigger or reaches outside the ticket, stop and ask Franco, with both options side by side.
+- Write code where it is used. A function of our own exists when two callers need it; components, hooks, server actions and a library's setup file are exempt. The review reports each one with fewer callers.
 - Build what the ticket asks for. Options, settings and code "for later" wait until something needs them.
 - Each new `useEffect`, `useState`, `useRef` or context needs a reason the library cannot cover. One that copies what a library already holds is a bug.
 - When a component renders too often, measure and fix why before reaching for `useMemo`, `useCallback` or `memo`.
