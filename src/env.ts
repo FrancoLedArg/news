@@ -9,6 +9,7 @@ export const env = createEnv({
     ADMIN_URL: z.url(),
     BETTER_AUTH_SECRET: z.string().min(32),
     EMAIL_FROM_ADDRESS: z.email(),
+    RESEND_API_KEY: z.string().regex(/^re_\w+$/),
     FIRST_STAFF_EMAIL: z.email().optional(),
   },
   shared: {
@@ -24,6 +25,7 @@ export const env = createEnv({
     ADMIN_URL: process.env.ADMIN_URL,
     BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
     EMAIL_FROM_ADDRESS: process.env.EMAIL_FROM_ADDRESS,
+    RESEND_API_KEY: process.env.RESEND_API_KEY,
     FIRST_STAFF_EMAIL: process.env.FIRST_STAFF_EMAIL,
   },
   emptyStringAsUndefined: true,

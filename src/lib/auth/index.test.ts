@@ -161,3 +161,21 @@ describe("the first staff member", () => {
     ).toBeNull();
   });
 });
+
+describe("the login email", () => {
+  it("is printed outside production, never sent", async () => {
+    await saveStaff("gabi@botica.test");
+    const request = vi
+      .spyOn(globalThis, "fetch")
+      .mockRejectedValue(new Error());
+    const printed = vi.spyOn(console, "info");
+
+    const code = await askForCode("gabi@botica.test");
+
+    expect(request).not.toHaveBeenCalled();
+    const message = printed.mock.calls.flat().join("\n");
+    expect(message).toContain("gabi@botica.test");
+    expect(message).toContain("Entrar al panel de BOTICA");
+    expect(message).toContain(`Código: ${code}`);
+  });
+});
