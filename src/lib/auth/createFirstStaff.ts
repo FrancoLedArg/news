@@ -19,7 +19,12 @@ export const createFirstStaff = createAuthMiddleware(async (ctx) => {
   if ((await internalAdapter.countTotalUsers()) > 0) return;
 
   await internalAdapter.createUser(
-    { email, name: email.split("@")[0] ?? email, emailVerified: true },
+    {
+      email,
+      name: email.split("@")[0] ?? email,
+      emailVerified: true,
+      role: "admin",
+    },
     { method: "admin" },
   );
 });

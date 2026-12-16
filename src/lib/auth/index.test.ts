@@ -1,3 +1,4 @@
+import { defaultStatements } from "better-auth/plugins/admin/access";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/lib/db";
@@ -81,6 +82,55 @@ describe("logging in with an email code", () => {
   });
 });
 
+const allStaffActions: string[] = [...defaultStatements.user];
+const refusedToAll = ["impersonate", "impersonate-admins", "set-password"];
+
+async function roleCan(
+  role: "admin" | "guest",
+  permissions: Record<string, string[]>,
+) {
+  const { success } = await testAuth.api.userHasPermission({
+    body: { role, permissions },
+  });
+  return success;
+}
+
+describe("roles", () => {
+  it("gives a new staff member the guest role", async () => {
+    const staff = await saveStaff("nuevo@botica.test");
+    const headers = await (
+      await testHelpers()
+    ).getAuthHeaders({
+      userId: staff.id,
+    });
+
+    const session = await testAuth.api.getSession({ headers });
+
+    expect(session?.user.role).toBe("guest");
+  });
+
+  it.each(allStaffActions.filter((action) => !refusedToAll.includes(action)))(
+    "lets an Administrador, and not an Invitado, %s staff",
+    async (action) => {
+      expect(await roleCan("admin", { user: [action] })).toBe(true);
+      expect(await roleCan("guest", { user: [action] })).toBe(false);
+    },
+  );
+
+  it.each(refusedToAll)("lets nobody %s staff", async (action) => {
+    expect(await roleCan("admin", { user: [action] })).toBe(false);
+    expect(await roleCan("guest", { user: [action] })).toBe(false);
+  });
+
+  it.each(defaultStatements.session)(
+    "lets nobody %s another person's sessions",
+    async (action) => {
+      expect(await roleCan("admin", { session: [action] })).toBe(false);
+      expect(await roleCan("guest", { session: [action] })).toBe(false);
+    },
+  );
+});
+
 describe("the first staff member", () => {
   beforeEach(async () => {
     await db.delete(user);
@@ -96,6 +146,7 @@ describe("the first staff member", () => {
     expect(result.user).toMatchObject({
       email: "primera@botica.test",
       name: "primera",
+      role: "admin",
     });
   });
 

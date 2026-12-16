@@ -1,13 +1,14 @@
 import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
-import { emailOTP } from "better-auth/plugins";
+import { admin as adminPlugin, emailOTP } from "better-auth/plugins";
 
 import { env } from "@/env";
 import { db } from "@/lib/db";
 import * as authSchema from "@/lib/db/authSchema";
 
 import { createFirstStaff } from "./createFirstStaff";
+import { ac, admin, guest } from "./permissions";
 import { sendLoginEmail } from "./sendLoginEmail";
 
 export const authOptions = {
@@ -27,7 +28,8 @@ export const loginPlugins = [
     storeOTP: "encrypted",
     sendVerificationOTP: sendLoginEmail,
   }),
-];
+  adminPlugin({ ac, roles: { admin, guest }, defaultRole: "guest" }),
+] as const;
 
 export const auth = betterAuth({
   ...authOptions,

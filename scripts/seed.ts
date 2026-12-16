@@ -28,8 +28,18 @@ if (tablesWithRows.length > 0) {
 }
 
 await db.insert(user).values([
-  { name: "admin", email: "admin@botica.test", emailVerified: true },
-  { name: "invitado", email: "invitado@botica.test", emailVerified: true },
+  {
+    name: "admin",
+    email: "admin@botica.test",
+    emailVerified: true,
+    role: "admin",
+  },
+  {
+    name: "invitado",
+    email: "invitado@botica.test",
+    emailVerified: true,
+    role: "guest",
+  },
 ]);
 
 console.info(
