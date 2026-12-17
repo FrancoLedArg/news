@@ -4,7 +4,7 @@ Where the design and decisions for BOTICA live, piece by piece. The old app is a
 
 Each grill issue holds its decisions in its last comments. An old decision is a starting point, not a rule: before a piece is rebuilt, Franco re-checks its decisions.
 
-Artifact links open only for Franco; agents read them with `read_artifact`.
+Artifact links open only for Franco; agents read them with `read_artifact`. When it answers "not found" (they belong to another claude.ai account), the reference is the old app's screen, read with `git show old-app:<path>`, and the final message says so.
 
 ## Build order
 

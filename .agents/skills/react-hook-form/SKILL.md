@@ -31,7 +31,8 @@ The review does the same from the diff: it names the page each part follows, and
 | A list of fields                                                                      | `docs/usefieldarray`                                                                                                                  |
 | Errors the server returns, on a field or on the whole form                            | `advanced-usage/server-errors`                                                                                                        |
 | A zod schema                                                                          | `integrations/zod`                                                                                                                    |
-| Loading a saved record to edit                                                        | `advanced-usage/editing-saved-data`                                                                                                   |
+| A form's starting data: the saved record to edit, or empty fields for a new one       | `docs/useform` (`values`). The page passes what the database has, so each opening shows it. |
+| Leaving a form's page and opening it again                                            | Next's guide `node_modules/next/dist/docs/app/guides/preserving-ui-state.md`, "Forms, inputs, and state". Next hides the page instead of unmounting it, so the form calls `resetFormAndAction()` in a `useLayoutEffect` cleanup, as `CategoryForm` does. |
 
 ## Page index
 
