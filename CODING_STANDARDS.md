@@ -58,7 +58,7 @@ One tool for each job (ADR 0021 says why); versions and Context7 IDs are in `doc
 ## Reading and writing data
 
 - A page reads with its own Drizzle query in the Server Component, shaped to what that page shows. A condition that is a rule comes from `src/utils/db/<thing>.ts`, so every page applies it the same way. A whole query becomes a shared function only when several pages run exactly the same one.
-- Every write is a server action. An admin action is built on `authActionClient`, for any staff member, or `adminActionClient`, for an Administrador only (`src/lib/safeAction.ts`); the action parses its input with the schema from `src/lib/validation/`, then does its own Drizzle work and rules: it finds the row before changing it, and refuses what a rule forbids.
+- Every write is a server action. An admin action is built on `authActionClient`, for any staff member, or `adminActionClient`, for an Administrador only (`src/lib/safeAction.ts`); the action parses its input with the schema from `src/lib/validation/`, then does its own Drizzle work and rules: it refuses a row that isn't there (finding it first, or from what a delete's `returning` gives back), and refuses what a rule forbids.
 - An action refuses in the documented ways: `returnValidationErrors` for one field, `returnServerError` with a Spanish message for staff when a rule forbids the change. Anything unexpected goes through `handleServerError`, which logs it and returns a general message.
 - Admin pages check who may open them in each `page.tsx`, with `requireAuth()` (`src/lib/auth/requireAuth.ts`), which returns the session; a page for an Administrador only calls `requireAuth("admin")`, which shows "No tiene permiso" to anyone else, and has a Playwright test that an Invitado sees "No tiene permiso". A layout does not re-run on navigation, so it does not guard a page.
 - The site's cached reads use `'use cache'` with `cacheTag` naming each table they read, and `cacheLife('max')` unless they depend on time, as Next's caching guide shows.
@@ -96,7 +96,7 @@ One tool for each job (ADR 0021 says why); versions and Context7 IDs are in `doc
 
 - Write the structure worth keeping: the library's documented way, and the root cause fixed once in the shared code. Call library hooks and APIs directly, as their docs show. When that structure is only a little longer than the smallest fix, take it. When it is much bigger or reaches outside the ticket, stop and ask Franco, with both options side by side.
 - Write code where it is used. A function of our own exists when two callers need it; components, hooks, server actions and a library's setup file are exempt. The review reports each one with fewer callers.
-- Build what the ticket asks for. Options, settings and code "for later" wait until something needs them.
+- Build what the ticket asks for. A redesign that comes up during a ticket becomes its own sub-issue; options, settings and code "for later" wait until something needs them.
 - Each new `useEffect`, `useState`, `useRef` or context needs a reason the library cannot cover. One that copies what a library already holds is a bug.
 - When a component renders too often, measure and fix why before reaching for `useMemo`, `useCallback` or `memo`.
 - When a lint rule or a test pushes the code into an odd shape, stop and raise it with Franco instead of bending the code.
@@ -119,5 +119,5 @@ One tool for each job (ADR 0021 says why); versions and Context7 IDs are in `doc
 
 - Code uses the glossary's terms and avoids its "Avoid" words.
 - Components are one file each, `PascalCase.tsx`, with their test beside them as `PascalCase.test.tsx`, side by side in `_components/` or `src/components/`. Hooks are `useThing.ts`, other modules `camelCase.ts`, actions a verb and a thing (`createPost.ts`). Route folders are kebab-case.
-- Code, comments, test names, docs and commit messages are in English. Everything readers and staff see on screen is in Spanish, and pages are `lang="es"`.
+- Code, comments, test names, docs and commit messages are in English. Everything readers and staff see on screen is in Spanish, worded as the spec or Franco gives it (ask him before writing any other text), and pages are `lang="es"`.
 - Commit messages say what changed for readers or staff.
