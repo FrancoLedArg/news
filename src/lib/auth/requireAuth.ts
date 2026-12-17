@@ -1,12 +1,17 @@
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { forbidden, redirect } from "next/navigation";
 import { cache } from "react";
 
 import { auth } from ".";
 
-// The frame and each page both read the session. One request should ask once.
-export const requireAuth = cache(async () => {
-  const session = await auth.api.getSession({ headers: await headers() });
+// Cached apart from the role: cache() keeps one result per argument, and one request should ask once.
+const readSession = cache(async () =>
+  auth.api.getSession({ headers: await headers() }),
+);
+
+export async function requireAuth(role?: "admin") {
+  const session = await readSession();
   if (!session) redirect("/login");
+  if (role && session.user.role !== role) forbidden();
   return session;
-});
+}

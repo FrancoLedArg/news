@@ -3,6 +3,7 @@ import "dotenv/config";
 import { env } from "@/env";
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/authSchema";
+import { categories } from "@/lib/db/schema";
 
 import { findTablesWithRows, migrateDatabase } from "./database";
 
@@ -40,6 +41,32 @@ await db.insert(user).values([
     emailVerified: true,
     role: "guest",
   },
+]);
+
+await db.insert(categories).values([
+  {
+    name: "Política",
+    slug: "politica",
+    description: "El gobierno, la Legislatura y los partidos de la provincia.",
+  },
+  {
+    name: "Deportes",
+    slug: "deportes",
+    description:
+      "Fútbol, básquet y todo el deporte de Santiago: resultados, entrevistas y la agenda de cada fin de semana, del torneo local a la primera división.",
+  },
+  { name: "Interior", slug: "interior" },
+  {
+    name: "Cultura",
+    slug: "cultura",
+    description: "Música, teatro, libros y fiestas populares.",
+  },
+  {
+    name: "Economía",
+    slug: "economia",
+    description: "Precios, trabajo, campo y comercio.",
+  },
+  { name: "Policiales", slug: "policiales" },
 ]);
 
 console.info(
