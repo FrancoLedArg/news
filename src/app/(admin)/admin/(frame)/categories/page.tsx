@@ -1,5 +1,9 @@
+import { Add01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { sql } from "drizzle-orm";
+import Link from "next/link";
 
+import { buttonVariants } from "@/components/ui/button";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import {
   Table,
@@ -28,7 +32,18 @@ export default async function CategoriesPage() {
 
   return (
     <div className="flex flex-col gap-4 p-8">
-      <h1 className="text-3xl font-semibold">Categorías</h1>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-3xl font-semibold">Categorías</h1>
+        <Link href="/categories/new" className={buttonVariants({ size: "lg" })}>
+          <HugeiconsIcon
+            icon={Add01Icon}
+            strokeWidth={2}
+            data-icon="inline-start"
+            aria-hidden
+          />
+          Nueva categoría
+        </Link>
+      </div>
       {rows.length === 0 ? (
         <Empty>
           <EmptyHeader>
