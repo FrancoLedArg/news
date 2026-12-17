@@ -26,39 +26,41 @@ const linkFallback = (
 
 export function AdminMenu({ siteUrl }: { siteUrl: string }) {
   return (
-    <SidebarGroup>
-      <SidebarGroupContent>
-        <SidebarMenu>
-          <Suspense fallback={linkFallback}>
-            <MenuLink segment={null} href="/">
-              <HugeiconsIcon icon={Home01Icon} strokeWidth={2} aria-hidden />
-              <span>Inicio</span>
-            </MenuLink>
-          </Suspense>
-          <Suspense fallback={linkFallback}>
-            <AdministradorOnly>
-              <MenuLink segment="categories" href="/categories">
-                <HugeiconsIcon icon={Tag01Icon} strokeWidth={2} aria-hidden />
-                <span>Categorías</span>
+    <nav aria-label="Menú">
+      <SidebarGroup>
+        <SidebarGroupContent>
+          <SidebarMenu>
+            <Suspense fallback={linkFallback}>
+              <MenuLink segment={null} href="/">
+                <HugeiconsIcon icon={Home01Icon} strokeWidth={2} aria-hidden />
+                <span>Inicio</span>
               </MenuLink>
-            </AdministradorOnly>
-          </Suspense>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              render={
-                <a href={siteUrl} target="_blank" rel="noopener noreferrer" />
-              }
-            >
-              <HugeiconsIcon
-                icon={ArrowUpRight01Icon}
-                strokeWidth={2}
-                aria-hidden
-              />
-              <span>Ver el sitio</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarGroupContent>
-    </SidebarGroup>
+            </Suspense>
+            <Suspense fallback={linkFallback}>
+              <AdministradorOnly>
+                <MenuLink segment="categories" href="/categories">
+                  <HugeiconsIcon icon={Tag01Icon} strokeWidth={2} aria-hidden />
+                  <span>Categorías</span>
+                </MenuLink>
+              </AdministradorOnly>
+            </Suspense>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                render={
+                  <a href={siteUrl} target="_blank" rel="noopener noreferrer" />
+                }
+              >
+                <HugeiconsIcon
+                  icon={ArrowUpRight01Icon}
+                  strokeWidth={2}
+                  aria-hidden
+                />
+                <span>Ver el sitio</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarGroupContent>
+      </SidebarGroup>
+    </nav>
   );
 }

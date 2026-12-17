@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { eq } from "drizzle-orm";
 
 import { db } from "@/lib/db";
@@ -6,6 +6,12 @@ import { user } from "@/lib/db/authSchema";
 import { categories } from "@/lib/db/schema";
 
 import { logInBrowser } from "../../helpers/logInBrowser";
+
+function menuLink(page: Page) {
+  return page
+    .getByRole("navigation", { name: "Menú" })
+    .getByRole("link", { name: "Categorías" });
+}
 
 test.beforeEach(async () => {
   await db.delete(categories);
@@ -175,9 +181,7 @@ test("an Administrador creates a category and goes back to the list", async ({
   await expect(
     page.getByRole("heading", { name: "Nueva categoría" }),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Categorías" })).toHaveAttribute(
-    "data-active",
-  );
+  await expect(menuLink(page)).toHaveAttribute("data-active");
 
   const name = page.getByRole("textbox", { name: "Nombre" });
   const description = page.getByRole("textbox", { name: "Descripción" });
@@ -344,19 +348,17 @@ test("an Administrador renames a category, whose old address shows on its form",
 
   const name = page.getByRole("textbox", { name: "Nombre" });
   const description = page.getByRole("textbox", { name: "Descripción" });
-  const oldAddresses = page.getByRole("heading", {
-    name: "Direcciones anteriores",
-  });
   await expect(page).toHaveURL(/\/categories\/\d+$/);
   await expect(page.getByRole("heading", { name: "Politca" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Categorías" })).toHaveAttribute(
-    "data-active",
-  );
+  await expect(menuLink(page)).toHaveAttribute("data-active");
   await expect(name).toHaveValue("Politca");
   await expect(description).toHaveValue("Los partidos.");
   await expect(page.getByText("13 / 160")).toBeVisible();
   await expect(page.getByRole("textbox")).toHaveCount(2);
-  await expect(oldAddresses).toHaveCount(0);
+  await expect(page.getByRole("definition")).toHaveText([
+    "/category/politca",
+    "Ninguna",
+  ]);
 
   await name.fill("Política");
   await page.getByRole("button", { name: "Guardar" }).click();
@@ -374,8 +376,10 @@ test("an Administrador renames a category, whose old address shows on its form",
   await page.getByRole("link", { name: "Política" }).click();
   await expect(page.getByRole("heading", { name: "Política" })).toBeVisible();
   await expect(name).toHaveValue("Política");
-  await expect(oldAddresses).toBeVisible();
-  await expect(page.getByText("/category/politca")).toBeVisible();
+  await expect(page.getByRole("definition")).toHaveText([
+    "/category/politica",
+    "/category/politca",
+  ]);
   await expect(page.getByRole("textbox")).toHaveCount(2);
 });
 
@@ -424,7 +428,8 @@ test("a category opened again shows what is saved today", async ({
 
   await campo.click();
   await expect(name).toHaveValue("Campo");
-  await page.getByRole("link", { name: "Categorías" }).click();
+  await menuLink(page).click();
+  await expect(page).toHaveURL("/categories");
   await expect(campo).toBeVisible();
 
   await db.update(categories).set({ name: "Interior", slug: "interior" });
@@ -454,7 +459,8 @@ test("a category left without saving opens again with what is saved", async ({
   await expect(name).toHaveAccessibleDescription(
     "Ya existe una categoría con ese nombre.",
   );
-  await page.getByRole("link", { name: "Categorías" }).click();
+  await menuLink(page).click();
+  await expect(page).toHaveURL("/categories");
   await campo.click();
 
   await expect(name).toHaveValue("Campo");
@@ -463,7 +469,8 @@ test("a category left without saving opens again with what is saved", async ({
   await expect(page.getByText("12 / 160")).toBeVisible();
 
   await name.fill("Interior");
-  await page.getByRole("link", { name: "Categorías" }).click();
+  await menuLink(page).click();
+  await expect(page).toHaveURL("/categories");
   await expect(campo).toBeVisible();
   await page.goBack();
   await expect(name).toHaveValue("Campo");
@@ -484,14 +491,15 @@ test("a new category left without saving starts empty again", async ({
   await expect(name).toHaveAccessibleDescription(
     "El nombre debe tener letras o números.",
   );
-  await page.getByRole("link", { name: "Categorías" }).click();
+  await menuLink(page).click();
+  await expect(page).toHaveURL("/categories");
   await create.click();
 
   await expect(name).toHaveValue("");
   await expect(name).toHaveAccessibleDescription("");
 });
 
-test("a refused change to a category keeps what was typed", async ({
+test("a refused change keeps what was typed, and a deleted category leads back to the list", async ({
   context,
   page,
 }) => {
@@ -523,7 +531,11 @@ test("a refused change to a category keeps what was typed", async ({
       .getByRole("region", { name: "Notifications" })
       .getByText("La categoría ya no existe."),
   ).toBeVisible();
-  await expect(name).toHaveValue("Interior");
+  await expect(page).toHaveURL("/categories");
+  await expect(page.getByRole("row")).toHaveText([
+    /Nombre.*Descripción.*Dirección/,
+    /Turismo.*\/category\/turismo/,
+  ]);
 });
 
 for (const id of ["999999", "turismo", "99999999999"]) {
@@ -556,4 +568,184 @@ test("an Invitado can't open a category", async ({ context, page }) => {
     page.getByRole("heading", { name: "No tiene permiso" }),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Guardar" })).toHaveCount(0);
+});
+
+test("Cancelar and Esc close the confirmation and keep the category", async ({
+  context,
+  page,
+}) => {
+  const [saved] = await db
+    .insert(categories)
+    .values({ name: "Turismo", slug: "turismo" })
+    .returning();
+  await logInBrowser(context, "cancelar@botica.test", "admin");
+  await page.goto("/categories/new");
+  await expect(
+    page.getByRole("heading", { name: "Nueva categoría" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Eliminar" })).toHaveCount(0);
+
+  await page.goto(`/categories/${saved!.id}`);
+  const confirmation = page.getByRole("alertdialog", {
+    name: "¿Eliminar Turismo?",
+  });
+
+  await page.getByRole("button", { name: "Eliminar" }).click();
+  await expect(confirmation).toHaveAccessibleDescription(
+    "Deja de verse en el menú.",
+  );
+  await confirmation.getByRole("button", { name: "Cancelar" }).click();
+  await expect(confirmation).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Eliminar" }).click();
+  await expect(confirmation).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(confirmation).toHaveCount(0);
+
+  await expect(page).toHaveURL(`/categories/${saved!.id}`);
+  await expect(page.getByRole("textbox", { name: "Nombre" })).toHaveValue(
+    "Turismo",
+  );
+  expect(await db.$count(categories)).toBe(1);
+});
+
+test("a confirmation left with the browser's Back is closed on return", async ({
+  context,
+  page,
+}) => {
+  const [saved] = await db
+    .insert(categories)
+    .values({ name: "Turismo", slug: "turismo" })
+    .returning();
+  await logInBrowser(context, "atras@botica.test", "admin");
+  await page.goto("/categories");
+  await page.getByRole("link", { name: "Turismo" }).click();
+  await expect(page).toHaveURL(`/categories/${saved!.id}`);
+  const confirmation = page.getByRole("alertdialog", {
+    name: "¿Eliminar Turismo?",
+  });
+  await page.getByRole("button", { name: "Eliminar" }).click();
+  await expect(confirmation).toBeVisible();
+
+  await page.goBack();
+  await expect(page.getByRole("link", { name: "Turismo" })).toBeVisible();
+  await page.goForward();
+
+  await expect(
+    page.getByRole("heading", { name: "Turismo", exact: true }),
+  ).toBeVisible();
+  await expect(confirmation).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Eliminar" })).toBeEnabled();
+});
+
+test("an Administrador deletes a category, which can't be cancelled while it runs, and goes back to the list", async ({
+  context,
+  page,
+}) => {
+  await db.insert(categories).values([
+    { name: "Turismo", slug: "turismo" },
+    { name: "Deportes", slug: "deportes" },
+  ]);
+  await logInBrowser(context, "borrar@botica.test", "admin");
+  await page.goto("/categories");
+  await page.getByRole("link", { name: "Turismo" }).click();
+  await page.getByRole("button", { name: "Eliminar" }).click();
+  const confirmation = page.getByRole("alertdialog", {
+    name: "¿Eliminar Turismo?",
+  });
+  const confirm = confirmation.getByRole("button", { name: "Eliminar" });
+
+  let sendRequest = () => {};
+  const requestAllowed = new Promise<void>((resolve) => {
+    sendRequest = resolve;
+  });
+  await page.route(/\/categories\/\d+$/, async (route) => {
+    if (route.request().method() === "POST") await requestAllowed;
+    await route.continue();
+  });
+  await confirm.click();
+  await expect(confirm).toBeDisabled();
+  await expect(
+    confirmation.getByRole("button", { name: "Cancelar" }),
+  ).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(confirmation).toBeVisible();
+  sendRequest();
+
+  await expect(page).toHaveURL("/categories");
+  await expect(
+    page.getByRole("dialog", { name: "Categoría eliminada" }),
+  ).toBeVisible();
+  await expect(confirmation).toHaveCount(0);
+  await expect(page.getByRole("row")).toHaveText([
+    /Nombre.*Descripción.*Dirección/,
+    /Deportes.*\/category\/deportes/,
+  ]);
+});
+
+test("deleting a category someone else deleted says so and leads back to the list", async ({
+  context,
+  page,
+}) => {
+  const [saved] = await db
+    .insert(categories)
+    .values({ name: "Turismo", slug: "turismo" })
+    .returning();
+  await logInBrowser(context, "ya-borrada@botica.test", "admin");
+  await page.goto(`/categories/${saved!.id}`);
+  await page.getByRole("button", { name: "Eliminar" }).click();
+  const confirmation = page.getByRole("alertdialog", {
+    name: "¿Eliminar Turismo?",
+  });
+
+  await db.delete(categories);
+  await confirmation.getByRole("button", { name: "Eliminar" }).click();
+
+  await expect(
+    page
+      .getByRole("region", { name: "Notifications" })
+      .getByText("La categoría ya no existe."),
+  ).toBeVisible();
+  await expect(confirmation).toHaveCount(0);
+  await expect(page).toHaveURL("/categories");
+  await expect(page.getByText("Todavía no hay categorías.")).toBeVisible();
+});
+
+test("a category's page shows the way back, its dates and its addresses", async ({
+  context,
+  page,
+}) => {
+  const [saved] = await db
+    .insert(categories)
+    .values({
+      name: "Turismo",
+      slug: "turismo",
+      createdAt: new Date("2026-12-03T15:00:00Z"),
+      updatedAt: new Date("2026-12-17T02:00:00Z"),
+    })
+    .returning();
+  await logInBrowser(context, "ruta@botica.test", "admin");
+  await page.goto(`/categories/${saved!.id}`);
+  const trail = page.getByRole("navigation", { name: "Ruta" });
+
+  await expect(trail).toHaveText("CategoríasTurismo");
+  await expect(
+    page.getByText(
+      "Creada el 3 de diciembre de 2026 · Último cambio el 16 de diciembre de 2026",
+    ),
+  ).toBeVisible();
+  await expect(page.getByRole("definition")).toHaveText([
+    "/category/turismo",
+    "Ninguna",
+  ]);
+
+  await trail.getByRole("link", { name: "Categorías" }).click();
+  await expect(page).toHaveURL("/categories");
+
+  await page.getByRole("link", { name: "Nueva categoría" }).click();
+  await expect(trail).toHaveText("CategoríasNueva categoría");
+  await expect(
+    page.getByText(/Creada el/).filter({ visible: true }),
+  ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Eliminar" })).toHaveCount(0);
 });

@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { user } from "@/lib/db/authSchema";
 import { categories, categoryOldSlugs } from "@/lib/db/schema";
 
+import { saveCategory, savedOldSlugs } from "../../../tests/helpers/categories";
 import { logInToRequest } from "../../../tests/helpers/nextRequest";
 
 import { updateCategory } from "./updateCategory";
@@ -19,11 +20,6 @@ beforeEach(async () => {
   vi.mocked(updateTag).mockClear();
 });
 
-async function saveCategory(values: typeof categories.$inferInsert) {
-  const [saved] = await db.insert(categories).values(values).returning();
-  return saved!;
-}
-
 function savedCategories() {
   return db
     .select({
@@ -33,16 +29,6 @@ function savedCategories() {
     })
     .from(categories)
     .orderBy(categories.slug);
-}
-
-function savedOldSlugs() {
-  return db
-    .select({
-      slug: categoryOldSlugs.slug,
-      categoryId: categoryOldSlugs.categoryId,
-    })
-    .from(categoryOldSlugs)
-    .orderBy(categoryOldSlugs.slug);
 }
 
 describe("updateCategory", () => {
@@ -131,16 +117,13 @@ describe("updateCategory", () => {
     expect(updateTag).not.toHaveBeenCalled();
   });
 
-  it("refuses a category that no longer exists", async () => {
+  it("answers not found for a category that no longer exists", async () => {
     const { id } = await saveCategory({ name: "Turismo", slug: "turismo" });
     await db.delete(categories);
 
-    const result = await updateCategory(id, {
-      name: "Viajes",
-      description: "",
-    });
-
-    expect(result).toEqual({ serverError: "La categoría ya no existe." });
+    await expect(
+      updateCategory(id, { name: "Viajes", description: "" }),
+    ).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
     expect(await savedCategories()).toEqual([]);
     expect(updateTag).not.toHaveBeenCalled();
   });
@@ -174,14 +157,5 @@ describe("updateCategory", () => {
     ]);
     expect(await savedOldSlugs()).toEqual([]);
     expect(updateTag).not.toHaveBeenCalled();
-  });
-
-  it("loses its old addresses when it is deleted", async () => {
-    const { id } = await saveCategory({ name: "Interior", slug: "interior" });
-    await db.insert(categoryOldSlugs).values({ slug: "campo", categoryId: id });
-
-    await db.delete(categories);
-
-    expect(await savedOldSlugs()).toEqual([]);
   });
 });

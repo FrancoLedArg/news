@@ -2,7 +2,8 @@
 
 import { and, eq, ne } from "drizzle-orm";
 import { updateTag } from "next/cache";
-import { returnServerError, returnValidationErrors } from "next-safe-action";
+import { notFound } from "next/navigation";
+import { returnValidationErrors } from "next-safe-action";
 
 import { db } from "@/lib/db";
 import { categories, categoryOldSlugs } from "@/lib/db/schema";
@@ -26,7 +27,7 @@ export const updateCategory = adminActionClient
           .from(categories)
           .where(eq(categories.id, id))
           .for("update");
-        if (!saved) returnServerError("La categoría ya no existe.");
+        if (!saved) notFound();
 
         const [taken] = await tx
           .select({ id: categories.id })
