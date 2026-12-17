@@ -2,6 +2,8 @@ import * as z from "zod";
 
 import { slugify } from "@/utils/slugify";
 
+export const categoryIdSchema = z.coerce.number().pipe(z.int32().positive());
+
 export const descriptionMaxLength = 160;
 
 export const categorySchema = z.object({

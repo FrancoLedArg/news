@@ -3,7 +3,7 @@ import "dotenv/config";
 import { env } from "@/env";
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/authSchema";
-import { categories } from "@/lib/db/schema";
+import { categories, categoryOldSlugs } from "@/lib/db/schema";
 
 import { findTablesWithRows, migrateDatabase } from "./database";
 
@@ -66,8 +66,15 @@ await db.insert(categories).values([
     slug: "economia",
     description: "Precios, trabajo, campo y comercio.",
   },
-  { name: "Policiales", slug: "policiales" },
 ]);
+
+const [policiales] = await db
+  .insert(categories)
+  .values({ name: "Policiales", slug: "policiales" })
+  .returning({ id: categories.id });
+await db
+  .insert(categoryOldSlugs)
+  .values({ slug: "seguridad", categoryId: policiales!.id });
 
 console.info(
   "The database is ready: log in at /login as admin@botica.test or invitado@botica.test.",

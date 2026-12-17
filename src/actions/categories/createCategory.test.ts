@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/authSchema";
-import { categories } from "@/lib/db/schema";
+import { categories, categoryOldSlugs } from "@/lib/db/schema";
 
 import { logInToRequest } from "../../../tests/helpers/nextRequest";
 
@@ -106,6 +106,27 @@ describe("createCategory", () => {
       expect(updateTag).not.toHaveBeenCalled();
     },
   );
+
+  it("takes an address that is only another category's old one", async () => {
+    const [interior] = await db
+      .insert(categories)
+      .values({ name: "Interior", slug: "interior" })
+      .returning();
+    await db.insert(categoryOldSlugs).values([
+      { slug: "campo", categoryId: interior!.id },
+      { slug: "pueblos", categoryId: interior!.id },
+    ]);
+
+    const result = await createCategory({ name: "Campo", description: "" });
+
+    expect(result).toEqual({});
+    expect(
+      await db.select().from(categories).orderBy(categories.slug),
+    ).toMatchObject([{ slug: "campo" }, { slug: "interior" }]);
+    expect(await db.select().from(categoryOldSlugs)).toMatchObject([
+      { slug: "pueblos", categoryId: interior!.id },
+    ]);
+  });
 
   it("refuses an Invitado and saves nothing", async () => {
     await logInToRequest("invitado@botica.test", "guest");

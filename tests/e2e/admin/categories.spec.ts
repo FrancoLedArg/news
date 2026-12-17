@@ -308,7 +308,10 @@ test("Guardar stays disabled until the list shows", async ({
   await name.fill("Turismo");
   await page.getByRole("button", { name: "Guardar" }).click();
 
-  await expect(name).toHaveValue("");
+  await expect(
+    page.getByRole("dialog", { name: "Categoría creada" }),
+  ).toBeVisible();
+  await expect(name).toHaveValue("Turismo");
   await expect(page.getByRole("button", { name: "Guardar" })).toBeDisabled();
   showList();
   await expect(
@@ -320,6 +323,234 @@ test("an Invitado can't open the new form", async ({ context, page }) => {
   await logInBrowser(context, "invitado-nueva@botica.test", "guest");
 
   await page.goto("/categories/new");
+
+  await expect(
+    page.getByRole("heading", { name: "No tiene permiso" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Guardar" })).toHaveCount(0);
+});
+
+test("an Administrador renames a category, whose old address shows on its form", async ({
+  context,
+  page,
+}) => {
+  await db.insert(categories).values([
+    { name: "Politca", slug: "politca", description: "Los partidos." },
+    { name: "Turismo", slug: "turismo" },
+  ]);
+  await logInBrowser(context, "renombrar@botica.test", "admin");
+  await page.goto("/categories");
+  await page.getByRole("link", { name: "Politca" }).click();
+
+  const name = page.getByRole("textbox", { name: "Nombre" });
+  const description = page.getByRole("textbox", { name: "Descripción" });
+  const oldAddresses = page.getByRole("heading", {
+    name: "Direcciones anteriores",
+  });
+  await expect(page).toHaveURL(/\/categories\/\d+$/);
+  await expect(page.getByRole("heading", { name: "Politca" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Categorías" })).toHaveAttribute(
+    "data-active",
+  );
+  await expect(name).toHaveValue("Politca");
+  await expect(description).toHaveValue("Los partidos.");
+  await expect(page.getByText("13 / 160")).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveCount(2);
+  await expect(oldAddresses).toHaveCount(0);
+
+  await name.fill("Política");
+  await page.getByRole("button", { name: "Guardar" }).click();
+
+  await expect(page).toHaveURL("/categories");
+  await expect(
+    page.getByRole("dialog", { name: "Cambios guardados" }),
+  ).toBeVisible();
+  await expect(page.getByRole("row")).toHaveText([
+    /Nombre.*Descripción.*Dirección/,
+    /Política.*Los partidos\..*\/category\/politica/,
+    /Turismo.*\/category\/turismo/,
+  ]);
+
+  await page.getByRole("link", { name: "Política" }).click();
+  await expect(page.getByRole("heading", { name: "Política" })).toBeVisible();
+  await expect(name).toHaveValue("Política");
+  await expect(oldAddresses).toBeVisible();
+  await expect(page.getByText("/category/politca")).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveCount(2);
+});
+
+test("a saved change stays on the form until the list shows", async ({
+  context,
+  page,
+}) => {
+  const [saved] = await db
+    .insert(categories)
+    .values({ name: "Politca", slug: "politca" })
+    .returning();
+  await logInBrowser(context, "espera-cambio@botica.test", "admin");
+  await page.goto(`/categories/${saved!.id}`);
+  let showList = () => {};
+  const listAllowed = new Promise<void>((resolve) => {
+    showList = resolve;
+  });
+  await page.route(/\/categories\?/, async (route) => {
+    await listAllowed;
+    await route.continue();
+  });
+  const name = page.getByRole("textbox", { name: "Nombre" });
+  await expect(name).toHaveValue("Politca");
+
+  await name.fill("Política");
+  await page.getByRole("button", { name: "Guardar" }).click();
+
+  await expect(
+    page.getByRole("dialog", { name: "Cambios guardados" }),
+  ).toBeVisible();
+  await expect(name).toHaveValue("Política");
+  await expect(page.getByRole("button", { name: "Guardar" })).toBeDisabled();
+  showList();
+  await expect(page.getByRole("link", { name: "Política" })).toBeVisible();
+});
+
+test("a category opened again shows what is saved today", async ({
+  context,
+  page,
+}) => {
+  await db.insert(categories).values({ name: "Campo", slug: "campo" });
+  await logInBrowser(context, "reabrir@botica.test", "admin");
+  await page.goto("/categories");
+  const name = page.getByRole("textbox", { name: "Nombre" });
+  const campo = page.getByRole("link", { name: "Campo" });
+
+  await campo.click();
+  await expect(name).toHaveValue("Campo");
+  await page.getByRole("link", { name: "Categorías" }).click();
+  await expect(campo).toBeVisible();
+
+  await db.update(categories).set({ name: "Interior", slug: "interior" });
+  await campo.click();
+
+  await expect(name).toHaveValue("Interior");
+});
+
+test("a category left without saving opens again with what is saved", async ({
+  context,
+  page,
+}) => {
+  await db.insert(categories).values([
+    { name: "Campo", slug: "campo", description: "Los pueblos." },
+    { name: "Turismo", slug: "turismo" },
+  ]);
+  await logInBrowser(context, "abandonar@botica.test", "admin");
+  await page.goto("/categories");
+  const name = page.getByRole("textbox", { name: "Nombre" });
+  const description = page.getByRole("textbox", { name: "Descripción" });
+  const campo = page.getByRole("link", { name: "Campo" });
+
+  await campo.click();
+  await description.fill("");
+  await name.fill("Turismo");
+  await page.getByRole("button", { name: "Guardar" }).click();
+  await expect(name).toHaveAccessibleDescription(
+    "Ya existe una categoría con ese nombre.",
+  );
+  await page.getByRole("link", { name: "Categorías" }).click();
+  await campo.click();
+
+  await expect(name).toHaveValue("Campo");
+  await expect(name).toHaveAccessibleDescription("");
+  await expect(description).toHaveValue("Los pueblos.");
+  await expect(page.getByText("12 / 160")).toBeVisible();
+
+  await name.fill("Interior");
+  await page.getByRole("link", { name: "Categorías" }).click();
+  await expect(campo).toBeVisible();
+  await page.goBack();
+  await expect(name).toHaveValue("Campo");
+});
+
+test("a new category left without saving starts empty again", async ({
+  context,
+  page,
+}) => {
+  await logInBrowser(context, "abandonar-nueva@botica.test", "admin");
+  await page.goto("/categories");
+  const name = page.getByRole("textbox", { name: "Nombre" });
+  const create = page.getByRole("link", { name: "Nueva categoría" });
+
+  await create.click();
+  await name.fill("¡!");
+  await page.getByRole("button", { name: "Guardar" }).click();
+  await expect(name).toHaveAccessibleDescription(
+    "El nombre debe tener letras o números.",
+  );
+  await page.getByRole("link", { name: "Categorías" }).click();
+  await create.click();
+
+  await expect(name).toHaveValue("");
+  await expect(name).toHaveAccessibleDescription("");
+});
+
+test("a refused change to a category keeps what was typed", async ({
+  context,
+  page,
+}) => {
+  const [saved] = await db
+    .insert(categories)
+    .values([
+      { name: "Campo", slug: "campo" },
+      { name: "Turismo", slug: "turismo" },
+    ])
+    .returning();
+  await logInBrowser(context, "rechazo@botica.test", "admin");
+  await page.goto(`/categories/${saved!.id}`);
+  const name = page.getByRole("textbox", { name: "Nombre" });
+  const save = page.getByRole("button", { name: "Guardar" });
+  await expect(name).toHaveValue("Campo");
+
+  await name.fill("TURISMO");
+  await save.click();
+  await expect(name).toHaveAccessibleDescription(
+    "Ya existe una categoría con ese nombre.",
+  );
+  await expect(name).toHaveValue("TURISMO");
+
+  await name.fill("Interior");
+  await db.delete(categories).where(eq(categories.id, saved!.id));
+  await save.click();
+  await expect(
+    page
+      .getByRole("region", { name: "Notifications" })
+      .getByText("La categoría ya no existe."),
+  ).toBeVisible();
+  await expect(name).toHaveValue("Interior");
+});
+
+for (const id of ["999999", "turismo", "99999999999"]) {
+  test(`/categories/${id}, which no category has, is the admin's 404`, async ({
+    context,
+    page,
+  }) => {
+    await logInBrowser(context, `perdida-${id}@botica.test`, "admin");
+
+    await page.goto(`/categories/${id}`);
+
+    await expect(
+      page.getByRole("heading", { name: "Página no encontrada" }),
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: "Categorías" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Guardar" })).toHaveCount(0);
+  });
+}
+
+test("an Invitado can't open a category", async ({ context, page }) => {
+  const [saved] = await db
+    .insert(categories)
+    .values({ name: "Turismo", slug: "turismo" })
+    .returning();
+  await logInBrowser(context, "invitado-editar@botica.test", "guest");
+
+  await page.goto(`/categories/${saved!.id}`);
 
   await expect(
     page.getByRole("heading", { name: "No tiene permiso" }),
