@@ -22,6 +22,7 @@ export default async function CategoriesPage() {
 
   const rows = await db
     .select({
+      id: categories.id,
       name: categories.name,
       description: categories.description,
       slug: categories.slug,
@@ -62,9 +63,16 @@ export default async function CategoriesPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map(({ name, description, slug }) => (
-              <TableRow key={slug}>
-                <TableCell className="font-medium">{name}</TableCell>
+            {rows.map(({ id, name, description, slug }) => (
+              <TableRow key={id}>
+                <TableCell className="font-medium">
+                  <Link
+                    href={`/categories/${id}`}
+                    className="underline-offset-4 hover:underline"
+                  >
+                    {name}
+                  </Link>
+                </TableCell>
                 <TableCell className="max-w-0 truncate text-muted-foreground max-lg:hidden">
                   {description}
                 </TableCell>

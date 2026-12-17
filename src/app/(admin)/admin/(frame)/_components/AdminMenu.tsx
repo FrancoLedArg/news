@@ -29,10 +29,12 @@ export function AdminMenu({ siteUrl }: { siteUrl: string }) {
     <SidebarGroup>
       <SidebarGroupContent>
         <SidebarMenu>
-          <MenuLink segment={null} href="/">
-            <HugeiconsIcon icon={Home01Icon} strokeWidth={2} aria-hidden />
-            <span>Inicio</span>
-          </MenuLink>
+          <Suspense fallback={linkFallback}>
+            <MenuLink segment={null} href="/">
+              <HugeiconsIcon icon={Home01Icon} strokeWidth={2} aria-hidden />
+              <span>Inicio</span>
+            </MenuLink>
+          </Suspense>
           <Suspense fallback={linkFallback}>
             <AdministradorOnly>
               <MenuLink segment="categories" href="/categories">
