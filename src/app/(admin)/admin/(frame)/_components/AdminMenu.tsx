@@ -1,9 +1,10 @@
-"use client";
-
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowUpRight01Icon, Home01Icon } from "@hugeicons/core-free-icons";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import {
+  ArrowUpRight01Icon,
+  Home01Icon,
+  Tag01Icon,
+} from "@hugeicons/core-free-icons";
+import { Suspense } from "react";
 
 import {
   SidebarGroup,
@@ -12,37 +13,45 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
+import { Skeleton } from "@/components/ui/skeleton";
 
-const homeIcon = (
-  <HugeiconsIcon icon={Home01Icon} strokeWidth={2} aria-hidden />
-);
+import { AdministradorOnly } from "./AdministradorOnly";
+import { MenuLink } from "./MenuLink";
 
-const siteIcon = (
-  <HugeiconsIcon icon={ArrowUpRight01Icon} strokeWidth={2} aria-hidden />
+const linkFallback = (
+  <SidebarMenuItem>
+    <Skeleton className="h-8 w-full" />
+  </SidebarMenuItem>
 );
 
 export function AdminMenu({ siteUrl }: { siteUrl: string }) {
-  const pathname = usePathname();
-  // The admin host rewrites "/" to "/admin", so both paths are Inicio.
-  const isHome = pathname === "/" || pathname === "/admin";
-
   return (
     <SidebarGroup>
       <SidebarGroupContent>
         <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton render={<Link href="/" />} isActive={isHome}>
-              {homeIcon}
-              <span>Inicio</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
+          <MenuLink segment={null} href="/">
+            <HugeiconsIcon icon={Home01Icon} strokeWidth={2} aria-hidden />
+            <span>Inicio</span>
+          </MenuLink>
+          <Suspense fallback={linkFallback}>
+            <AdministradorOnly>
+              <MenuLink segment="categories" href="/categories">
+                <HugeiconsIcon icon={Tag01Icon} strokeWidth={2} aria-hidden />
+                <span>Categorías</span>
+              </MenuLink>
+            </AdministradorOnly>
+          </Suspense>
           <SidebarMenuItem>
             <SidebarMenuButton
               render={
                 <a href={siteUrl} target="_blank" rel="noopener noreferrer" />
               }
             >
-              {siteIcon}
+              <HugeiconsIcon
+                icon={ArrowUpRight01Icon}
+                strokeWidth={2}
+                aria-hidden
+              />
               <span>Ver el sitio</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
