@@ -139,6 +139,69 @@ describe("React Bits Pro stays out of the admin", () => {
   });
 });
 
+describe("form fields are shared components", () => {
+  it.each([
+    ["@/components/ui/input", "src/app/(admin)/admin/probe/page.tsx"],
+    ["@/components/ui/textarea", "src/app/(admin)/admin/probe/page.tsx"],
+    ["@/components/ui/input-group", sitePage],
+    ["../../../components/ui/input", sitePage],
+  ])("refuses %s in %s", async (module, filePath) => {
+    expect(await lint(importOf(module), filePath)).toContainEqual(
+      expect.objectContaining({
+        ruleId: "no-restricted-imports",
+        message: expect.stringContaining("useFormContext"),
+      }),
+    );
+  });
+
+  it("allows them in a shared component", async () => {
+    expect(
+      await lint(
+        importOf("@/components/ui/input"),
+        "src/components/ProbeField.tsx",
+      ),
+    ).toEqual([]);
+  });
+
+  it("allows a control with a single use, such as the login code", async () => {
+    expect(await lint(importOf("@/components/ui/input-otp"), sitePage)).toEqual(
+      [],
+    );
+  });
+});
+
+describe("texts that staff send have a longest length", () => {
+  const schemaFile = "src/lib/validation/probe.ts";
+  const schemaOf = (text: string) =>
+    `import * as z from "zod";\n\nexport const probe = z.object({ name: ${text} });\n`;
+
+  it.each(["z.string()", "z.string().trim().min(1)", "z.string().optional()"])(
+    "refuses %s",
+    async (text) => {
+      expect(await lint(schemaOf(text), schemaFile)).toContainEqual(
+        expect.objectContaining({
+          ruleId: "no-restricted-syntax",
+          message: expect.stringContaining(".max("),
+        }),
+      );
+    },
+  );
+
+  it.each(["z.string().trim().max(60)", "z.string().length(6)", "z.number()"])(
+    "allows %s",
+    async (text) => {
+      expect(await lint(schemaOf(text), schemaFile)).toEqual([]);
+    },
+  );
+
+  it("still refuses forwardRef there", async () => {
+    const code = `import { forwardRef } from "react";\nexport const used = forwardRef;\n`;
+    expect(await lint(code, schemaFile)).toContainEqual(
+      expect.objectContaining({ ruleId: "no-restricted-syntax" }),
+    );
+  });
+});
+
 describe("files the lint skips", () => {
   it.each([
     "src/components/react-bits/Aurora/index.tsx",

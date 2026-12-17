@@ -26,6 +26,7 @@
     "@hugeicons/core-free-icons": "4.5.0",
     "@hugeicons/react": "1.1.11",
     "@next-safe-action/adapter-better-auth": "0.1.7",
+    "@next-safe-action/adapter-react-hook-form": "2.1.0",
     "@t3-oss/env-nextjs": "0.13.11",
     "better-auth": "1.7.30",
     "class-variance-authority": "0.7.1",

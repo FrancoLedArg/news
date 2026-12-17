@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 
 import "./styles.css";
 
+import { Toaster } from "@/components/ui/toast";
+
 import { ThemeProvider } from "./_components/ThemeProvider";
 
 export const metadata: Metadata = {
@@ -20,6 +22,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
           disableTransitionOnChange
         >
           {children}
+          <Toaster />
         </ThemeProvider>
       </body>
     </html>

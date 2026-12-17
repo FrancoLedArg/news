@@ -84,6 +84,12 @@ const stackAlternatives = [
   },
 ];
 
+const fieldControls = {
+  regex: "(^|/)components/ui/(input|textarea|input-group)$",
+  message:
+    "A form's fields are shared components that read useFormContext, such as @/components/TextField.",
+};
+
 const refMessage = "In React 19 ref is a prop: pass it as the ref prop.";
 const contextMessage = "Read context with use(Context), React 19's form.";
 
@@ -174,6 +180,30 @@ const eslintConfig = defineConfig([
     },
   },
   {
+    files: ["src/app/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [...stackAlternatives, fieldControls] },
+      ],
+    },
+  },
+  {
+    files: ["src/lib/validation/**"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...preReact19Apis.syntax,
+        {
+          selector:
+            "Property > CallExpression.value:has(CallExpression[callee.object.name='z'][callee.property.name='string']):not(:has(MemberExpression[property.name=/^(max|length)$/]))",
+          message:
+            "Every text has a longest length: add .max(n, { error, abort: true }). Franco decides the number.",
+        },
+      ],
+    },
+  },
+  {
     files: ["src/app/(admin)/**"],
     rules: {
       "no-restricted-imports": [
@@ -181,6 +211,7 @@ const eslintConfig = defineConfig([
         {
           patterns: [
             ...stackAlternatives,
+            fieldControls,
             {
               regex: "(^|/)components/react-bits(/|$)",
               message:

@@ -26,7 +26,7 @@ Before writing or reviewing a component or hook, load the `vercel-react-best-pra
 
 ## Saving work
 
-Each ticket is built on its own branch, made from `rewrite` while the rewrite lasts; once the rewrite is merged into `main`, tickets branch from `main`. When `pnpm check` passes and the review is done, leave the work uncommitted: Franco reads the diff first. Commit, push and merge only when he says so. Never commit with `--no-verify`: fix what fails.
+Each ticket is built on its own branch, made from `rewrite` while the rewrite lasts; once the rewrite is merged into `main`, tickets branch from `main`. When `pnpm check` passes and the review is done, leave the work uncommitted: Franco reads the diff first. His questions and comments on it are a conversation: answer them, and edit once he says to. Commit, push and merge only when he says so. Never commit with `--no-verify`: fix what fails.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
