@@ -170,6 +170,49 @@ describe("form fields are shared components", () => {
   });
 });
 
+describe("admin forms reset when their page is left", () => {
+  const adminForm = "src/app/(admin)/admin/probe/_components/ProbeForm.tsx";
+  const formWith = (effect: string) => `"use client";
+
+import { useHookFormAction } from "@next-safe-action/adapter-react-hook-form/hooks";
+import { useLayoutEffect } from "react";
+
+export function useProbe(...args: Parameters<typeof useHookFormAction>) {
+  const { form, resetFormAndAction } = useHookFormAction(...args);
+  ${effect}
+  return form;
+}
+`;
+
+  it.each([
+    ["no reset", "useLayoutEffect(() => {}, [resetFormAndAction]);"],
+    [
+      "a reset outside the cleanup's effect",
+      "useLayoutEffect(() => {}, []);\n  resetFormAndAction();",
+    ],
+  ])("refuses a form with %s", async (_case, effect) => {
+    expect(await lint(formWith(effect), adminForm)).toContainEqual(
+      expect.objectContaining({
+        ruleId: "no-restricted-syntax",
+        message: expect.stringContaining("resetFormAndAction()"),
+      }),
+    );
+  });
+
+  it("allows a form that resets in a useLayoutEffect cleanup", async () => {
+    const effect =
+      "useLayoutEffect(() => () => resetFormAndAction(), [resetFormAndAction]);";
+    expect(await lint(formWith(effect), adminForm)).toEqual([]);
+  });
+
+  it("still refuses forwardRef there", async () => {
+    const code = `import { forwardRef } from "react";\nexport const used = forwardRef;\n`;
+    expect(await lint(code, adminForm)).toContainEqual(
+      expect.objectContaining({ ruleId: "no-restricted-syntax" }),
+    );
+  });
+});
+
 describe("texts that staff send have a longest length", () => {
   const schemaFile = "src/lib/validation/probe.ts";
   const schemaOf = (text: string) =>

@@ -74,7 +74,7 @@ One tool for each job (ADR 0021 says why); versions and Context7 IDs are in `doc
 - The database enforces required columns, unique values, foreign keys and fixed lists of values (`pgEnum`). Every other rule lives in the action that writes the data. No triggers.
 - Read "a thing with its related things" with relational queries (`db.query.posts.findFirst({ with: … })`), and lists, counts and totals with the SQL-style builder.
 - A schema change ships with its migration in the same commit: `pnpm db:generate` writes the SQL, which you read before committing, and `pnpm db:migrate` applies it. Never `drizzle-kit push`.
-- Migrations are applied by `drizzle-kit migrate` everywhere: by you after pulling, by the test setup on its own database before tests run, and in production by a Docker Compose `pre_start` step, so the new app never starts on an old database.
+- Migrations are applied by `drizzle-kit migrate` everywhere: by `pnpm dev` each time it starts, by the test setup on its own database before tests run, and in production by a Docker Compose `pre_start` step, so the new app never starts on an old database.
 
 ## Tests
 

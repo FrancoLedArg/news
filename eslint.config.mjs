@@ -206,6 +206,16 @@ const eslintConfig = defineConfig([
   {
     files: ["src/app/(admin)/**"],
     rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...preReact19Apis.syntax,
+        {
+          selector:
+            "Program:not(:has(CallExpression[callee.name='useLayoutEffect'] CallExpression[callee.name='resetFormAndAction'])) CallExpression[callee.name='useHookFormAction']",
+          message:
+            "Next hides a page instead of unmounting it: call resetFormAndAction() in a useLayoutEffect cleanup, so the form opens with what is saved.",
+        },
+      ],
       "no-restricted-imports": [
         "error",
         {
