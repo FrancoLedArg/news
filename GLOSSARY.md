@@ -13,7 +13,7 @@ A person on the publication's team who logs in to the admin to produce or manage
 _Avoid_: User, member, editor, writer
 
 **Role** (_rol_):
-What a staff member may do in the admin. **Administrador** (`admin`) can do everything. **Invitado** (`guest`) writes, publishes and trashes posts, creates categories from the post form and reads the statistics, but can't use Publicidad, Datos del sitio or Staff. New staff are guests.
+What a staff member may do in the admin. **Administrador** (`admin`) can do everything. **Invitado** (`guest`) writes, publishes and trashes posts, creates categories from the post form and reads the statistics, but can't use Categorías, Publicidad, Datos del sitio or Staff. New staff are guests.
 _Avoid_: Permission level, group, type
 
 ## Content
@@ -43,8 +43,16 @@ The staff member who created a post.
 _Avoid_: Byline, writer, creator
 
 **Category** (_categoría_):
-A topic that groups posts, such as Política, Deportes or Policiales. A post can belong to several categories.
+A topic that groups posts, such as Política, Deportes or Policiales. A post can belong to several categories. Categories are always listed by name, A to Z, and no two share an address.
 _Avoid_: Section, tag, topic
+
+**Address** (_dirección_):
+Where a category's page lives on the site, made from its name without accents, capitals or symbols. A new name moves the address.
+_Avoid_: URL, link, permalink
+
+**Old address** (_dirección anterior_):
+An address a category had under an earlier name, which still leads to it. It is lost when another category takes that name, or when its category is deleted without passing its posts to another.
+_Avoid_: Alias, previous link
 
 ## Advertising
 
