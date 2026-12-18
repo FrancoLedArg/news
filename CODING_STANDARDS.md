@@ -9,7 +9,7 @@ How a ticket is built and how code is written here. Decisions and their reasons 
 3. Work test first with the `tdd` skill. Logic and data rules: a failing test first. Screens: a Playwright test for each acceptance criterion a person checks in the browser. A trivial change (a text, a style) needs no test.
 4. Review before saving, in this order, and fix what each step finds. A finding that names a library's documented way is fixed, or raised with Franco:
    1. `pnpm check` passes.
-   2. `/code-review` against the ticket.
+   2. `/code-review` against the ticket. Each behaviour the Spec review reports as not asked for is removed, or raised with Franco.
    3. Libraries: the Standards review names the documentation page each part follows (for forms, the `react-hook-form` skill lists them); a part with no page, or built differently from its page, is a finding.
    4. React code: a subagent with a fresh context reads every rule file of `vercel-react-best-practices` and `vercel-composition-patterns` and reports each rule as a finding, passes or not relevant.
    5. Changes to logins, stored data, user input, dependencies or secrets: a subagent with a fresh context reviews the security of the uncommitted work: the diff against the branch the ticket started from, plus untracked files.
@@ -49,15 +49,16 @@ One tool for each job (ADR 0025 says why); versions and Context7 IDs are in `doc
 
 - `src/app/` holds the routes, in two groups: `(site)` and `(admin)/admin`. Route folders and URLs are in English.
 - A route keeps what only it uses in its private folders: `_components/`, `_hooks/`, `_utils/`. What two or more routes use moves up to `src/components/`, `src/hooks/` or `src/utils/`. There are no folders that group by topic.
+- A list's controls (search, order, pages) are shared components in `src/components/`, each reading and writing its own URL param; the page passes them only what they show.
 - `src/actions/<thing>/<action>.ts` holds every server action (`posts/createPost.ts`, `categories/deleteCategory.ts`).
 - `src/lib/` holds each library's setup (`db/` with the schema and migrations, `auth/`, the next-safe-action client) and `validation/<thing>.ts`, the zod schemas that an action and its form both import.
 - `src/utils/db/<thing>.ts` holds the query conditions that are rules (which posts readers see, which ads are running).
-- `src/components/ui/` holds shadcn's components and `src/components/react-bits/` holds React Bits Pro's, both as their installer writes them. shadcn's are then restyled to `docs/admin-design.md` in their classes and `cva` variants only, keeping their names and props. One exception, approved by Franco: `ui/spinner.tsx`, whose installed Hugeicons version failed the type check.
+- `src/components/ui/` holds shadcn's components and `src/components/react-bits/` holds React Bits Pro's, both as their installer writes them. shadcn's are then restyled to `docs/admin-design.md` in their classes and `cva` variants only, keeping their names and props. Two exceptions, approved by Franco: `ui/spinner.tsx`, whose installed Hugeicons version failed the type check, and `ui/pagination.tsx`, whose page links are Next's `Link` with the button's classes, as shadcn's Next.js note shows, because Base UI's Button makes a link read as a button.
 - `src/env.ts` holds the settings, and `next.config.ts` imports it so a missing value fails the build. `drizzle.config.ts` sits at the repo root.
 
 ## Reading and writing data
 
-- A page reads with its own Drizzle query in the Server Component, shaped to what that page shows. A condition that is a rule comes from `src/utils/db/<thing>.ts`, so every page applies it the same way. A whole query becomes a shared function only when several pages run exactly the same one.
+- A page reads with its own Drizzle query in the Server Component, shaped to what that page shows. A condition that is a rule comes from `src/utils/db/<thing>.ts`, so every page applies it the same way. A whole query becomes a shared function only when several pages run exactly the same one. A page reads top to bottom: its permission, its URL params, one block of queries, then the JSX; any other local function or branch is a review finding unless the ticket asks for the behaviour it serves.
 - Every write is a server action. An admin action is built on `authActionClient`, for any staff member, or `adminActionClient`, for an Administrador only (`src/lib/safeAction.ts`); the action parses its input with the schema from `src/lib/validation/`, then does its own Drizzle work and rules: it refuses a row that isn't there (finding it first, or from what a delete's `returning` gives back), and refuses what a rule forbids.
 - An action refuses in the documented ways: `returnValidationErrors` for one field, `returnServerError` with a Spanish message for staff when a rule forbids the change. Anything unexpected goes through `handleServerError`, which logs it and returns a general message.
 - Admin pages check who may open them in each `page.tsx`, with `requireAuth()` (`src/lib/auth/requireAuth.ts`), which returns the session; a page for an Administrador only calls `requireAuth("admin")`, which shows "No tiene permiso" to anyone else, and has a Playwright test that an Invitado sees "No tiene permiso". A layout does not re-run on navigation, so it does not guard a page.
@@ -79,7 +80,7 @@ One tool for each job (ADR 0025 says why); versions and Context7 IDs are in `doc
 ## Tests
 
 - Vitest tests sit next to their file as `name.test.ts`, against a real PostgreSQL database. Actions are called directly, with two mocks only: the session, and `next/cache`, whose `updateTag` fails outside a running app; the test checks which tags the action refreshed. The database is never mocked.
-- Playwright tests are in `tests/e2e/`, one file per screen. They find elements by role or visible text, and use relative URLs.
+- Playwright tests are in `tests/e2e/`, one file per screen. They find elements by role or visible text, and use relative URLs. Before measuring, reloading or navigating, a test waits on a web-first assertion (`toBeVisible`, `toHaveURL`).
 - Tests start from an empty database. Test data and `pnpm seed` are written with Drizzle directly (helpers in `tests/helpers/`), never by clicking or with raw SQL. Each feature adds its own seed data to `pnpm seed` in the ticket that adds its tables.
 
 ## Styling

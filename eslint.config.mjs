@@ -87,7 +87,7 @@ const stackAlternatives = [
 const fieldControls = {
   regex: "(^|/)components/ui/(input|textarea|input-group)$",
   message:
-    "A form's fields are shared components that read useFormContext, such as @/components/TextField.",
+    "Controls are shared components in @/components: a form's fields read useFormContext (TextField), a list's controls their URL param (SearchField).",
 };
 
 const refMessage = "In React 19 ref is a prop: pass it as the ref prop.";

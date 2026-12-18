@@ -65,7 +65,7 @@ export function DeleteCategoryCard({ id, name }: { id: number; name: string }) {
   const isWaiting = isPending || isLeaving;
 
   return (
-    <Card>
+    <Card className="ring-destructive-edge/40">
       <CardHeader>
         <CardTitle>Eliminar categoría</CardTitle>
         <CardDescription>
