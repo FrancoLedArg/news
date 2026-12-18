@@ -10,7 +10,7 @@ import type { LoginValues } from "../_utils/loginSchema";
 export function EmailStep({ isWaiting }: { isWaiting: boolean }) {
   return (
     <FieldGroup>
-      <h1 className="text-center text-2xl font-semibold">Ingresar al panel</h1>
+      <h1 className="text-center type-heading-sm">Ingresar al panel</h1>
       <TextField<LoginValues>
         name="email"
         label="Correo electrónico"

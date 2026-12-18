@@ -93,15 +93,15 @@ for (const { colorScheme, background, text } of [
   {
     colorScheme: "light",
     background: "rgb(255, 255, 255)",
-    text: "rgb(20, 20, 20)",
+    text: "rgb(23, 23, 23)",
   },
   {
     colorScheme: "dark",
-    background: "rgb(20, 20, 20)",
-    text: "rgb(236, 236, 236)",
+    background: "rgb(10, 10, 10)",
+    text: "rgb(245, 245, 245)",
   },
 ] as const) {
-  test(`the login follows the system's ${colorScheme} mode in look A`, async ({
+  test(`the login follows the system's ${colorScheme} mode`, async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme });

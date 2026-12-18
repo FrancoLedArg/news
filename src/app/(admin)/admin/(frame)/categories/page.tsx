@@ -34,7 +34,7 @@ export default async function CategoriesPage() {
   return (
     <div className="flex flex-col gap-4 p-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl font-semibold">Categorías</h1>
+        <h1 className="type-heading-md">Categorías</h1>
         <Link href="/categories/new" className={buttonVariants({ size: "lg" })}>
           <HugeiconsIcon
             icon={Add01Icon}
@@ -65,7 +65,7 @@ export default async function CategoriesPage() {
           <TableBody>
             {rows.map(({ id, name, description, slug }) => (
               <TableRow key={id}>
-                <TableCell className="font-medium">
+                <TableCell className="type-label">
                   <Link
                     href={`/categories/${id}`}
                     className="underline-offset-4 hover:underline"

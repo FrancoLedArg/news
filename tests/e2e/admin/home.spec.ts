@@ -68,7 +68,7 @@ test("picking Oscuro turns the admin dark", async ({ context, page }) => {
   await page.getByRole("menuitem", { name: "Tema" }).click();
   await page.getByRole("menuitem", { name: "Oscuro" }).click();
 
-  await expect.poll(() => pageBackground(page)).toBe("rgb(20, 20, 20)");
+  await expect.poll(() => pageBackground(page)).toBe("rgb(10, 10, 10)");
 });
 
 test("Cerrar sesión ends the session and leads to the login screen", async ({
