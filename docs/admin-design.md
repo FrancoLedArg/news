@@ -88,6 +88,7 @@ Frames (cards, tables) have no shadow: a hairline border only.
 - **Sidebar**: grey frame with a rule on its inner edge; nav items 32px, radius sm, label type in text 2; hover fill and ink on hover, selected fill and ink on the current page; group labels in caption type.
 - **Breadcrumb**: label type in text 2, links ink on hover; current page in ink; separators in text 3.
 - **Pagination**: page links 32px; the current one has the selected fill and a 32% border.
+- **Tabs (line)**: a rule across the whole width, 40px tall; tabs in label type, text 3, ink when hovered or selected; the selected one has a 2px ink line on the rule.
 - **Focus**: actions get a 2px outline in the accent, 2px outside (inside for nav items and page links). Fields use the field focus above.
 - **Motion**: 120ms, `cubic-bezier(0.2, 0, 0, 1)`; buttons shrink to 98% when pressed (60ms), and not at all with reduced motion.
 

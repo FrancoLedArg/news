@@ -1,8 +1,9 @@
-import { asc, eq } from "drizzle-orm";
+import { ConstructionIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { updateCategory } from "@/actions/categories/updateCategory";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -12,19 +13,21 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { requireAuth } from "@/lib/auth/requireAuth";
 import { db } from "@/lib/db";
-import { categories, categoryOldSlugs } from "@/lib/db/schema";
+import { categories } from "@/lib/db/schema";
 import { categoryIdSchema } from "@/lib/validation/categories";
 
-import { CategoryForm } from "../_components/CategoryForm";
+import { CategoryTabs } from "./_components/CategoryTabs";
 import { DeleteCategoryCard } from "./_components/DeleteCategoryCard";
+import { EditCategoryCard } from "./_components/EditCategoryCard";
 
 const dateFormat = new Intl.DateTimeFormat("es-AR", {
   timeZone: "America/Argentina/Buenos_Aires",
@@ -43,22 +46,15 @@ export default async function CategoryPage({
     columns: {
       name: true,
       description: true,
-      slug: true,
       createdAt: true,
       updatedAt: true,
     },
     where: eq(categories.id, id),
-    with: {
-      oldSlugs: {
-        columns: { slug: true },
-        orderBy: [asc(categoryOldSlugs.slug)],
-      },
-    },
   });
   if (!category) notFound();
 
   return (
-    <div className="flex max-w-6xl flex-col gap-8 p-8">
+    <div className="flex flex-1 flex-col gap-6 p-8">
       <header className="flex flex-col gap-4">
         <Breadcrumb aria-label="Ruta">
           <BreadcrumbList>
@@ -81,47 +77,35 @@ export default async function CategoryPage({
           </p>
         </div>
       </header>
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <CategoryForm
-          action={updateCategory.bind(null, id)}
-          values={{
-            name: category.name,
-            description: category.description ?? "",
-          }}
-          savedMessage="Cambios guardados"
-        />
-        <Card className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <CardHeader className="border-b">
-            <CardTitle>Direcciones</CardTitle>
-            <CardDescription>
-              Las anteriores siguen llevando a esta categoría.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <dl className="flex flex-col gap-4">
-              <div className="flex flex-col gap-1">
-                <dt className="text-muted-foreground">Actual</dt>
-                <dd className="type-label break-all">
-                  /category/{category.slug}
-                </dd>
-              </div>
-              <div className="flex flex-col gap-1">
-                <dt className="text-muted-foreground">Anteriores</dt>
-                {category.oldSlugs.length > 0 ? (
-                  category.oldSlugs.map(({ slug }) => (
-                    <dd key={slug} className="break-all">
-                      /category/{slug}
-                    </dd>
-                  ))
-                ) : (
-                  <dd>Ninguna</dd>
-                )}
-              </div>
-            </dl>
-          </CardContent>
-        </Card>
-        <DeleteCategoryCard id={id} name={category.name} />
-      </div>
+      <CategoryTabs>
+        <TabsList variant="line">
+          <TabsTrigger value="summary">Resumen</TabsTrigger>
+          <TabsTrigger value="settings">Configuración</TabsTrigger>
+        </TabsList>
+        <TabsContent value="summary" className="flex flex-col">
+          <Empty className="border">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <HugeiconsIcon icon={ConstructionIcon} strokeWidth={2} />
+              </EmptyMedia>
+              <EmptyTitle>En construcción</EmptyTitle>
+              <EmptyDescription>
+                Aquí se verán las visitas y las notas de esta categoría.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        </TabsContent>
+        <TabsContent value="settings" className="flex max-w-3xl flex-col gap-6">
+          <EditCategoryCard
+            id={id}
+            values={{
+              name: category.name,
+              description: category.description ?? "",
+            }}
+          />
+          <DeleteCategoryCard id={id} name={category.name} />
+        </TabsContent>
+      </CategoryTabs>
     </div>
   );
 }

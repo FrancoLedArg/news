@@ -6,9 +6,7 @@ import { useRouter } from "next/navigation";
 import { useId, useLayoutEffect, useTransition } from "react";
 import { FormProvider } from "react-hook-form";
 
-import type { createCategory } from "@/actions/categories/createCategory";
-import { TextareaField } from "@/components/TextareaField";
-import { TextField } from "@/components/TextField";
+import { updateCategory } from "@/actions/categories/updateCategory";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -18,56 +16,57 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { FieldGroup } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import {
   categorySchema,
-  descriptionMaxLength,
   type CategoryValues,
 } from "@/lib/validation/categories";
 
-export function CategoryForm({
-  action: saveCategory,
+import { CategoryFields } from "../../_components/CategoryFields";
+
+export function EditCategoryCard({
+  id,
   values,
-  savedMessage,
 }: {
-  action: typeof createCategory;
+  id: number;
   values: CategoryValues;
-  savedMessage: string;
 }) {
   const formId = useId();
   const router = useRouter();
   const [isLeaving, startLeaving] = useTransition();
   const { form, action, handleSubmitWithAction, resetFormAndAction } =
-    useHookFormAction(saveCategory, zodResolver(categorySchema), {
-      formProps: { values },
-      actionProps: {
-        onSuccess: () => {
-          toast.add({ type: "success", title: savedMessage });
-          startLeaving(() => router.push("/categories"));
-        },
-        onError: ({ error }) => {
-          if (error.validationErrors) return;
-          toast.add({
-            type: "error",
-            title:
-              error.serverError ??
-              "No se pudo completar el pedido. Inténtelo de nuevo.",
-            priority: "high",
-          });
-        },
-        onNavigation: ({ navigationKind }) => {
-          if (navigationKind !== "notFound") return;
-          toast.add({
-            type: "error",
-            title: "La categoría ya no existe.",
-            priority: "high",
-          });
-          startLeaving(() => router.push("/categories"));
+    useHookFormAction(
+      updateCategory.bind(null, id),
+      zodResolver(categorySchema),
+      {
+        formProps: { values },
+        actionProps: {
+          onSuccess: () => {
+            toast.add({ type: "success", title: "Cambios guardados" });
+          },
+          onError: ({ error }) => {
+            if (error.validationErrors) return;
+            toast.add({
+              type: "error",
+              title:
+                error.serverError ??
+                "No se pudo completar el pedido. Inténtelo de nuevo.",
+              priority: "high",
+            });
+          },
+          onNavigation: ({ navigationKind }) => {
+            if (navigationKind !== "notFound") return;
+            toast.add({
+              type: "error",
+              title: "La categoría ya no existe.",
+              priority: "high",
+            });
+            startLeaving(() => router.push("/categories"));
+          },
         },
       },
-    });
+    );
 
   // Next hides a page instead of unmounting it, so without this it opens again with what was typed.
   useLayoutEffect(() => () => resetFormAndAction(), [resetFormAndAction]);
@@ -85,19 +84,7 @@ export function CategoryForm({
         </CardHeader>
         <CardContent>
           <form id={formId} noValidate onSubmit={handleSubmitWithAction}>
-            <FieldGroup>
-              <TextField<CategoryValues>
-                name="name"
-                label="Nombre"
-                autoComplete="off"
-              />
-              <TextareaField<CategoryValues>
-                name="description"
-                label="Descripción (opcional)"
-                help="Sale debajo del nombre y en Google."
-                maxLength={descriptionMaxLength}
-              />
-            </FieldGroup>
+            <CategoryFields />
           </form>
         </CardContent>
         <CardFooter className="justify-end">
