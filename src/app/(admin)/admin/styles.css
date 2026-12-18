@@ -38,84 +38,199 @@
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --color-foreground-soft: var(--foreground-soft);
+  --color-rule: var(--rule);
+  --color-pressed: var(--pressed);
+  --color-selected: var(--selected);
+  --color-destructive-edge: var(--destructive-edge);
+  --color-destructive-wash: var(--destructive-wash);
+  --color-backdrop: var(--backdrop);
+  --shadow-control: var(--control-shadow);
+  --shadow-pressed: var(--pressed-shadow);
+  --shadow-popup: var(--popup-shadow);
+  --shadow-primary: var(--primary-shadow);
+  --shadow-primary-pressed: var(--primary-pressed-shadow);
+  --ease-app: cubic-bezier(0.2, 0, 0, 1);
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 6px;
+  --radius-xl: 10px;
+  --radius-2xl: 10px;
+  --radius-3xl: 10px;
+  --radius-4xl: 10px;
 }
 
 :root {
   color-scheme: light;
   --background: #fff;
-  --foreground: #141414;
+  --foreground: #171717;
+  --foreground-soft: rgb(23 23 23 / 0.8);
   --card: #fff;
-  --card-foreground: #141414;
+  --card-foreground: #171717;
   --popover: #fff;
-  --popover-foreground: #141414;
-  --primary: #141414;
+  --popover-foreground: #171717;
+  --primary: #171717;
   --primary-foreground: #fff;
-  --secondary: #f0f0f0;
-  --secondary-foreground: #141414;
-  --muted: #f5f5f5;
-  --muted-foreground: #6b6b6b;
-  --accent: #f0f0f0;
-  --accent-foreground: #141414;
-  --destructive: #d02f35;
-  --border: #e3e3e3;
-  --input: #d9d9d9;
-  --ring: #d64545;
+  --secondary: rgb(23 23 23 / 0.05);
+  --secondary-foreground: #171717;
+  --muted: #fafafa;
+  --muted-foreground: rgb(23 23 23 / 0.66);
+  --accent: rgb(23 23 23 / 0.05);
+  --accent-foreground: #171717;
+  --pressed: rgb(23 23 23 / 0.08);
+  --selected: rgb(23 23 23 / 0.09);
+  --destructive: oklch(51% 0.18 26);
+  --destructive-edge: oklch(60% 0.236 26);
+  --destructive-wash: oklch(94.5% 0.027 26);
+  --border: rgb(23 23 23 / 0.1);
+  --input: rgb(23 23 23 / 0.12);
+  --rule: rgb(23 23 23 / 0.08);
+  --ring: #171717;
+  --backdrop: rgb(23 23 23 / 0.25);
+  --control-shadow: 0 1px 2px -1px rgb(0 0 0 / 0.12);
+  --pressed-shadow: inset 0 1px 2px rgb(0 0 0 / 0.12);
+  --popup-shadow: 0 12px 24px -12px rgb(0 0 0 / 0.2);
+  --primary-shadow:
+    inset 0 2px 0 -1px rgb(255 255 255 / 0.2),
+    inset 0 -2px 0 -1px rgb(0 0 0 / 0.3),
+    inset 0 0 0 1px color-mix(in oklab, var(--primary) 88%, black),
+    0 1px 1px rgb(0 0 0 / 0.22), 0 2px 5px -2px rgb(0 0 0 / 0.3);
+  --primary-pressed-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--primary) 88%, black),
+    inset 0 1px 2px rgb(0 0 0 / 0.42);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --radius: 0.5rem;
-  --sidebar: #f5f5f5;
-  --sidebar-foreground: #222;
-  --sidebar-primary: #141414;
+  --radius: 10px;
+  --sidebar: #fafafa;
+  --sidebar-foreground: rgb(23 23 23 / 0.8);
+  --sidebar-primary: #171717;
   --sidebar-primary-foreground: #fff;
-  --sidebar-accent: #e8e8e8;
-  --sidebar-accent-foreground: #222;
-  --sidebar-border: #e3e3e3;
-  --sidebar-ring: #d64545;
+  --sidebar-accent: rgb(23 23 23 / 0.05);
+  --sidebar-accent-foreground: #171717;
+  --sidebar-border: rgb(23 23 23 / 0.08);
+  --sidebar-ring: #171717;
 }
 
 .dark {
   color-scheme: dark;
-  --background: #141414;
-  --foreground: #ececec;
-  --card: #141414;
-  --card-foreground: #ececec;
-  --popover: #222;
-  --popover-foreground: #ececec;
-  --primary: #ececec;
-  --primary-foreground: #141414;
-  --secondary: #262626;
-  --secondary-foreground: #ececec;
-  --muted: #1b1b1b;
-  --muted-foreground: #9b9b9b;
-  --accent: #262626;
-  --accent-foreground: #ececec;
-  --destructive: #d02f35;
-  --border: #2a2a2a;
-  --input: #3a3a3a;
-  --ring: #ff7a6a;
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: #1b1b1b;
-  --sidebar-foreground: #e6e6e6;
-  --sidebar-primary: #ececec;
-  --sidebar-primary-foreground: #141414;
-  --sidebar-accent: #2b2b2b;
-  --sidebar-accent-foreground: #e6e6e6;
-  --sidebar-border: #2a2a2a;
-  --sidebar-ring: #ff7a6a;
+  --background: #0a0a0a;
+  --foreground: #f5f5f5;
+  --foreground-soft: rgb(245 245 245 / 0.8);
+  --card: #171717;
+  --card-foreground: #f5f5f5;
+  --popover: #171717;
+  --popover-foreground: #f5f5f5;
+  --primary: #fff;
+  --primary-foreground: #171717;
+  --secondary: rgb(245 245 245 / 0.05);
+  --secondary-foreground: #f5f5f5;
+  --muted: #171717;
+  --muted-foreground: rgb(245 245 245 / 0.66);
+  --accent: rgb(245 245 245 / 0.05);
+  --accent-foreground: #f5f5f5;
+  --pressed: rgb(245 245 245 / 0.08);
+  --selected: rgb(245 245 245 / 0.09);
+  --destructive: oklch(76% 0.14 26);
+  --destructive-edge: oklch(65.2% 0.219 26);
+  --destructive-wash: oklch(29% 0.06 26);
+  --border: rgb(245 245 245 / 0.14);
+  --input: rgb(245 245 245 / 0.14);
+  --rule: rgb(245 245 245 / 0.08);
+  --ring: #fff;
+  --backdrop: rgb(10 10 10 / 0.6);
+  --control-shadow: 0 1px 2px -1px rgb(0 0 0 / 0.36);
+  --pressed-shadow: inset 0 1px 2px rgb(0 0 0 / 0.4);
+  --popup-shadow: 0 12px 24px -12px rgb(0 0 0 / 0.6);
+  --primary-shadow:
+    inset 0 2px 0 -1px rgb(255 255 255 / 0.2),
+    inset 0 -2px 0 -1px rgb(0 0 0 / 0.3),
+    inset 0 0 0 1px color-mix(in oklab, var(--primary) 88%, black),
+    0 1px 1px rgb(0 0 0 / 0.66), 0 2px 5px -2px rgb(0 0 0 / 0.9);
+  --primary-pressed-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--primary) 88%, black),
+    inset 0 1px 2px rgb(0 0 0 / 0.42);
+  --sidebar: #171717;
+  --sidebar-foreground: rgb(245 245 245 / 0.8);
+  --sidebar-primary: #fff;
+  --sidebar-primary-foreground: #171717;
+  --sidebar-accent: rgb(245 245 245 / 0.05);
+  --sidebar-accent-foreground: #f5f5f5;
+  --sidebar-border: rgb(245 245 245 / 0.08);
+  --sidebar-ring: #fff;
+}
+
+@utility type-heading-md {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+@utility type-heading-sm {
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 450;
+  letter-spacing: -0.015em;
+}
+
+@utility type-heading-xs {
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 450;
+  letter-spacing: -0.015em;
+}
+
+@utility type-label {
+  font-size: 14px;
+  line-height: 16px;
+  font-weight: 450;
+}
+
+@utility type-label-sm {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 450;
+}
+
+@utility type-body {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+}
+
+@utility type-body-sm {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+}
+
+@utility type-caption {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Unlayered, so it beats the components' outline-none. */
+:is(
+  button,
+  a[href],
+  [role="button"],
+  [role="tab"],
+  [role="checkbox"],
+  [role="radio"],
+  [role="switch"]
+):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  --tw-ring-shadow: 0 0 #0000;
+}
+
+[data-slot="sidebar-menu-button"]:focus-visible {
+  outline-offset: -2px;
 }
 
 @layer base {
@@ -123,7 +238,7 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-sm text-foreground antialiased;
+    @apply bg-background type-body text-foreground antialiased;
   }
   html {
     @apply font-sans;

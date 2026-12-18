@@ -17,7 +17,7 @@ How a ticket is built and how code is written here. Decisions and their reasons 
 
 ## Agreed stack
 
-One tool for each job (ADR 0021 says why); versions and Context7 IDs are in `docs/libraries.md`. Code that does one of these jobs another way is a bug, even when the tests pass. Before writing, look up the tool's documented way for that exact case. The review reports a listed case built another way as a violation.
+One tool for each job (ADR 0025 says why); versions and Context7 IDs are in `docs/libraries.md`. Code that does one of these jobs another way is a bug, even when the tests pass. Before writing, look up the tool's documented way for that exact case. The review reports a listed case built another way as a violation.
 
 - **App and routing**: Next.js. Read `node_modules/next/dist/docs/` for the installed version first.
 - **Database**: PostgreSQL through Drizzle, as the Database section below says.
@@ -26,7 +26,7 @@ One tool for each job (ADR 0021 says why); versions and Context7 IDs are in `doc
 - **Outside data**: zod. Action input, settings, fetched JSON and URL params are parsed with a zod schema before use.
 - **Settings and secrets**: t3-env. Read through the checked `env` from `src/env.ts`, never `process.env`.
 - **Login**: Better Auth. `authClient` in the browser, `auth` on the server.
-- **Admin UI**: shadcn/ui on Base UI, Tailwind. Screens use only the design system's components, styled to look A. A missing part is built from shadcn's Base UI bases and joins the system. Load the `shadcn` skill.
+- **Admin UI**: shadcn/ui on Base UI, Tailwind, wearing React Bits Pro App UI's `default` style as `docs/admin-design.md` writes it down. Screens use only the design system's components. A new screen takes an App UI block as its layout reference and is built with our components; App UI blocks are never installed. A missing part is built from shadcn's Base UI bases, styled from `docs/admin-design.md`, and joins the system. Load the `shadcn` skill.
 - **Site UI**: Tailwind, React Bits Pro. Our own JSX. React Bits Pro components live in `src/components/react-bits/` as installed, and are changed only there. Interactive controls (menus, dialogs) use shadcn's Base UI bases with the site's look.
 - **Icons**: Hugeicons. The only icon set, also set as shadcn's `iconLibrary`.
 - **Editor**: Lexical. Extensions, as the docs for the installed version show.
@@ -52,7 +52,7 @@ One tool for each job (ADR 0021 says why); versions and Context7 IDs are in `doc
 - `src/actions/<thing>/<action>.ts` holds every server action (`posts/createPost.ts`, `categories/deleteCategory.ts`).
 - `src/lib/` holds each library's setup (`db/` with the schema and migrations, `auth/`, the next-safe-action client) and `validation/<thing>.ts`, the zod schemas that an action and its form both import.
 - `src/utils/db/<thing>.ts` holds the query conditions that are rules (which posts readers see, which ads are running).
-- `src/components/ui/` holds shadcn's components and `src/components/react-bits/` holds React Bits Pro's, both as their installer writes them. One exception, approved by Franco: `ui/spinner.tsx`, whose installed Hugeicons version failed the type check.
+- `src/components/ui/` holds shadcn's components and `src/components/react-bits/` holds React Bits Pro's, both as their installer writes them. shadcn's are then restyled to `docs/admin-design.md` in their classes and `cva` variants only, keeping their names and props. One exception, approved by Franco: `ui/spinner.tsx`, whose installed Hugeicons version failed the type check.
 - `src/env.ts` holds the settings, and `next.config.ts` imports it so a missing value fails the build. `drizzle.config.ts` sits at the repo root.
 
 ## Reading and writing data
@@ -85,7 +85,7 @@ One tool for each job (ADR 0021 says why); versions and Context7 IDs are in `doc
 ## Styling
 
 - Style with Tailwind classes in the JSX.
-- Each side has its own theme file: `src/app/(site)/styles.css` for the site's colours, fonts and marks, and `src/app/(admin)/admin/styles.css` for shadcn's variables in look A, light and dark (the file shadcn's `components.json` names).
+- Each side has its own theme file: `src/app/(site)/styles.css` for the site's colours, fonts and marks, and `src/app/(admin)/admin/styles.css` for shadcn's variables and the type scale in App UI `default`, light and dark (the file shadcn's `components.json` names). Admin text sizes come from its `type-*` utilities, not Tailwind's `text-sm`/`font-medium`.
 
 ## Settings and dependencies
 

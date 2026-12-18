@@ -37,7 +37,7 @@ export function CodeStep({
   return (
     <FieldGroup>
       <div className="flex flex-col gap-2 text-center">
-        <h1 className="text-2xl font-semibold">Revise su correo</h1>
+        <h1 className="type-heading-sm">Revise su correo</h1>
         <p className="text-muted-foreground">
           Le enviamos un código a <strong>{email}</strong>. Escríbalo aquí.
         </p>
@@ -62,7 +62,7 @@ export function CodeStep({
                   <InputOTPSlot
                     key={index}
                     index={index}
-                    className="h-14 w-full text-xl font-semibold"
+                    className="h-14 w-full type-heading-sm"
                   />
                 ))}
               </InputOTPGroup>

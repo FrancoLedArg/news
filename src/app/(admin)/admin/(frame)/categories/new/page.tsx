@@ -32,7 +32,7 @@ export default async function NewCategoryPage() {
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
-        <h1 className="text-3xl font-semibold">Nueva categoría</h1>
+        <h1 className="type-heading-md">Nueva categoría</h1>
       </header>
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <CategoryForm

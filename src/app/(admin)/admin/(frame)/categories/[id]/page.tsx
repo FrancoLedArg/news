@@ -74,8 +74,8 @@ export default async function CategoryPage({
           </BreadcrumbList>
         </Breadcrumb>
         <div className="flex flex-col gap-1">
-          <h1 className="text-3xl font-semibold">{category.name}</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="type-heading-md">{category.name}</h1>
+          <p className="type-body-sm text-muted-foreground">
             Creada el {dateFormat.format(category.createdAt)} · Último cambio el{" "}
             {dateFormat.format(category.updatedAt)}
           </p>
@@ -101,7 +101,7 @@ export default async function CategoryPage({
             <dl className="flex flex-col gap-4">
               <div className="flex flex-col gap-1">
                 <dt className="text-muted-foreground">Actual</dt>
-                <dd className="font-medium break-all">
+                <dd className="type-label break-all">
                   /category/{category.slug}
                 </dd>
               </div>
