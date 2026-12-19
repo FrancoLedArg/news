@@ -14,7 +14,8 @@ Then one feature at a time (#214), each through its own grill, spec, tickets and
 
 1. Login and the admin menu
 2. Categories
-3. Posts: list and Papelera, form, editor, photo and Vista previa, in layers (images have no screen of their own)
+3. Posts: list and Papelera, the writing page, editor and photo, in layers (images have no screen of their own); Vista previa moved to the site (#229)
+   - 3b. Review: an Invitado's posts go to review, with comments and a diff (#251, split from #229)
 4. The site: header and menu, Home, post page, category page, footer, 404
 5. Ads: the admin map and the site's slots
 6. Widgets: weather, dollar, Más leídas
@@ -80,7 +81,7 @@ Each feature's grill decides its tables' columns, starting from the [database dr
 
 - Login and staff: Better Auth's `user`, `session`, `account`, `verification`, in their own schema file written by its CLI (ADR 0024).
 - Categories: `categories`, `category_old_slugs`.
-- Posts: `posts`, `post_categories`.
+- Posts: `posts`, `post_categories`, `post_versions`, `post_version_categories` (ADR 0026).
 - Images: `images`.
 - Ads: `blocks`.
 - Footer: `social_links`.
@@ -89,7 +90,7 @@ Each feature's grill decides its tables' columns, starting from the [database dr
 
 ## ADRs
 
-In force: 0010, 0016, 0022, 0023, 0024, 0025. The superseded ones (0001–0009, 0011–0015, 0018, 0019) were removed; they are at the tag `old-app`. 0020 was replaced by 0023, 0017 by 0024 and 0021 by 0025; they stay in git history.
+In force: 0010, 0016, 0022, 0023, 0024, 0025, 0026. The superseded ones (0001–0009, 0011–0015, 0018, 0019) were removed; they are at the tag `old-app`. 0020 was replaced by 0023, 0017 by 0024 and 0021 by 0025; they stay in git history.
 
 Hosting, for the launch (outside the rewrite map): ADR 0015 at `old-app` kept ADR 0001's setup, one Docker Compose stack (the app, PostgreSQL, Caddy and the cron timer) on one DonWeb VPS behind Cloudflare, images on the VPS disk, built on GitHub Actions, backups by DonWeb, errors to Sentry. Migrations run in a Docker Compose `pre_start` step before the app starts (#217); that step needs an image with `drizzle-kit`, the schema and the migrations, because Next's standalone image has none of them. CI is decided with the launch (#218): checks run only on this computer until then; at the launch, add GitHub Actions with Dependabot so security updates of Next and React arrive already checked.
 
