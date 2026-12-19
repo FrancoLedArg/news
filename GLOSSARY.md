@@ -13,22 +13,38 @@ A person on the publication's team who logs in to the admin to produce or manage
 _Avoid_: User, member, editor, writer
 
 **Role** (_rol_):
-What a staff member may do in the admin. **Administrador** (`admin`) can do everything. **Invitado** (`guest`) writes, publishes and trashes posts, creates categories from the post form and reads the statistics, but can't use Categorías, Publicidad, Datos del sitio or Staff. New staff are guests.
+What a staff member may do in the admin. **Administrador** (`admin`) can do everything, and reviews what guests send. **Invitado** (`guest`) writes posts and sends them to review instead of publishing them, edits to published posts included. A guest sees and edits only their own posts, and trashes only their drafts: unpublishing or trashing a published post is for an Administrador. A guest picks among existing categories, since only an Administrador creates them, and reads the statistics, but can't use Categorías, Publicidad, Datos del sitio or Staff. New staff are guests.
 _Avoid_: Permission level, group, type
 
 ## Content
 
 **Post** (_nota_):
-A single piece of news written by staff. A post is either a draft or published.
+A single piece of news written by staff. A post is a draft, in review or published.
 _Avoid_: Article, story, news item
 
 **Draft** (_borrador_):
-A post that is saved but not visible to readers.
+A post that is saved but not visible to readers. Unpublishing a published post makes it a draft again; it keeps its address and its first publication date.
 _Avoid_: Unpublished, pending
 
 **Published** (_publicada_):
 A post that is visible to readers.
 _Avoid_: Live, public, active
+
+**In review** (_en revisión_):
+A post, or a published post's unpublished changes, that a guest sent for an Administrador to check. Any Administrador publishes it or sends it back to the guest. Readers don't see it.
+_Avoid_: Pending, submitted, awaiting approval
+
+**Unpublished changes** (_cambios sin publicar_):
+Edits to a published post that readers don't see yet. They wait until staff publish them, or staff discard them and the post stays as it was published.
+_Avoid_: Pending, draft version, revision
+
+**Version** (_versión_):
+A frozen copy of a post, with its categories and cover image, made each time it is published. Readers see the post's latest published version, while staff keep writing on the post itself.
+_Avoid_: Revision, snapshot, history entry
+
+**Trash** (_papelera_):
+Where staff send the posts and blocks they delete. Nothing leaves it by itself: staff restore what is in it, or delete it forever, a few at a time or by emptying it. A restored post comes back as a draft. A guest's trash holds only their own posts.
+_Avoid_: Bin, recycle bin, basura, deleted
 
 **Summary** (_bajada_):
 The short text under a post's title that tells the reader what the post is about.
@@ -43,11 +59,11 @@ The staff member who created a post.
 _Avoid_: Byline, writer, creator
 
 **Category** (_categoría_):
-A topic that groups posts, such as Política, Deportes or Policiales. A post can belong to several categories. Categories are listed by name, A to Z, unless staff pick another order, and no two share an address.
+A topic that groups posts, such as Política, Deportes or Policiales. A post can belong to several categories, all equal: none is its main one. Categories are listed by name, A to Z, unless staff pick another order, and no two share an address.
 _Avoid_: Section, tag, topic
 
 **Address** (_dirección_):
-Where a category's page lives on the site, made from its name without accents, capitals or symbols. A new name moves the address.
+Where a category's or a post's page lives on the site, made from its name or title without accents, capitals or symbols. A new name moves a category's address. A post's address is made at its first publish and never moves after.
 _Avoid_: URL, link, permalink
 
 **Old address** (_dirección anterior_):
