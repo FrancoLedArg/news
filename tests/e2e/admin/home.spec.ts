@@ -13,7 +13,7 @@ test("Inicio without a session leads to the login screen", async ({ page }) => {
 });
 
 test("a logged-in staff member sees Inicio", async ({ context, page }) => {
-  await logInBrowser(context, "inicio@botica.test");
+  await logInBrowser(context, "inicio");
 
   await page.goto("/");
 
@@ -27,7 +27,7 @@ test("the menu shows Inicio, marked, and Ver el sitio pointing at the site", asy
   context,
   page,
 }) => {
-  await logInBrowser(context, "menu@botica.test");
+  await logInBrowser(context, "menu");
   await page.goto("/");
 
   const inicio = page.getByRole("link", { name: "Inicio" });
@@ -47,7 +47,7 @@ test("the name menu opens with Tema and Cerrar sesión", async ({
   context,
   page,
 }) => {
-  const staff = await logInBrowser(context, "nombre@botica.test");
+  const staff = await logInBrowser(context, "nombre");
   await page.goto("/");
 
   await page.getByRole("button", { name: staff.name }).click();
@@ -59,7 +59,7 @@ test("the name menu opens with Tema and Cerrar sesión", async ({
 });
 
 test("picking Oscuro turns the admin dark", async ({ context, page }) => {
-  const staff = await logInBrowser(context, "tema@botica.test");
+  const staff = await logInBrowser(context, "tema");
   await page.goto("/");
 
   await expect.poll(() => pageBackground(page)).toBe("rgb(255, 255, 255)");
@@ -75,7 +75,7 @@ test("Cerrar sesión ends the session and leads to the login screen", async ({
   context,
   page,
 }) => {
-  const staff = await logInBrowser(context, "salir@botica.test");
+  const staff = await logInBrowser(context, "salir");
   await page.goto("/");
 
   await page.getByRole("button", { name: staff.name }).click();
@@ -91,7 +91,7 @@ test("on a phone the menu button opens the drawer with the links", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await logInBrowser(context, "telefono@botica.test");
+  await logInBrowser(context, "telefono");
   await page.goto("/");
 
   await expect(page.getByRole("link", { name: "Inicio" })).toBeHidden();

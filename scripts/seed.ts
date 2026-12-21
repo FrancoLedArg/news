@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { user } from "@/lib/db/authSchema";
 import { categories, categoryOldSlugs } from "@/lib/db/schema";
 
+import { savePost } from "../tests/helpers/posts";
 import { findTablesWithRows, migrateDatabase } from "./database";
 
 if (env.NODE_ENV === "production") {
@@ -28,45 +29,58 @@ if (tablesWithRows.length > 0) {
   process.exit(1);
 }
 
-await db.insert(user).values([
-  {
-    name: "admin",
-    email: "admin@botica.test",
-    emailVerified: true,
-    role: "admin",
-  },
-  {
-    name: "invitado",
-    email: "invitado@botica.test",
-    emailVerified: true,
-    role: "guest",
-  },
-]);
+const [admin, guest, otherGuest] = await db
+  .insert(user)
+  .values([
+    {
+      name: "Lucía Paz",
+      email: "admin@botica.test",
+      emailVerified: true,
+      role: "admin",
+    },
+    {
+      name: "Martín Ibarra",
+      email: "invitado@botica.test",
+      emailVerified: true,
+      role: "guest",
+    },
+    {
+      name: "Sofía Juárez",
+      email: "invitada@botica.test",
+      emailVerified: true,
+      role: "guest",
+    },
+  ])
+  .returning({ id: user.id });
 
-await db.insert(categories).values([
-  {
-    name: "Política",
-    slug: "politica",
-    description: "El gobierno, la Legislatura y los partidos de la provincia.",
-  },
-  {
-    name: "Deportes",
-    slug: "deportes",
-    description:
-      "Fútbol, básquet y todo el deporte de Santiago: resultados, entrevistas y la agenda de cada fin de semana, del torneo local a la primera división.",
-  },
-  { name: "Interior", slug: "interior" },
-  {
-    name: "Cultura",
-    slug: "cultura",
-    description: "Música, teatro, libros y fiestas populares.",
-  },
-  {
-    name: "Economía",
-    slug: "economia",
-    description: "Precios, trabajo, campo y comercio.",
-  },
-]);
+const [politica, deportes, interior, cultura, economia] = await db
+  .insert(categories)
+  .values([
+    {
+      name: "Política",
+      slug: "politica",
+      description:
+        "El gobierno, la Legislatura y los partidos de la provincia.",
+    },
+    {
+      name: "Deportes",
+      slug: "deportes",
+      description:
+        "Fútbol, básquet y todo el deporte de Santiago: resultados, entrevistas y la agenda de cada fin de semana, del torneo local a la primera división.",
+    },
+    { name: "Interior", slug: "interior" },
+    {
+      name: "Cultura",
+      slug: "cultura",
+      description: "Música, teatro, libros y fiestas populares.",
+    },
+    {
+      name: "Economía",
+      slug: "economia",
+      description: "Precios, trabajo, campo y comercio.",
+    },
+  ])
+  .returning({ id: categories.id });
 
 const [policiales] = await db
   .insert(categories)
@@ -76,7 +90,156 @@ await db
   .insert(categoryOldSlugs)
   .values({ slug: "seguridad", categoryId: policiales!.id });
 
+// Enough posts for two pages, by three authors, in every state; one in the Papelera.
+const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000);
+const seededPosts = [
+  {
+    title: "Corte de agua en La Banda: el servicio vuelve el jueves",
+    author: admin,
+    categories: [interior],
+    state: "changes",
+  },
+  {
+    title: "El Concejo aprobó el nuevo recorrido de los colectivos urbanos",
+    author: guest,
+    categories: [politica],
+    state: "published",
+  },
+  {
+    title: "Cómo tramitar el boleto estudiantil 2027, paso a paso",
+    author: otherGuest,
+    categories: [],
+    state: "draft",
+  },
+  {
+    title: "Ganó en el último segundo y sigue invicto en la Liga",
+    author: guest,
+    categories: [deportes],
+    state: "published",
+  },
+  {
+    title: "Productores de algodón piden precios de referencia",
+    author: otherGuest,
+    categories: [economia, interior],
+    state: "draft",
+  },
+  {
+    title: "Ola de calor: qué recomiendan los médicos para estos días",
+    author: admin,
+    categories: [interior],
+    state: "published",
+  },
+  {
+    title: "Detuvieron a dos personas por robos en el barrio Centenario",
+    author: admin,
+    categories: [policiales],
+    state: "published",
+  },
+  {
+    title: "La Feria del Libro abre con más de 80 expositores",
+    author: otherGuest,
+    categories: [cultura],
+    state: "published",
+  },
+  { title: "", author: guest, categories: [], state: "draft" },
+  {
+    title: "Arrancan las obras de la costanera sur",
+    author: admin,
+    categories: [politica, interior],
+    state: "published",
+  },
+  {
+    title: "La inflación de noviembre fue la más baja del año",
+    author: admin,
+    categories: [economia],
+    state: "changes",
+  },
+  {
+    title: "Chacarera en la plaza: el festival vuelve en enero",
+    author: otherGuest,
+    categories: [cultura],
+    state: "published",
+  },
+  {
+    title: "El club Mitre presentó a su nuevo entrenador",
+    author: guest,
+    categories: [deportes],
+    state: "draft",
+  },
+  {
+    title: "Las clases terminan el 18 de diciembre",
+    author: admin,
+    categories: [politica],
+    state: "published",
+  },
+  {
+    title: "Nuevo semáforo en Belgrano y Rivadavia",
+    author: guest,
+    categories: [],
+    state: "draft",
+  },
+  {
+    title: "Los precios de la carne subieron un 4 % en un mes",
+    author: otherGuest,
+    categories: [economia],
+    state: "published",
+  },
+  {
+    title: "Termas de Río Hondo espera una temporada récord",
+    author: admin,
+    categories: [interior, economia],
+    state: "published",
+  },
+  {
+    title: "El teatro 25 de Mayo anunció su programación de verano",
+    author: otherGuest,
+    categories: [cultura],
+    state: "changes",
+  },
+  {
+    title: "Un vecino recuperó la bicicleta que le habían robado",
+    author: guest,
+    categories: [policiales],
+    state: "published",
+  },
+  {
+    title: "Quimilí celebra sus 90 años con un desfile",
+    author: admin,
+    categories: [interior],
+    state: "draft",
+  },
+  {
+    title: "Los Gauchos de Güemes vuelven a la cancha",
+    author: guest,
+    categories: [deportes],
+    state: "published",
+  },
+  {
+    title: "Se inauguró la nueva sala del hospital de niños",
+    author: admin,
+    categories: [politica],
+    state: "published",
+  },
+] as const;
+for (const [index, post] of seededPosts.entries()) {
+  await savePost({
+    authorId: post.author!.id,
+    title: post.title,
+    categoryIds: post.categories.map((category) => category!.id),
+    state: post.state,
+    firstPublishedAt: daysAgo(index + 3),
+    updatedAt: daysAgo(index / 2),
+  });
+}
+await savePost({
+  authorId: admin!.id,
+  title: "Nota vieja que ya no sirve",
+  categoryIds: [cultura!.id],
+  state: "published",
+  trashedAt: daysAgo(1),
+});
+
 console.info(
-  "The database is ready: log in at /login as admin@botica.test or invitado@botica.test.",
+  "The database is ready: log in at /login as admin@botica.test, invitado@botica.test or invitada@botica.test.",
 );
 await db.$client.end();

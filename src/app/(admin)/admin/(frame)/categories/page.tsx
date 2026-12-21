@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import * as z from "zod";
 
+import { ListHeader } from "@/components/ListHeader";
 import { ListPagination } from "@/components/ListPagination";
 import { OrderMenu } from "@/components/OrderMenu";
 import { SearchField } from "@/components/SearchField";
@@ -75,14 +76,16 @@ export default async function CategoriesPage({
   if (page > 1 && page > pageCount) notFound();
 
   return (
-    <div className="flex flex-1 flex-col gap-6 p-8 sm:h-[calc(100svh-(--spacing(12)))] sm:flex-none">
-      <h1 className="type-heading-md">Categorías</h1>
+    <div className="flex flex-1 flex-col gap-6 p-4 sm:h-[calc(100svh-(--spacing(12)))] sm:flex-none sm:p-8 sm:pt-4">
+      <ListHeader title="Categorías">
+        <NewCategoryDialog />
+      </ListHeader>
       <div className="flex min-h-0 flex-1 flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
           <SearchField
             label="Buscar categorías"
             placeholder="Buscar por nombre"
-            className="sm:flex-1"
+            className="max-sm:w-full sm:flex-1"
           />
           <OrderMenu
             orders={[
@@ -92,9 +95,6 @@ export default async function CategoriesPage({
               { value: "oldest", label: "Más antiguas" },
             ]}
           />
-          <div className="max-sm:ml-auto">
-            <NewCategoryDialog />
-          </div>
         </div>
         {total === 0 ? (
           <Empty className="border">

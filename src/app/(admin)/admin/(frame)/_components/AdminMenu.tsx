@@ -2,6 +2,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import {
   ArrowUpRight01Icon,
   Home01Icon,
+  News01Icon,
   Tag01Icon,
 } from "@hugeicons/core-free-icons";
 import { Suspense } from "react";
@@ -34,6 +35,12 @@ export function AdminMenu({ siteUrl }: { siteUrl: string }) {
               <MenuLink segment={null} href="/">
                 <HugeiconsIcon icon={Home01Icon} strokeWidth={2} aria-hidden />
                 <span>Inicio</span>
+              </MenuLink>
+            </Suspense>
+            <Suspense fallback={linkFallback}>
+              <MenuLink segment="posts" href="/posts">
+                <HugeiconsIcon icon={News01Icon} strokeWidth={2} aria-hidden />
+                <span>Notas</span>
               </MenuLink>
             </Suspense>
             <Suspense fallback={linkFallback}>
