@@ -1,9 +1,5 @@
 import { notFound } from "next/navigation";
-import * as z from "zod";
 
-import { FilterChecklist } from "@/components/FilterChecklist";
-import { FilterChoice } from "@/components/FilterChoice";
-import { FiltersMenu } from "@/components/FiltersMenu";
 import { ListHeader } from "@/components/ListHeader";
 import { ListPagination } from "@/components/ListPagination";
 import { OrderMenu } from "@/components/OrderMenu";
@@ -29,26 +25,11 @@ import { requireAuth } from "@/lib/auth/requireAuth";
 
 import { PostCategories } from "./_components/PostCategories";
 import { PostCover } from "./_components/PostCover";
+import { PostFilters } from "./_components/PostFilters";
 import { PostLink } from "./_components/PostLink";
 import { PostState } from "./_components/PostState";
+import { loadPostsSearchParams } from "./_utils/searchParams";
 import { shortDate } from "./_utils/shortDate";
-
-// A repeated param comes as an array, a single one as a string.
-const ids = z
-  .preprocess(
-    (value) => [value ?? []].flat(),
-    z.array(z.coerce.number().pipe(z.int32().positive())),
-  )
-  .catch([]);
-
-const listParamsSchema = z.object({
-  q: z.string().max(50).catch(""),
-  state: z.enum(["draft", "published", "changes"]).optional().catch(undefined),
-  category: ids,
-  author: ids,
-  order: z.enum(["newest", "oldest"]).catch("newest"),
-  page: z.coerce.number().pipe(z.int().positive()).catch(1),
-});
 
 export default async function PostsPage({
   searchParams,
@@ -56,7 +37,7 @@ export default async function PostsPage({
   const session = await requireAuth();
   const isAdmin = session.user.role === "admin";
 
-  const filters = listParamsSchema.parse(await searchParams);
+  const filters = await loadPostsSearchParams(searchParams);
 
   const [
     { rows, matchCount, total, pageCount },
@@ -80,37 +61,7 @@ export default async function PostsPage({
             placeholder="Buscar por título"
             className="max-sm:w-full sm:flex-1"
           />
-          <FiltersMenu
-            params={
-              isAdmin ? ["state", "category", "author"] : ["state", "category"]
-            }
-          >
-            <FilterChoice
-              param="state"
-              label="Estado"
-              options={[
-                { value: "all", label: "Todas" },
-                { value: "draft", label: "Borradores" },
-                { value: "published", label: "Publicadas" },
-                { value: "changes", label: "Con cambios" },
-              ]}
-            />
-            <FilterChecklist
-              param="category"
-              label="Categorías"
-              options={categoryOptions}
-              searchLabel="Buscar una categoría"
-              className="sm:w-96"
-            />
-            {isAdmin ? (
-              <FilterChecklist
-                param="author"
-                label="Autor"
-                options={authorOptions}
-                className="sm:w-52"
-              />
-            ) : null}
-          </FiltersMenu>
+          <PostFilters categories={categoryOptions} authors={authorOptions} />
           <OrderMenu
             orders={[
               { value: "newest", label: "Más recientes" },
@@ -207,7 +158,9 @@ export default async function PostsPage({
                 {matchCount === total ? total : `${matchCount} de ${total}`}{" "}
                 {total === 1 ? "nota" : "notas"}
               </p>
-              {pageCount > 1 ? <ListPagination pageCount={pageCount} /> : null}
+              {pageCount > 1 ? (
+                <ListPagination page={filters.page} pageCount={pageCount} />
+              ) : null}
             </div>
           </div>
         )}

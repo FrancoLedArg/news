@@ -2,7 +2,7 @@
 
 import { Sorting05Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useQueryStates, type inferParserType } from "nuqs";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -14,24 +14,20 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { listSearchParams } from "@/utils/listSearchParams";
+
+type Order = inferParserType<typeof listSearchParams.order>;
 
 export function OrderMenu({
   orders,
 }: {
-  orders: { value: string; label: string }[];
+  orders: { value: Order; label: string }[];
 }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const defaultOrder = orders[0]?.value;
-  const order = searchParams.get("order") ?? defaultOrder;
-
-  function createQueryString(name: string, value: string) {
-    const params = new URLSearchParams(searchParams.toString());
-    params.set(name, value);
-    params.delete("page");
-    return params.toString();
-  }
+  const [{ order }, setParams] = useQueryStates({
+    order: listSearchParams.order,
+    page: listSearchParams.page,
+  });
+  const defaultOrder = listSearchParams.order.defaultValue;
 
   return (
     <DropdownMenu>
@@ -60,8 +56,8 @@ export function OrderMenu({
           <DropdownMenuLabel>Ordenar</DropdownMenuLabel>
           <DropdownMenuRadioGroup
             value={order}
-            onValueChange={(value: string) =>
-              router.push(pathname + "?" + createQueryString("order", value))
+            onValueChange={(value: Order) =>
+              setParams({ order: value, page: null })
             }
           >
             {orders.map(({ value, label }) => (

@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
+import { createSerializer } from "nuqs";
 
 import {
   Pagination,
@@ -10,24 +11,29 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
+import { listSearchParams } from "@/utils/listSearchParams";
 
-export function ListPagination({ pageCount }: { pageCount: number }) {
+const serialize = createSerializer({ page: listSearchParams.page });
+
+export function ListPagination({
+  page: currentPage,
+  pageCount,
+}: {
+  page: number;
+  pageCount: number;
+}) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const currentPage = Number(searchParams.get("page")) || 1;
 
-  const createPageURL = (pageNumber: number) => {
-    const params = new URLSearchParams(searchParams);
-    params.set("page", pageNumber.toString());
-    return `${pathname}?${params.toString()}`;
-  };
+  const pageHref = (page: number) =>
+    serialize(`${pathname}?${searchParams}`, { page });
 
   return (
     <Pagination aria-label="Páginas" className="mx-0 w-auto">
       <PaginationContent>
         <PaginationItem>
           <PaginationPrevious
-            href={createPageURL(currentPage - 1)}
+            href={pageHref(currentPage - 1)}
             text="Anterior"
             aria-label="Página anterior"
             aria-disabled={currentPage <= 1 || undefined}
@@ -37,7 +43,7 @@ export function ListPagination({ pageCount }: { pageCount: number }) {
         {Array.from({ length: pageCount }, (_, i) => i + 1).map((page) => (
           <PaginationItem key={page}>
             <PaginationLink
-              href={createPageURL(page)}
+              href={pageHref(page)}
               isActive={page === currentPage}
             >
               {page}
@@ -46,7 +52,7 @@ export function ListPagination({ pageCount }: { pageCount: number }) {
         ))}
         <PaginationItem>
           <PaginationNext
-            href={createPageURL(currentPage + 1)}
+            href={pageHref(currentPage + 1)}
             text="Siguiente"
             aria-label="Página siguiente"
             aria-disabled={currentPage >= pageCount || undefined}

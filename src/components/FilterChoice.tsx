@@ -2,38 +2,24 @@
 
 import { Tick02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { FieldLegend, FieldSet } from "@/components/ui/field";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
-// One choice among a few; the first is the default and leaves the URL without the param.
-export function FilterChoice({
-  param,
+// One choice among a few, or none: `allLabel` gives null.
+export function FilterChoice<Value extends string>({
   label,
+  allLabel,
   options,
+  value,
+  onValueChange,
 }: {
-  param: string;
   label: string;
-  options: { value: string; label: string }[];
+  allLabel: string;
+  options: { value: Value; label: string }[];
+  value: Value | null;
+  onValueChange: (value: Value | null) => void;
 }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const defaultValue = options[0]?.value;
-  const value = searchParams.get(param) ?? defaultValue;
-
-  function choose(choice: string) {
-    const next = new URLSearchParams(searchParams);
-    next.delete("page");
-    if (choice === defaultValue) {
-      next.delete(param);
-    } else {
-      next.set(param, choice);
-    }
-    router.replace(next.size > 0 ? `${pathname}?${next}` : pathname);
-  }
-
   return (
     // A legend sits on the fieldset's edge, past its padding, so the padding goes around it.
     <div className="p-3 sm:w-44">
@@ -45,12 +31,15 @@ export function FilterChoice({
           orientation="vertical"
           spacing={1}
           className="w-full"
-          value={value ? [value] : []}
+          value={[value ?? "all"]}
           onValueChange={([choice]) => {
-            if (choice) choose(choice);
+            if (!choice) return;
+            onValueChange(
+              options.find((option) => option.value === choice)?.value ?? null,
+            );
           }}
         >
-          {options.map((option) => (
+          {[{ value: "all", label: allLabel }, ...options].map((option) => (
             <ToggleGroupItem
               key={option.value}
               value={option.value}

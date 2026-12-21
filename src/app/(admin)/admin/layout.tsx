@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
 
 import "./styles.css";
 
@@ -21,7 +22,10 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
           enableSystem
           disableTransitionOnChange
         >
-          {children}
+          {/* Every param in the admin's address changes what the server shows. */}
+          <NuqsAdapter defaultOptions={{ shallow: false }}>
+            {children}
+          </NuqsAdapter>
           <Toaster />
         </ThemeProvider>
       </body>

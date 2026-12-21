@@ -171,7 +171,7 @@ test("Ordenar sorts by creation date, and looks active away from Más recientes"
 
   await sort.click();
   await page.getByRole("menuitemradio", { name: "Más recientes" }).click();
-  await expect(page).toHaveURL("/categories?order=newest");
+  await expect(page).toHaveURL("/categories");
   await expect(sort).not.toHaveAttribute("data-active");
 });
 

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import * as z from "zod";
+import { createLoader } from "nuqs/server";
 
 import { ListHeader } from "@/components/ListHeader";
 import { ListPagination } from "@/components/ListPagination";
@@ -22,21 +22,18 @@ import {
 } from "@/components/ui/table";
 import { getCategoriesList } from "@/data/categories";
 import { requireAuth } from "@/lib/auth/requireAuth";
+import { listSearchParams } from "@/utils/listSearchParams";
 
 import { NewCategoryDialog } from "./_components/NewCategoryDialog";
 
-const listParamsSchema = z.object({
-  q: z.string().max(50).catch(""),
-  order: z.enum(["newest", "oldest"]).catch("newest"),
-  page: z.coerce.number().pipe(z.int().positive()).catch(1),
-});
+const loadSearchParams = createLoader(listSearchParams);
 
 export default async function CategoriesPage({
   searchParams,
 }: PageProps<"/admin/categories">) {
   await requireAuth("admin");
 
-  const { q, order, page } = listParamsSchema.parse(await searchParams);
+  const { q, order, page } = await loadSearchParams(searchParams);
 
   const { rows, matchCount, total, pageCount } = await getCategoriesList({
     q,
@@ -113,7 +110,9 @@ export default async function CategoriesPage({
                 {q ? `${matchCount} de ${total}` : total}{" "}
                 {total === 1 ? "categoría" : "categorías"}
               </p>
-              {pageCount > 1 ? <ListPagination pageCount={pageCount} /> : null}
+              {pageCount > 1 ? (
+                <ListPagination page={page} pageCount={pageCount} />
+              ) : null}
             </div>
           </div>
         )}

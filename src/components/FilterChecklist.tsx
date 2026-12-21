@@ -2,8 +2,7 @@
 
 import { Search01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -20,41 +19,29 @@ import {
 import { cn } from "@/lib/utils";
 import { slugify } from "@/utils/slugify";
 
-// Several picks, each a repeat of the param in the URL; a search narrows a long list.
+// Several picks; a search narrows a long list.
 export function FilterChecklist({
-  param,
   label,
   options,
+  value,
+  onValueChange,
   searchLabel,
   className,
 }: {
-  param: string;
   label: string;
-  options: { value: string; label: string }[];
+  options: { value: number; label: string }[];
+  value: number[];
+  onValueChange: (value: number[]) => void;
   searchLabel?: string;
   className?: string;
 }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const id = useId();
   const [query, setQuery] = useState("");
-  const picked = searchParams.getAll(param);
   // Without accents, capitals or symbols, as the list searches compare.
   const needle = slugify(query);
   const shown = options.filter((option) =>
     slugify(option.label).includes(needle),
   );
-
-  function toggle(value: string, checked: boolean) {
-    const next = new URLSearchParams(searchParams);
-    next.delete("page");
-    next.delete(param);
-    const values = checked
-      ? [...picked, value]
-      : picked.filter((item) => item !== value);
-    for (const item of values) next.append(param, item);
-    router.replace(next.size > 0 ? `${pathname}?${next}` : pathname);
-  }
 
   return (
     // A legend sits on the fieldset's edge, past its padding, so the padding goes around it.
@@ -85,12 +72,18 @@ export function FilterChecklist({
               className="h-8 rounded-md px-2 hover:bg-accent"
             >
               <Checkbox
-                id={`${param}-${option.value}`}
-                checked={picked.includes(option.value)}
-                onCheckedChange={(checked) => toggle(option.value, checked)}
+                id={`${id}-${option.value}`}
+                checked={value.includes(option.value)}
+                onCheckedChange={(checked) =>
+                  onValueChange(
+                    checked
+                      ? [...value, option.value]
+                      : value.filter((item) => item !== option.value),
+                  )
+                }
               />
               <FieldLabel
-                htmlFor={`${param}-${option.value}`}
+                htmlFor={`${id}-${option.value}`}
                 className="truncate text-foreground-soft"
               >
                 {option.label}
