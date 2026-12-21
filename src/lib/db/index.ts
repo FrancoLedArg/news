@@ -2,11 +2,10 @@ import { drizzle } from "drizzle-orm/node-postgres";
 
 import { env } from "@/env";
 
-import * as authSchema from "./authSchema";
-import * as schema from "./schema";
+import { authRelations } from "./authSchema";
+import { relations } from "./relations";
 
 export const db = drizzle({
   connection: env.DATABASE_URL,
-  schema: { ...schema, ...authSchema },
-  casing: "snake_case",
+  relations: { ...relations, ...authRelations },
 });

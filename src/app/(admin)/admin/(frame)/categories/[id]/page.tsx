@@ -1,6 +1,5 @@
 import { ConstructionIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 
 import {
@@ -11,9 +10,8 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { getCategory } from "@/data/categories";
 import { requireAuth } from "@/lib/auth/requireAuth";
-import { db } from "@/lib/db";
-import { categories } from "@/lib/db/schema";
 import { categoryIdSchema } from "@/lib/validation/categories";
 
 import { CategoryTabs } from "./_components/CategoryTabs";
@@ -33,15 +31,7 @@ export default async function CategoryPage({
   const { data: id } = categoryIdSchema.safeParse((await params).id);
   if (!id) notFound();
 
-  const category = await db.query.categories.findFirst({
-    columns: {
-      name: true,
-      description: true,
-      createdAt: true,
-      updatedAt: true,
-    },
-    where: eq(categories.id, id),
-  });
+  const category = await getCategory(id);
   if (!category) notFound();
 
   return (

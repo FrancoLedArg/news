@@ -21,10 +21,10 @@ beforeEach(async () => {
 });
 
 function savedSlugs() {
-  return db
-    .select({ slug: categories.slug })
-    .from(categories)
-    .orderBy(categories.slug);
+  return db.query.categories.findMany({
+    columns: { slug: true },
+    orderBy: { slug: "asc" },
+  });
 }
 
 describe("deleteCategory", () => {

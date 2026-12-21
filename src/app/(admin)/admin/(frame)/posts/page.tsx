@@ -1,4 +1,3 @@
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import * as z from "zod";
 
@@ -23,18 +22,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { getCategoryOptions } from "@/data/categories";
+import { getPostsList } from "@/data/posts";
+import { getAuthorOptions } from "@/data/staff";
 import { requireAuth } from "@/lib/auth/requireAuth";
-import { db } from "@/lib/db";
-import { user } from "@/lib/db/authSchema";
-import { categories, postCategories, posts } from "@/lib/db/schema";
-import { inPostState, postState, staffPosts } from "@/utils/db/posts";
 
+import { PostCategories } from "./_components/PostCategories";
 import { PostCover } from "./_components/PostCover";
 import { PostLink } from "./_components/PostLink";
 import { PostState } from "./_components/PostState";
 import { shortDate } from "./_utils/shortDate";
-
-const perPage = 20;
 
 // A repeated param comes as an array, a single one as a string.
 const ids = z
@@ -49,19 +46,9 @@ const listParamsSchema = z.object({
   state: z.enum(["draft", "published", "changes"]).optional().catch(undefined),
   category: ids,
   author: ids,
-  order: z.enum(["last-change", "published", "a-z"]).catch("last-change"),
+  order: z.enum(["newest", "oldest"]).catch("newest"),
   page: z.coerce.number().pipe(z.int().positive()).catch(1),
 });
-
-// The database's default order puts accents and lowercase after the Z.
-const byTitle = sql`${posts.title} collate "es-x-icu"`;
-const byName = sql`${categories.name} collate "es-x-icu"`;
-
-const orderBy = {
-  "last-change": [desc(posts.updatedAt), desc(posts.id)],
-  published: [sql`${posts.firstPublishedAt} desc nulls last`, desc(posts.id)],
-  "a-z": [asc(byTitle), asc(posts.id)],
-};
 
 export default async function PostsPage({
   searchParams,
@@ -69,70 +56,18 @@ export default async function PostsPage({
   const session = await requireAuth();
   const isAdmin = session.user.role === "admin";
 
-  const { q, state, category, author, order, page } = listParamsSchema.parse(
-    await searchParams,
-  );
+  const filters = listParamsSchema.parse(await searchParams);
 
-  const listed = staffPosts(session.user);
-  const matching = and(
-    listed,
-    // unaccent can turn symbols into LIKE wildcards, so the search escapes them after it.
-    q
-      ? sql`unaccent(${posts.title}) ilike '%' || regexp_replace(unaccent(${q}), ${String.raw`([\\%_])`}, ${String.raw`\\\1`}, 'g') || '%'`
-      : undefined,
-    state ? inPostState[state] : undefined,
-    category.length > 0
-      ? inArray(
-          posts.id,
-          db
-            .select({ postId: postCategories.postId })
-            .from(postCategories)
-            .where(inArray(postCategories.categoryId, category)),
-        )
-      : undefined,
-    isAdmin && author.length > 0 ? inArray(posts.authorId, author) : undefined,
-  );
-
-  const [rows, matchCount, total, categoryOptions, authorOptions] =
-    await Promise.all([
-      db
-        .select({
-          id: posts.id,
-          title: posts.title,
-          state: postState,
-          updatedAt: posts.updatedAt,
-          author: user.name,
-          categoryNames: sql<
-            string | null
-          >`string_agg(${categories.name}, ', ' order by ${byName})`,
-        })
-        .from(posts)
-        .innerJoin(user, eq(user.id, posts.authorId))
-        .leftJoin(postCategories, eq(postCategories.postId, posts.id))
-        .leftJoin(categories, eq(categories.id, postCategories.categoryId))
-        .where(matching)
-        .groupBy(posts.id, user.id)
-        .orderBy(...orderBy[order])
-        .limit(perPage)
-        .offset((page - 1) * perPage),
-      db.$count(posts, matching),
-      db.$count(posts, listed),
-      db
-        .select({
-          value: sql<string>`${categories.id}::text`,
-          label: categories.name,
-        })
-        .from(categories)
-        .orderBy(asc(byName)),
-      isAdmin
-        ? db
-            .select({ value: sql<string>`${user.id}::text`, label: user.name })
-            .from(user)
-            .orderBy(sql`${user.name} collate "es-x-icu"`)
-        : [],
-    ]);
-  const pageCount = Math.ceil(matchCount / perPage);
-  if (page > 1 && page > pageCount) notFound();
+  const [
+    { rows, matchCount, total, pageCount },
+    categoryOptions,
+    authorOptions,
+  ] = await Promise.all([
+    getPostsList(filters),
+    getCategoryOptions(),
+    getAuthorOptions(),
+  ]);
+  if (filters.page > 1 && filters.page > pageCount) notFound();
   const now = new Date();
 
   return (
@@ -178,9 +113,8 @@ export default async function PostsPage({
           </FiltersMenu>
           <OrderMenu
             orders={[
-              { value: "last-change", label: "Último cambio" },
-              { value: "published", label: "Fecha de publicación" },
-              { value: "a-z", label: "Título A a Z" },
+              { value: "newest", label: "Más recientes" },
+              { value: "oldest", label: "Más antiguas" },
             ]}
           />
         </div>
@@ -227,13 +161,11 @@ export default async function PostsPage({
                       </TableCell>
                       <TableCell>
                         <PostLink post={post} className="block truncate" />
-                        <span className="block truncate type-body-sm text-muted-foreground">
-                          {post.categoryNames ?? "Sin categorías"}
-                        </span>
+                        <PostCategories categories={post.categories} />
                       </TableCell>
                       {isAdmin ? (
                         <TableCell className="truncate text-foreground-soft max-lg:hidden">
-                          {post.author}
+                          {post.author.name}
                         </TableCell>
                       ) : null}
                       <TableCell>
@@ -255,13 +187,13 @@ export default async function PostsPage({
                     <PostCover className="mt-0.5 w-20 self-start" />
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       <PostLink post={post} className="line-clamp-2" />
-                      <span className="truncate type-body-sm text-muted-foreground">
-                        {post.categoryNames ?? "Sin categorías"}
-                      </span>
+                      <PostCategories categories={post.categories} />
                       <div className="flex items-center justify-between gap-2 type-body-sm">
                         <PostState state={post.state} />
                         <span className="text-muted-foreground">
-                          {isAdmin ? `${post.author.split(" ")[0]} · ` : null}
+                          {isAdmin
+                            ? `${post.author.name.split(" ")[0]} · `
+                            : null}
                           {shortDate(post.updatedAt, now)}
                         </span>
                       </div>

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { globSync } from "node:fs";
 
 import { sql } from "drizzle-orm";
 import { expect, test } from "vitest";
@@ -17,15 +17,13 @@ test("tests run on their own database", async () => {
 });
 
 test("the test database has every migration applied", async () => {
-  const journal = JSON.parse(
-    readFileSync("src/lib/db/migrations/meta/_journal.json", "utf8"),
-  ) as { entries: unknown[] };
+  const migrations = globSync("src/lib/db/migrations/*/migration.sql");
 
   const { rows } = await db.execute<{ applied: number }>(
     sql`select count(*)::int as applied from drizzle.__drizzle_migrations`,
   );
 
-  expect(rows[0]?.applied).toBe(journal.entries.length);
+  expect(rows[0]?.applied).toBe(migrations.length);
 });
 
 test("the test database starts empty", async () => {

@@ -21,14 +21,10 @@ beforeEach(async () => {
 });
 
 function savedCategories() {
-  return db
-    .select({
-      name: categories.name,
-      description: categories.description,
-      slug: categories.slug,
-    })
-    .from(categories)
-    .orderBy(categories.slug);
+  return db.query.categories.findMany({
+    columns: { name: true, description: true, slug: true },
+    orderBy: { slug: "asc" },
+  });
 }
 
 describe("updateCategory", () => {

@@ -17,7 +17,7 @@ test.beforeEach(async () => {
   await db.delete(categories);
 });
 
-test("an Administrador sees every category, A to Z, with its address and how many there are", async ({
+test("an Administrador sees every category, newest first, with its address and how many there are", async ({
   context,
   page,
 }) => {
@@ -38,9 +38,9 @@ test("an Administrador sees every category, A to Z, with its address and how man
   await expect(page.getByRole("heading", { name: "Categorías" })).toBeVisible();
   await expect(page.getByRole("row")).toHaveText([
     "NombreDirección",
+    "Deportes/category/deportes",
     "Ámbito rural/category/ambito-rural",
     "cultura/category/cultura",
-    "Deportes/category/deportes",
     "Turismo/category/turismo",
   ]);
   await expect(page.getByText("4 categorías")).toBeVisible();
@@ -127,7 +127,7 @@ test("search finds names without minding accents or capitals, and stays in the a
   await expect(page.getByText("4 categorías")).toBeVisible();
 });
 
-test("Ordenar sorts by name or date, and looks active away from A a Z", async ({
+test("Ordenar sorts by creation date, and looks active away from Más recientes", async ({
   context,
   page,
 }) => {
@@ -157,26 +157,21 @@ test("Ordenar sorts by name or date, and looks active away from A a Z", async ({
   await expect(sort).not.toHaveAttribute("data-active");
 
   await sort.click();
+  await expect(page.getByRole("menuitemradio")).toHaveText([
+    "Más recientes",
+    "Más antiguas",
+  ]);
   await expect(
-    page.getByRole("menuitemradio", { name: "A a Z" }),
+    page.getByRole("menuitemradio", { name: "Más recientes" }),
   ).toBeChecked();
-  await page.getByRole("menuitemradio", { name: "Z a A" }).click();
-  await expect(page).toHaveURL("/categories?order=z-a");
+  await page.getByRole("menuitemradio", { name: "Más antiguas" }).click();
+  await expect(page).toHaveURL("/categories?order=oldest");
   await expect(names).toHaveText(["Turismo", "Deportes", "Ámbito rural"]);
   await expect(sort).toHaveAttribute("data-active");
 
   await sort.click();
   await page.getByRole("menuitemradio", { name: "Más recientes" }).click();
-  await expect(names).toHaveText(["Ámbito rural", "Deportes", "Turismo"]);
   await expect(page).toHaveURL("/categories?order=newest");
-
-  await sort.click();
-  await page.getByRole("menuitemradio", { name: "Más antiguas" }).click();
-  await expect(names).toHaveText(["Turismo", "Deportes", "Ámbito rural"]);
-
-  await sort.click();
-  await page.getByRole("menuitemradio", { name: "A a Z" }).click();
-  await expect(page).toHaveURL("/categories?order=a-z");
   await expect(sort).not.toHaveAttribute("data-active");
 });
 
@@ -198,7 +193,7 @@ test("20 categories fit on a page, and the pages keep the search", async ({
 
   await expect(page.getByText("46 categorías")).toBeVisible();
   await expect(names).toHaveCount(20);
-  await expect(names.first()).toHaveText("Tema 01");
+  await expect(names.first()).toHaveText("Turismo");
   await expect(pages.getByRole("link", { name: "1" })).toHaveAttribute(
     "aria-current",
     "page",
@@ -206,17 +201,17 @@ test("20 categories fit on a page, and the pages keep the search", async ({
 
   await pages.getByRole("link", { name: "2" }).click();
   await expect(page).toHaveURL("/categories?page=2");
-  await expect(names.first()).toHaveText("Tema 21");
+  await expect(names.first()).toHaveText("Tema 26");
 
   await pages.getByRole("link", { name: "Página siguiente" }).click();
   await expect(page).toHaveURL("/categories?page=3");
   await expect(names).toHaveText([
-    "Tema 41",
-    "Tema 42",
-    "Tema 43",
-    "Tema 44",
-    "Tema 45",
-    "Turismo",
+    "Tema 06",
+    "Tema 05",
+    "Tema 04",
+    "Tema 03",
+    "Tema 02",
+    "Tema 01",
   ]);
 
   await page.getByRole("searchbox", { name: "Buscar categorías" }).fill("tema");
@@ -245,7 +240,7 @@ test("on a laptop the rows scroll inside the table, which keeps its heads and co
   await logInBrowser(context, "desplazar", "admin");
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto("/categories");
-  const lastRow = page.getByRole("link", { name: "Tema 20" });
+  const lastRow = page.getByRole("link", { name: "Tema 06" });
 
   await expect(page.getByText("25 categorías")).toBeInViewport();
   await expect(lastRow).not.toBeInViewport();
@@ -640,8 +635,8 @@ test("an Administrador renames a category and stays on its page", async ({
   await menuLink(page).click();
   await expect(page.getByRole("row")).toHaveText([
     "NombreDirección",
-    "Política/category/politica",
     "Turismo/category/turismo",
+    "Política/category/politica",
   ]);
 });
 

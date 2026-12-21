@@ -20,7 +20,7 @@ function day(date: string) {
   return new Date(`${date}T15:00:00Z`);
 }
 
-test("an Administrador sees every post outside the Papelera, last changed first, with its categories, author and state", async ({
+test("an Administrador sees every post outside the Papelera, newest first, with its categories, author and state", async ({
   context,
   page,
 }) => {
@@ -33,17 +33,20 @@ test("an Administrador sees every post outside the Papelera, last changed first,
     title: "La Feria del Libro abre",
     categoryIds: [cultura.id, cine.id],
     state: "published",
+    createdAt: day("2025-03-02"),
     updatedAt: day("2025-03-02"),
   });
   await savePost({
     authorId: admin.id,
     title: "Corte de agua en La Banda",
     state: "changes",
+    createdAt: day("2025-03-04"),
     updatedAt: day("2025-03-04"),
   });
   await savePost({
     authorId: guest.id,
     categoryIds: [cultura.id],
+    createdAt: day("2025-03-03"),
     updatedAt: day("2025-03-03"),
   });
   await savePost({
@@ -131,7 +134,7 @@ test("Notas is in the menu for every staff member, and marked on the list", asyn
   await expect(page.getByRole("table")).toHaveCount(0);
 });
 
-test("search finds titles without minding accents or capitals, and stays in the address", async ({
+test("search finds titles without minding accents, capitals or symbols, and stays in the address", async ({
   context,
   page,
 }) => {
@@ -155,9 +158,8 @@ test("search finds titles without minding accents or capitals, and stays in the 
   await expect(page.getByText("Ninguna nota coincide.")).toBeVisible();
   await expect(page.getByRole("table")).toHaveCount(0);
 
-  // unaccent turns a fullwidth percent sign into a plain one, which must stay a character.
-  await page.goto("/posts?q=%EF%BC%85");
-  await expect(page.getByText("Ninguna nota coincide.")).toBeVisible();
+  await search.fill("policiales un");
+  await expect(titles(page)).toHaveText(["Policiales: un robo"]);
 
   await page.goto("/posts?q=poli");
   await expect(search).toHaveValue("poli");
@@ -178,28 +180,28 @@ test("Filtros picks a state, several categories and several authors, in the addr
     authorId: ana.id,
     title: "Borrador de cine",
     categoryIds: [cine.id],
-    updatedAt: day("2025-03-05"),
+    createdAt: day("2025-03-05"),
   });
   await savePost({
     authorId: beto.id,
     title: "Cosecha récord",
     categoryIds: [agro.id],
     state: "published",
-    updatedAt: day("2025-03-04"),
+    createdAt: day("2025-03-04"),
   });
   await savePost({
     authorId: admin.id,
     title: "Temporada de turismo",
     categoryIds: [turismo.id],
     state: "changes",
-    updatedAt: day("2025-03-03"),
+    createdAt: day("2025-03-03"),
   });
   await savePost({
     authorId: ana.id,
     title: "Estreno",
     categoryIds: [cine.id, agro.id],
     state: "published",
-    updatedAt: day("2025-03-02"),
+    createdAt: day("2025-03-02"),
   });
   await page.goto("/posts");
   const filters = page.getByRole("button", { name: /^Filtros/ });
@@ -273,7 +275,7 @@ test("Filtros picks a state, several categories and several authors, in the addr
   await expect(filters).not.toHaveAttribute("data-active");
 });
 
-test("Ordenar sorts by last change, first publication or title, and looks active away from Último cambio", async ({
+test("Ordenar sorts by creation date, and looks active away from Más recientes", async ({
   context,
   page,
 }) => {
@@ -281,21 +283,18 @@ test("Ordenar sorts by last change, first publication or title, and looks active
   await savePost({
     authorId: admin.id,
     title: "Bueno",
-    state: "published",
-    firstPublishedAt: day("2025-01-10"),
-    updatedAt: day("2025-03-02"),
+    createdAt: day("2025-03-02"),
+    updatedAt: day("2025-03-09"),
   });
   await savePost({
     authorId: admin.id,
     title: "árbol caído",
-    updatedAt: day("2025-03-04"),
+    createdAt: day("2025-03-04"),
   });
   await savePost({
     authorId: admin.id,
     title: "Ciudad",
-    state: "published",
-    firstPublishedAt: day("2025-02-10"),
-    updatedAt: day("2025-03-03"),
+    createdAt: day("2025-03-03"),
   });
   await page.goto("/posts");
   const sort = page.getByRole("button", { name: "Ordenar", exact: true });
@@ -304,19 +303,17 @@ test("Ordenar sorts by last change, first publication or title, and looks active
   await expect(sort).not.toHaveAttribute("data-active");
 
   await sort.click();
+  await expect(page.getByRole("menuitemradio")).toHaveText([
+    "Más recientes",
+    "Más antiguas",
+  ]);
   await expect(
-    page.getByRole("menuitemradio", { name: "Último cambio" }),
+    page.getByRole("menuitemradio", { name: "Más recientes" }),
   ).toBeChecked();
-  await page
-    .getByRole("menuitemradio", { name: "Fecha de publicación" })
-    .click();
-  await expect(page).toHaveURL("/posts?order=published");
-  await expect(titles(page)).toHaveText(["Ciudad", "Bueno", "árbol caído"]);
+  await page.getByRole("menuitemradio", { name: "Más antiguas" }).click();
+  await expect(page).toHaveURL("/posts?order=oldest");
+  await expect(titles(page)).toHaveText(["Bueno", "Ciudad", "árbol caído"]);
   await expect(sort).toHaveAttribute("data-active");
-
-  await sort.click();
-  await page.getByRole("menuitemradio", { name: "Título A a Z" }).click();
-  await expect(titles(page)).toHaveText(["árbol caído", "Bueno", "Ciudad"]);
 });
 
 test("20 posts fit on a page, and the pages keep the filters", async ({
@@ -329,7 +326,7 @@ test("20 posts fit on a page, and the pages keep the filters", async ({
       authorId: admin.id,
       title: `Nota ${String(i).padStart(2, "0")}`,
       state: "published",
-      updatedAt: day(`2025-02-${String(i).padStart(2, "0")}`),
+      createdAt: day(`2025-02-${String(i).padStart(2, "0")}`),
     });
   }
   await savePost({ authorId: admin.id, title: "Un borrador" });
@@ -356,13 +353,13 @@ test("a whole row opens the post: a draft where it is written, a published post 
   const draft = await savePost({
     authorId: admin.id,
     title: "Un borrador",
-    updatedAt: day("2025-03-03"),
+    createdAt: day("2025-03-03"),
   });
   const published = await savePost({
     authorId: admin.id,
     title: "Una publicada",
     state: "published",
-    updatedAt: day("2025-03-02"),
+    createdAt: day("2025-03-02"),
   });
   await page.goto("/posts");
 

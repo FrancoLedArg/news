@@ -11,6 +11,8 @@ export default defineConfig({
   plugins: [tsconfigPaths()],
   test: {
     environment: "node",
+    // Next.js resolves server-only by itself; outside it, this is the same empty module.
+    alias: { "server-only": "next/dist/compiled/server-only/empty.js" },
     include: ["src/**/*.test.{ts,tsx}", "tests/**/*.test.ts"],
     // Every test file shares the one test database.
     fileParallelism: false,

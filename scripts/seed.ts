@@ -228,6 +228,7 @@ for (const [index, post] of seededPosts.entries()) {
     categoryIds: post.categories.map((category) => category!.id),
     state: post.state,
     firstPublishedAt: daysAgo(index + 3),
+    createdAt: daysAgo(index + 4),
     updatedAt: daysAgo(index / 2),
   });
 }

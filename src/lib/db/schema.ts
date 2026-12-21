@@ -1,18 +1,18 @@
-import { relations } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
   boolean,
   integer,
   jsonb,
-  pgTable,
   primaryKey,
+  snakeCase,
   text,
   timestamp,
 } from "drizzle-orm/pg-core";
 
 import { user } from "./authSchema";
 
-export const categories = pgTable("categories", {
+export const categories = snakeCase.table("categories", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
   name: text().notNull(),
   description: text(),
@@ -24,7 +24,7 @@ export const categories = pgTable("categories", {
     .notNull(),
 });
 
-export const categoryOldSlugs = pgTable("category_old_slugs", {
+export const categoryOldSlugs = snakeCase.table("category_old_slugs", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
   slug: text().notNull().unique(),
   categoryId: integer()
@@ -37,29 +37,20 @@ export const categoryOldSlugs = pgTable("category_old_slugs", {
     .notNull(),
 });
 
-export const categoriesRelations = relations(categories, ({ many }) => ({
-  oldSlugs: many(categoryOldSlugs),
-  posts: many(postCategories),
-  versions: many(postVersionCategories),
-}));
-
-export const categoryOldSlugsRelations = relations(
-  categoryOldSlugs,
-  ({ one }) => ({
-    category: one(categories, {
-      fields: [categoryOldSlugs.categoryId],
-      references: [categories.id],
-    }),
-  }),
-);
-
 // The working copy: what staff last wrote. Readers only ever see its published version.
-export const posts = pgTable("posts", {
+export const posts = snakeCase.table("posts", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
   authorId: integer()
     .notNull()
     .references(() => user.id),
   title: text().notNull().default(""),
+  // The title as slugify writes it, so the search compares it with a slugified query.
+  searchTitle: text()
+    .notNull()
+    .generatedAlwaysAs(
+      (): SQL =>
+        sql`trim(both '-' from regexp_replace(lower(regexp_replace(normalize(${posts.title}, NFD), '[\\u0300-\\u036f\\u00ad\\u061c\\u200b-\\u200f\\u202a-\\u202e\\u2060-\\u206f\\u20d0-\\u20f0\\ufe00-\\ufe0f\\ufeff]', '', 'g')), '[^a-z0-9]+', '-', 'g'))`,
+    ),
   summary: text().notNull().default(""),
   body: jsonb(),
   publishedVersionId: integer().references((): AnyPgColumn => postVersions.id),
@@ -74,7 +65,7 @@ export const posts = pgTable("posts", {
     .notNull(),
 });
 
-export const postCategories = pgTable(
+export const postCategories = snakeCase.table(
   "post_categories",
   {
     postId: integer()
@@ -93,7 +84,7 @@ export const postCategories = pgTable(
 );
 
 // A frozen copy of a post, made at each publish.
-export const postVersions = pgTable("post_versions", {
+export const postVersions = snakeCase.table("post_versions", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
   postId: integer()
     .notNull()
@@ -111,7 +102,7 @@ export const postVersions = pgTable("post_versions", {
     .notNull(),
 });
 
-export const postVersionCategories = pgTable(
+export const postVersionCategories = snakeCase.table(
   "post_version_categories",
   {
     versionId: integer()
@@ -127,52 +118,4 @@ export const postVersionCategories = pgTable(
       .notNull(),
   },
   (table) => [primaryKey({ columns: [table.versionId, table.categoryId] })],
-);
-
-export const postsRelations = relations(posts, ({ one, many }) => ({
-  author: one(user, { fields: [posts.authorId], references: [user.id] }),
-  publishedVersion: one(postVersions, {
-    fields: [posts.publishedVersionId],
-    references: [postVersions.id],
-  }),
-  categories: many(postCategories),
-  versions: many(postVersions, { relationName: "versions" }),
-}));
-
-export const postCategoriesRelations = relations(postCategories, ({ one }) => ({
-  post: one(posts, { fields: [postCategories.postId], references: [posts.id] }),
-  category: one(categories, {
-    fields: [postCategories.categoryId],
-    references: [categories.id],
-  }),
-}));
-
-export const postVersionsRelations = relations(
-  postVersions,
-  ({ one, many }) => ({
-    post: one(posts, {
-      fields: [postVersions.postId],
-      references: [posts.id],
-      relationName: "versions",
-    }),
-    createdBy: one(user, {
-      fields: [postVersions.createdById],
-      references: [user.id],
-    }),
-    categories: many(postVersionCategories),
-  }),
-);
-
-export const postVersionCategoriesRelations = relations(
-  postVersionCategories,
-  ({ one }) => ({
-    version: one(postVersions, {
-      fields: [postVersionCategories.versionId],
-      references: [postVersions.id],
-    }),
-    category: one(categories, {
-      fields: [postVersionCategories.categoryId],
-      references: [categories.id],
-    }),
-  }),
 );
