@@ -18,7 +18,7 @@ describe("getAuthorOptions", () => {
     const admin = await logInToRequest("admin@botica.test", "admin");
 
     expect(await getAuthorOptions()).toEqual([
-      { value: admin.id, label: "admin" },
+      { value: Number(admin.id), label: "admin" },
     ]);
   });
 

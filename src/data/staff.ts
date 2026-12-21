@@ -12,5 +12,5 @@ export async function getAuthorOptions() {
     columns: { id: true, name: true },
     orderBy: (table) => alphabetical(table.name),
   });
-  return rows.map(({ id, name }) => ({ value: String(id), label: name }));
+  return rows.map(({ id, name }) => ({ value: Number(id), label: name }));
 }

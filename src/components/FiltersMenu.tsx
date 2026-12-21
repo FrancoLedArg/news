@@ -2,7 +2,6 @@
 
 import { FilterHorizontalIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -14,33 +13,21 @@ import {
 } from "@/components/ui/popover";
 
 export function FiltersMenu({
-  params,
+  count,
+  onClear,
   children,
 }: {
-  params: string[];
+  count: number;
+  onClear: () => void;
   children: ReactNode;
 }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const active = params.reduce(
-    (count, name) => count + searchParams.getAll(name).length,
-    0,
-  );
-
-  function clearFilters() {
-    const next = new URLSearchParams(searchParams);
-    for (const name of [...params, "page"]) next.delete(name);
-    router.replace(next.size > 0 ? `${pathname}?${next}` : pathname);
-  }
-
   return (
     <Popover>
       <PopoverTrigger
         render={
           <Button
             variant="outline"
-            data-active={active > 0 || undefined}
+            data-active={count > 0 || undefined}
             className="data-active:border-foreground/32 data-active:bg-selected"
           />
         }
@@ -52,7 +39,7 @@ export function FiltersMenu({
           aria-hidden
         />
         <span className="max-sm:sr-only">Filtros</span>
-        {active > 0 ? <Badge>{active}</Badge> : null}
+        {count > 0 ? <Badge>{count}</Badge> : null}
       </PopoverTrigger>
       <PopoverContent
         align="end"
@@ -65,8 +52,8 @@ export function FiltersMenu({
           <Button
             variant="ghost"
             size="sm"
-            onClick={clearFilters}
-            disabled={active === 0}
+            onClick={onClear}
+            disabled={count === 0}
           >
             Quitar los filtros
           </Button>

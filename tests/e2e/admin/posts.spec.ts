@@ -275,6 +275,36 @@ test("Filtros picks a state, several categories and several authors, in the addr
   await expect(filters).not.toHaveAttribute("data-active");
 });
 
+test("filters picked one after the other all stay, even when the list is slow to answer", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "filtros-rapidos", "admin");
+  const cine = await saveCategory({ name: "Cine", slug: "cine" });
+  const agro = await saveCategory({ name: "Agro", slug: "agro" });
+  await savePost({
+    authorId: admin.id,
+    title: "Estreno",
+    categoryIds: [cine.id],
+  });
+  await page.goto("/posts");
+  await page.route(/category=/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await route.continue();
+  });
+  await page.getByRole("button", { name: /^Filtros/ }).click();
+  const group = page.getByRole("group", { name: "Categorías" });
+
+  await group.getByRole("checkbox", { name: "Cine" }).click();
+  await group.getByRole("checkbox", { name: "Agro" }).click();
+
+  await expect(page).toHaveURL(
+    `/posts?category=${cine.id}&category=${agro.id}`,
+  );
+  await expect(group.getByRole("checkbox", { name: "Cine" })).toBeChecked();
+  await expect(group.getByRole("checkbox", { name: "Agro" })).toBeChecked();
+});
+
 test("Ordenar sorts by creation date, and looks active away from Más recientes", async ({
   context,
   page,
@@ -343,6 +373,37 @@ test("20 posts fit on a page, and the pages keep the filters", async ({
   await page.getByRole("searchbox", { name: "Buscar notas" }).fill("nota 1");
   await expect(page).toHaveURL("/posts?state=published&q=nota+1");
   await expect(titles(page)).toHaveCount(10);
+});
+
+test("the page marked is the one on screen while a search is on its way", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "pagina-marcada", "admin");
+  for (let i = 1; i <= 21; i++) {
+    await savePost({ authorId: admin.id, title: `Nota ${i}` });
+  }
+  await page.goto("/posts?page=2");
+  const pages = page.getByRole("navigation", { name: "Páginas" });
+  await expect(titles(page)).toHaveCount(1);
+  await page.route(/q=/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await route.continue();
+  });
+
+  await page.getByRole("searchbox", { name: "Buscar notas" }).fill("nota");
+  await expect(pages.getByRole("link", { name: "2" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(titles(page)).toHaveCount(1);
+
+  await expect(page).toHaveURL("/posts?q=nota");
+  await expect(titles(page)).toHaveCount(20);
+  await expect(pages.getByRole("link", { name: "1" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
 });
 
 test("a whole row opens the post: a draft where it is written, a published post its summary", async ({

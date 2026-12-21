@@ -10,7 +10,7 @@ How a ticket is built and how code is written here. Decisions and their reasons 
 4. Review before saving, in this order, and fix what each step finds. A finding that names a library's documented way is fixed, or raised with Franco:
    1. `pnpm check` passes.
    2. `/code-review` against the ticket. Each behaviour the Spec review reports as not asked for is removed, or raised with Franco.
-   3. Libraries: the Standards review names the documentation page each part follows (for forms, the `react-hook-form` skill lists them); a part with no page, or built differently from its page, is a finding.
+   3. Libraries: the Standards review names the documentation page each part follows (the library's skill lists them, when it has one); a part with no page, or built differently from its page, is a finding.
    4. React code: a subagent with a fresh context reads every rule file of `vercel-react-best-practices` and `vercel-composition-patterns` and reports each rule as a finding, passes or not relevant.
    5. Changes to logins, stored data, user input, dependencies or secrets: a subagent with a fresh context reviews the security of the uncommitted work: the diff against the branch the ticket started from, plus untracked files.
 5. Save the work as `AGENTS.md` says. The final message lists what you checked, what you did not check, and every place the work differs from the ticket or your design, with the reason.
@@ -23,7 +23,8 @@ One tool for each job (ADR 0025 says why); versions and Context7 IDs are in `doc
 - **Database**: PostgreSQL through Drizzle, as the Database section below says.
 - **Server actions**: next-safe-action. Every action is a next-safe-action action.
 - **Forms**: React Hook Form, `@next-safe-action/adapter-react-hook-form`, `@hookform/resolvers/zod`. Field values and field errors live in the form; the result of a request that belongs to no field (a general error, a notice) lives in the action's state, as the "Server Actions" page does. Each part of a form follows its page of the docs: the `react-hook-form` skill maps each case to its page.
-- **Outside data**: zod. Action input, settings, fetched JSON and URL params are parsed with a zod schema before use.
+- **Outside data**: zod. Action input, settings and fetched JSON are parsed with a zod schema before use. A URL param is checked in its nuqs definition, by a zod schema or a fixed list of values.
+- **URL state**: nuqs. A list's params are defined once, for the page and its controls; the `nuqs` skill maps each case to its page of the docs.
 - **Settings and secrets**: t3-env. Read through the checked `env` from `src/env.ts`, never `process.env`.
 - **Login**: Better Auth. `authClient` in the browser, `auth` on the server.
 - **Admin UI**: shadcn/ui on Base UI, Tailwind, wearing React Bits Pro App UI's `default` style as `docs/admin-design.md` writes it down. Screens use only the design system's components. A new screen takes an App UI block as its layout reference and is built with our components; App UI blocks are never installed. A missing part is built from shadcn's Base UI bases, styled from `docs/admin-design.md`, and joins the system. Load the `shadcn` skill.
@@ -49,7 +50,8 @@ One tool for each job (ADR 0025 says why); versions and Context7 IDs are in `doc
 
 - `src/app/` holds the routes, in two groups: `(site)` and `(admin)/admin`. Route folders and URLs are in English.
 - A route keeps what only it uses in its private folders: `_components/`, `_hooks/`, `_utils/`. What two or more routes use moves up to `src/components/`, `src/hooks/` or `src/utils/`. There are no folders that group by topic.
-- A list's controls (search, order, pages) are shared components in `src/components/`, each reading and writing its own URL param; the page passes them only what they show.
+- A list's controls are shared components in `src/components/`. The search and the order each read and write their own URL param; the pages show the number the page gives them. The filter controls take a value and report a change, and a component of the route (`PostFilters`) writes the filters to the URL.
+- The params every list has are defined in `src/utils/listSearchParams.ts`; those of one list, with the loader its page reads, in `_utils/searchParams.ts` of its route.
 - `src/actions/<thing>/<action>.ts` holds every server action (`posts/createPost.ts`, `categories/deleteCategory.ts`).
 - `src/lib/` holds each library's setup (`db/` with the schema and migrations, `auth/`, the next-safe-action client) and `validation/<thing>.ts`, the zod schemas that an action and its form both import.
 - `src/data/<thing>.ts` holds every read a page shows (`getPostsList`, `getCategory`): Next's Data Access Layer.

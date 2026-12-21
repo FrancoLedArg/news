@@ -23,7 +23,7 @@ export async function getPostsList({
   page,
 }: {
   q: string;
-  state?: keyof typeof inPostState;
+  state?: keyof typeof inPostState | null;
   category: readonly number[];
   author: readonly number[];
   order: "newest" | "oldest";
