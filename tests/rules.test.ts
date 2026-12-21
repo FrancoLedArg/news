@@ -39,7 +39,7 @@ describe("imports of the stack's alternatives", () => {
   });
 
   it("allows a folder of ours with the same name", async () => {
-    expect(await lint(importOf("@/utils/db/postgres"), sitePage)).toEqual([]);
+    expect(await lint(importOf("@/data/postgres"), sitePage)).toEqual([]);
   });
 });
 
@@ -137,6 +137,28 @@ describe("React Bits Pro stays out of the admin", () => {
       }),
     );
   });
+});
+
+describe("pages read the database through src/data", () => {
+  it.each([
+    ["@/lib/db", sitePage],
+    ["@/lib/db/schema", "src/app/(admin)/admin/probe/page.tsx"],
+    ["../../../../lib/db", "src/app/(admin)/admin/probe/page.tsx"],
+  ])("refuses %s in %s", async (module, filePath) => {
+    expect(await lint(importOf(module), filePath)).toContainEqual(
+      expect.objectContaining({
+        ruleId: "no-restricted-imports",
+        message: expect.stringContaining("src/data"),
+      }),
+    );
+  });
+
+  it.each(["src/data/probe.ts", "src/actions/probe/probe.ts"])(
+    "allows it in %s",
+    async (filePath) => {
+      expect(await lint(importOf("@/lib/db"), filePath)).toEqual([]);
+    },
+  );
 });
 
 describe("form fields are shared components", () => {
@@ -248,7 +270,7 @@ describe("texts that staff send have a longest length", () => {
 describe("files the lint skips", () => {
   it.each([
     "src/components/react-bits/Aurora/index.tsx",
-    "src/lib/db/migrations/meta/probe.ts",
+    "src/lib/db/migrations/probe/probe.ts",
     ".next/server/probe.js",
   ])("skips %s", async (filePath) => {
     expect(await eslint.isPathIgnored(filePath)).toBe(true);

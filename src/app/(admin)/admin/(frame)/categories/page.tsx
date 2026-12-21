@@ -1,4 +1,3 @@
-import { asc, desc, like, sql } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import * as z from "zod";
@@ -21,30 +20,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { getCategoriesList } from "@/data/categories";
 import { requireAuth } from "@/lib/auth/requireAuth";
-import { db } from "@/lib/db";
-import { categories } from "@/lib/db/schema";
-import { slugify } from "@/utils/slugify";
 
 import { NewCategoryDialog } from "./_components/NewCategoryDialog";
 
-const perPage = 20;
-
 const listParamsSchema = z.object({
   q: z.string().max(50).catch(""),
-  order: z.enum(["a-z", "z-a", "newest", "oldest"]).catch("a-z"),
+  order: z.enum(["newest", "oldest"]).catch("newest"),
   page: z.coerce.number().pipe(z.int().positive()).catch(1),
 });
-
-// The database's default order puts accents and lowercase after the Z.
-const byName = sql`${categories.name} collate "es-x-icu"`;
-
-const orderBy = {
-  "a-z": [asc(byName)],
-  "z-a": [desc(byName)],
-  newest: [desc(categories.createdAt), desc(categories.id)],
-  oldest: [asc(categories.createdAt), asc(categories.id)],
-};
 
 export default async function CategoriesPage({
   searchParams,
@@ -53,26 +38,11 @@ export default async function CategoriesPage({
 
   const { q, order, page } = listParamsSchema.parse(await searchParams);
 
-  const [rows, matchCount, total] = await Promise.all([
-    db
-      .select({
-        id: categories.id,
-        name: categories.name,
-        slug: categories.slug,
-      })
-      .from(categories)
-      // The address is the name without accents, capitals or symbols, so a search compares with it.
-      .where(q ? like(categories.slug, `%${slugify(q)}%`) : undefined)
-      .orderBy(...orderBy[order])
-      .limit(perPage)
-      .offset((page - 1) * perPage),
-    db.$count(
-      categories,
-      q ? like(categories.slug, `%${slugify(q)}%`) : undefined,
-    ),
-    db.$count(categories),
-  ]);
-  const pageCount = Math.ceil(matchCount / perPage);
+  const { rows, matchCount, total, pageCount } = await getCategoriesList({
+    q,
+    order,
+    page,
+  });
   if (page > 1 && page > pageCount) notFound();
 
   return (
@@ -89,8 +59,6 @@ export default async function CategoriesPage({
           />
           <OrderMenu
             orders={[
-              { value: "a-z", label: "A a Z" },
-              { value: "z-a", label: "Z a A" },
               { value: "newest", label: "Más recientes" },
               { value: "oldest", label: "Más antiguas" },
             ]}

@@ -1,0 +1,50 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "179ed558-7329-4da7-af7b-bada857c3a0d",
+  "prevIds": [
+    "7418cfcf-2d32-466c-a503-44a6d96e6342"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "posts",
+        "search_title"
+      ],
+      "writes": [
+        "s|col|public.posts.search_title",
+        "n|col|public.posts.search_title",
+        "e|col|public.posts.search_title"
+      ],
+      "reads": [
+        "n|tbl|public.posts",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "posts",
+        "name": "search_title",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": {
+          "as": "trim(both '-' from regexp_replace(lower(regexp_replace(normalize(\"posts\".\"title\", NFD), '[\\u0300-\\u036f\\u00ad\\u061c\\u200b-\\u200f\\u202a-\\u202e\\u2060-\\u206f\\u20d0-\\u20f0\\ufe00-\\ufe0f\\ufeff]', '', 'g')), '[^a-z0-9]+', '-', 'g'))",
+          "type": "stored"
+        },
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

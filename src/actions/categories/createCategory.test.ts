@@ -27,7 +27,7 @@ describe("createCategory", () => {
     });
 
     expect(result).toEqual({});
-    expect(await db.select().from(categories)).toMatchObject([
+    expect(await db.query.categories.findMany()).toMatchObject([
       {
         name: "¡Interior Provincial & Campaña!",
         description: "Los pueblos.",
@@ -40,7 +40,7 @@ describe("createCategory", () => {
   it("stores an empty description as empty", async () => {
     await createCategory({ name: "Deportes", description: "   " });
 
-    expect(await db.select().from(categories)).toMatchObject([
+    expect(await db.query.categories.findMany()).toMatchObject([
       { name: "Deportes", description: null },
     ]);
   });
@@ -121,9 +121,9 @@ describe("createCategory", () => {
 
     expect(result).toEqual({});
     expect(
-      await db.select().from(categories).orderBy(categories.slug),
+      await db.query.categories.findMany({ orderBy: { slug: "asc" } }),
     ).toMatchObject([{ slug: "campo" }, { slug: "interior" }]);
-    expect(await db.select().from(categoryOldSlugs)).toMatchObject([
+    expect(await db.query.categoryOldSlugs.findMany()).toMatchObject([
       { slug: "pueblos", categoryId: interior!.id },
     ]);
   });

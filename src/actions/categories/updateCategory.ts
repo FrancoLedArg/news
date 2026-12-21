@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, ne } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { notFound } from "next/navigation";
 import { returnValidationErrors } from "next-safe-action";
@@ -29,10 +29,10 @@ export const updateCategory = adminActionClient
           .for("update");
         if (!saved) notFound();
 
-        const [taken] = await tx
-          .select({ id: categories.id })
-          .from(categories)
-          .where(and(eq(categories.slug, slug), ne(categories.id, id)));
+        const taken = await tx.query.categories.findFirst({
+          columns: { id: true },
+          where: { slug, id: { ne: id } },
+        });
         if (taken) {
           returnValidationErrors(categorySchema, {
             name: { _errors: ["Ya existe una categoría con ese nombre."] },

@@ -13,12 +13,12 @@ Everything in the repo (code, comments, docs, commits, issues) is in English. Te
 - `docs/design-sources.md`: the picked design and the old grills, piece by piece.
 - `docs/libraries.md`: each package's pinned version and Context7 ID.
 - `docs/running-the-app.md`: how to run the app, its database and its tests.
-- Code: routes in `src/app/(site)/` and `src/app/(admin)/admin/`, server actions in `src/actions/`, zod schemas in `src/lib/validation/`, shared query rules in `src/utils/db/`, shared parts in `src/components/` (shadcn in `ui/`). The full layout is in `CODING_STANDARDS.md`, Where things go.
+- Code: routes in `src/app/(site)/` and `src/app/(admin)/admin/`, server actions in `src/actions/`, zod schemas in `src/lib/validation/`, database reads in `src/data/`, shared parts in `src/components/` (shadcn in `ui/`). The full layout is in `CODING_STANDARDS.md`, Where things go.
 - Issues and specs: GitHub Issues for FrancoLedArg/news, through the `gh` CLI (`docs/agents/issue-tracker.md`, labels in `docs/agents/triage-labels.md`).
 
 ## Library docs
 
-Before writing code that uses a library, read the docs for its pinned version: the library's own skill when one is installed (`safe-action-*` for next-safe-action, `react-hook-form`), otherwise Context7 (rule in `.claude/rules/context7.md`).
+Before writing code that uses a library, read the docs for its pinned version: the library's own skill when one is installed (`safe-action-*` for next-safe-action, `react-hook-form`, `drizzle`), otherwise Context7 (rule in `.claude/rules/context7.md`).
 
 ## React code
 

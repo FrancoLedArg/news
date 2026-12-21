@@ -52,29 +52,29 @@ One tool for each job (ADR 0025 says why); versions and Context7 IDs are in `doc
 - A list's controls (search, order, pages) are shared components in `src/components/`, each reading and writing its own URL param; the page passes them only what they show.
 - `src/actions/<thing>/<action>.ts` holds every server action (`posts/createPost.ts`, `categories/deleteCategory.ts`).
 - `src/lib/` holds each library's setup (`db/` with the schema and migrations, `auth/`, the next-safe-action client) and `validation/<thing>.ts`, the zod schemas that an action and its form both import.
-- `src/utils/db/<thing>.ts` holds the query conditions that are rules (which posts readers see, which ads are running).
+- `src/data/<thing>.ts` holds every read a page shows (`getPostsList`, `getCategory`): Next's Data Access Layer.
 - `src/components/ui/` holds shadcn's components and `src/components/react-bits/` holds React Bits Pro's, both as their installer writes them. shadcn's are then restyled to `docs/admin-design.md` in their classes and `cva` variants only, keeping their names and props. Two exceptions, approved by Franco: `ui/spinner.tsx`, whose installed Hugeicons version failed the type check, and `ui/pagination.tsx`, whose page links are Next's `Link` with the button's classes, as shadcn's Next.js note shows, because Base UI's Button makes a link read as a button.
 - `src/env.ts` holds the settings, and `next.config.ts` imports it so a missing value fails the build. `drizzle.config.ts` sits at the repo root.
 
 ## Reading and writing data
 
-- A page reads with its own Drizzle query in the Server Component, shaped to what that page shows. A condition that is a rule comes from `src/utils/db/<thing>.ts`, so every page applies it the same way. A whole query becomes a shared function only when several pages run exactly the same one. A page reads top to bottom: its permission, its URL params, one block of queries, then the JSX; any other local function or branch is a review finding unless the ticket asks for the behaviour it serves.
+- A page never queries the database. Every read it shows is a function in `src/data/<thing>.ts`, which starts with `import "server-only"`, checks who is asking when the data is not public, and returns only what the screen shows (Next's data security guide, "Data Access Layer"). A rule about what someone may see lives there, with a Vitest test. Writes stay in server actions. A page reads top to bottom: its permission, its URL params, one block of reads, then the JSX; any other local function or branch is a review finding unless the ticket asks for the behaviour it serves.
 - Every write is a server action. An admin action is built on `authActionClient`, for any staff member, or `adminActionClient`, for an Administrador only (`src/lib/safeAction.ts`); the action parses its input with the schema from `src/lib/validation/`, then does its own Drizzle work and rules: it refuses a row that isn't there (finding it first, or from what a delete's `returning` gives back), and refuses what a rule forbids.
 - An action refuses in the documented ways: `returnValidationErrors` for one field, `returnServerError` with a Spanish message for staff when a rule forbids the change. Anything unexpected goes through `handleServerError`, which logs it and returns a general message.
 - Admin pages check who may open them in each `page.tsx`, with `requireAuth()` (`src/lib/auth/requireAuth.ts`), which returns the session; a page for an Administrador only calls `requireAuth("admin")`, which shows "No tiene permiso" to anyone else, and has a Playwright test that an Invitado sees "No tiene permiso". A layout does not re-run on navigation, so it does not guard a page.
-- A parallel-route slot's page (the frame's `@trail`) checks the session itself ("Authorize inside each slot's page", Next's parallel routes) and shows nothing to someone who may not see it; `forbidden()` and `notFound()` are for the page beside it. A slot that reads the session or the database has its own `loading.tsx` ("Loading and Error UI").
+- A parallel-route slot's page (the frame's `@trail`) checks the session itself, or through the `src/data/` function it reads ("Authorize inside each slot's page", Next's parallel routes) and shows nothing to someone who may not see it; `forbidden()` and `notFound()` are for the page beside it. A slot that reads the session or the database has its own `loading.tsx` ("Loading and Error UI").
 - The site's cached reads use `'use cache'` with `cacheTag` naming each table they read, and `cacheLife('max')` unless they depend on time, as Next's caching guide shows.
 - An action that changes something readers see calls `updateTag` with each table it writes. Draft saves and reader counts refresh nothing.
 - Code that reads the session, headers, `params` or `searchParams` renders inside a Suspense boundary, as Next's caching guide requires. A page that needs the session reads it in `page.tsx`, one component, and the segment's `loading.tsx` is its boundary. A hand-written `<Suspense>` is only for streaming part of a page that shows the rest without that read.
 
 ## Database
 
-- The whole schema is one file, `src/lib/db/schema.ts`, with its `relations()`. Each table arrives with the feature that needs it. The one exception is Better Auth's tables: its CLI writes them to `src/lib/db/authSchema.ts`, which nobody edits by hand (ADR 0024).
+- The tables are in `src/lib/db/schema.ts` and their relations in `src/lib/db/relations.ts`, in one `defineRelations`. Each table arrives with the feature that needs it. The one exception is Better Auth's tables: its CLI writes them to `src/lib/db/authSchema.ts`, which nobody edits by hand (ADR 0024).
 - IDs are numbers: `integer().primaryKey().generatedAlwaysAsIdentity()`. Better Auth's tables too, through its `generateId: "serial"` option.
-- Code uses camelCase and the database snake_case; Drizzle's `casing: 'snake_case'` maps them, so a column's name is written once.
+- Code uses camelCase and the database snake_case: every table of ours is a `snakeCase.table()`, so a column's name is written once.
 - Every table has `createdAt` and `updatedAt`. A moment is `timestamp({ withTimezone: true })`, a calendar day is `date`, and "today" is always worked out in Argentina time (`America/Argentina/Buenos_Aires`), as is every date on screen.
 - The database enforces required columns, unique values, foreign keys and fixed lists of values (`pgEnum`). Every other rule lives in the action that writes the data. No triggers.
-- Read "a thing with its related things" with relational queries (`db.query.posts.findFirst({ with: … })`), and lists, counts and totals with the SQL-style builder.
+- Queries follow the `drizzle` skill: every read goes through relational queries (`db.query`), with its filter as an object. The SQL-style builder is for writes, row locks and grouped totals; `db.$count` counts a whole table.
 - A schema change ships with its migration in the same commit: `pnpm db:generate` writes the SQL, which you read before committing, and `pnpm db:migrate` applies it. Never `drizzle-kit push`.
 - Migrations are applied by `drizzle-kit migrate` everywhere: by `pnpm dev` each time it starts, by the test setup on its own database before tests run, and in production by a Docker Compose `pre_start` step, so the new app never starts on an old database.
 
@@ -97,7 +97,7 @@ One tool for each job (ADR 0025 says why); versions and Context7 IDs are in `doc
 ## The structure worth keeping
 
 - Write the structure worth keeping: the library's documented way, and the root cause fixed once in the shared code. Call library hooks and APIs directly, as their docs show. When that structure is only a little longer than the smallest fix, take it. When it is much bigger or reaches outside the ticket, stop and ask Franco, with both options side by side.
-- Write code where it is used. A function of our own exists when two callers need it; components, hooks, server actions and a library's setup file are exempt. The review reports each one with fewer callers.
+- Write code where it is used. A function of our own exists when two callers need it; components, hooks, server actions, the reads in `src/data/` and a library's setup file are exempt. The review reports each one with fewer callers.
 - Build what the ticket asks for. A redesign that comes up during a ticket becomes its own sub-issue; options, settings and code "for later" wait until something needs them.
 - Each new `useEffect`, `useState`, `useRef` or context needs a reason the library cannot cover. One that copies what a library already holds is a bug.
 - When a component renders too often, measure and fix why before reaching for `useMemo`, `useCallback` or `memo`.

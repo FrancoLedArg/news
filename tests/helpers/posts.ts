@@ -17,6 +17,7 @@ export async function savePost({
   categoryIds = [],
   state = "draft",
   firstPublishedAt = new Date(),
+  createdAt,
   updatedAt,
   trashedAt,
 }: {
@@ -25,6 +26,7 @@ export async function savePost({
   categoryIds?: number[];
   state?: "draft" | "published" | "changes";
   firstPublishedAt?: Date;
+  createdAt?: Date;
   updatedAt?: Date;
   trashedAt?: Date;
 }) {
@@ -32,7 +34,7 @@ export async function savePost({
   return db.transaction(async (tx) => {
     const [post] = await tx
       .insert(posts)
-      .values({ authorId, title, trashedAt, updatedAt })
+      .values({ authorId, title, trashedAt, createdAt, updatedAt })
       .returning();
     if (categoryIds.length > 0) {
       await tx

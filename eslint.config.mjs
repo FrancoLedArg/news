@@ -90,6 +90,12 @@ const fieldControls = {
     "Controls are shared components in @/components: a form's fields read useFormContext (TextField), a list's controls their URL param (SearchField).",
 };
 
+const databaseInPages = {
+  regex: "(^|/)lib/db(/|$)",
+  message:
+    "A page reads the database through a function in src/data, which checks who is asking.",
+};
+
 const refMessage = "In React 19 ref is a prop: pass it as the ref prop.";
 const contextMessage = "Read context with use(Context), React 19's form.";
 
@@ -184,7 +190,7 @@ const eslintConfig = defineConfig([
     rules: {
       "no-restricted-imports": [
         "error",
-        { patterns: [...stackAlternatives, fieldControls] },
+        { patterns: [...stackAlternatives, fieldControls, databaseInPages] },
       ],
     },
   },
@@ -222,6 +228,7 @@ const eslintConfig = defineConfig([
           patterns: [
             ...stackAlternatives,
             fieldControls,
+            databaseInPages,
             {
               regex: "(^|/)components/react-bits(/|$)",
               message:

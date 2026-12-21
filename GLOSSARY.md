@@ -59,7 +59,7 @@ The staff member who created a post.
 _Avoid_: Byline, writer, creator
 
 **Category** (_categoría_):
-A topic that groups posts, such as Política, Deportes or Policiales. A post can belong to several categories, all equal: none is its main one. Categories are listed by name, A to Z, unless staff pick another order, and no two share an address.
+A topic that groups posts, such as Política, Deportes or Policiales. A post can belong to several categories, all equal: none is its main one. Categories are listed newest first, unless staff pick oldest first, and no two share an address.
 _Avoid_: Section, tag, topic
 
 **Address** (_dirección_):

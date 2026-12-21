@@ -10,6 +10,7 @@ import {
   postVersionCategories,
   postVersions,
 } from "@/lib/db/schema";
+import { slugify } from "@/utils/slugify";
 
 import { saveCategory } from "../../../tests/helpers/categories";
 import { savePost } from "../../../tests/helpers/posts";
@@ -22,6 +23,26 @@ beforeEach(async () => {
 });
 
 describe("the posts tables", () => {
+  it.each([
+    "Política de precios",
+    "¿Qué pasó con el 50 % del Ñandú?",
+    "À la carte: Çanakkale",
+    "  -- raro_título -- ",
+    "Pala\u00adbra con un guion invisible\u200b",
+    "Pegado\u202c de otro\u202cprograma 5\ufe0f\u20e3x",
+    "",
+  ])(
+    "keep the title %j as slugify writes it, for the search",
+    async (title) => {
+      const author = await saveStaff("autor@botica.test");
+      const { id } = await savePost({ authorId: author.id, title });
+
+      const saved = await db.query.posts.findFirst({ where: { id } });
+
+      expect(saved).toHaveProperty("searchTitle", slugify(title));
+    },
+  );
+
   it("refuse deleting a category a post's working copy uses", async () => {
     const author = await saveStaff("autor@botica.test");
     const category = await saveCategory({ name: "Cine", slug: "cine" });
