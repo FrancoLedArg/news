@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { logInBrowser } from "../../helpers/logInBrowser";
 import { pageBackground } from "../../helpers/pageBackground";
-import { saveStaff } from "../../helpers/testAuth";
+import { saveTestStaff } from "../../helpers/logInBrowser";
 
 test("the login screen has no admin menu", async ({ page }) => {
   await page.goto("/login");
@@ -67,9 +67,9 @@ test("an unknown address sees the same code step", async ({ page }) => {
 });
 
 test("a wrong code shows an error", async ({ page }) => {
-  await saveStaff("equivocado@botica.test");
+  const staff = await saveTestStaff("equivocado");
   await page.goto("/login");
-  await page.getByLabel("Correo electrónico").fill("equivocado@botica.test");
+  await page.getByLabel("Correo electrónico").fill(staff.email);
   await page.getByRole("button", { name: "Enviar código" }).click();
 
   await page.getByLabel("Código").fill("000000");
@@ -79,7 +79,7 @@ test("a wrong code shows an error", async ({ page }) => {
 });
 
 test("a logged-in visit goes to Inicio", async ({ context, page }) => {
-  await logInBrowser(context, "con-sesion@botica.test");
+  await logInBrowser(context, "con-sesion");
 
   await page.goto("/login");
 

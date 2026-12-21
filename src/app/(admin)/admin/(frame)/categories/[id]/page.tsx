@@ -1,17 +1,8 @@
 import { ConstructionIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { eq } from "drizzle-orm";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
 import {
   Empty,
   EmptyDescription,
@@ -55,27 +46,12 @@ export default async function CategoryPage({
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-8">
-      <header className="flex flex-col gap-4">
-        <Breadcrumb aria-label="Ruta">
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbLink render={<Link href="/categories" />}>
-                Categorías
-              </BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbPage>{category.name}</BreadcrumbPage>
-            </BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
-        <div className="flex flex-col gap-1">
-          <h1 className="type-heading-md">{category.name}</h1>
-          <p className="type-body-sm text-muted-foreground">
-            Creada el {dateFormat.format(category.createdAt)} · Último cambio el{" "}
-            {dateFormat.format(category.updatedAt)}
-          </p>
-        </div>
+      <header className="flex flex-col gap-1">
+        <h1 className="type-heading-md">{category.name}</h1>
+        <p className="type-body-sm text-muted-foreground">
+          Creada el {dateFormat.format(category.createdAt)} · Último cambio el{" "}
+          {dateFormat.format(category.updatedAt)}
+        </p>
       </header>
       <CategoryTabs>
         <TabsList variant="line">

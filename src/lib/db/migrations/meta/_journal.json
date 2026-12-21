@@ -29,6 +29,20 @@
       "when": 1797521301962,
       "tag": "0003_category_old_slugs",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797802123366,
+      "tag": "0004_posts",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797802123799,
+      "tag": "0005_unaccent",
+      "breakpoints": true
     }
   ]
 }

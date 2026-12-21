@@ -38,16 +38,17 @@ The neutral ramp is Tailwind's (`neutral-50` #fafafa, `neutral-100` #f5f5f5, `ne
 
 No family of its own: the system sans (`system-ui`). Sizes are px; weight 450 is the "medium" of controls and titles.
 
-| Token      | Size / line | Weight | Tracking | Used for                                     |
-| ---------- | ----------- | ------ | -------- | -------------------------------------------- |
-| heading-md | 24 / 32     | 500    | -0.02em  | Page title (ours; App UI blocks stop at sm)  |
-| heading-sm | 20 / 24     | 450    | -0.015em | Section title                                |
-| heading-xs | 16 / 20     | 450    | -0.015em | Card, dialog and empty-state titles          |
-| label      | 14 / 16     | 450    | 0        | Buttons, field labels, menu and nav items    |
-| label-sm   | 12 / 16     | 450    | 0        | Extra-small buttons, counts                  |
-| body       | 14 / 20     | 400    | 0        | Table cells, running text                    |
-| body-sm    | 13 / 18     | 400    | 0        | Descriptions, hints, errors, pagination info |
-| caption    | 12 / 16     | 400    | 0        | Table heads, group labels, counts (tabular)  |
+| Token      | Size / line | Weight | Tracking | Used for                                        |
+| ---------- | ----------- | ------ | -------- | ----------------------------------------------- |
+| heading-lg | 32 / 40     | 500    | -0.025em | A list page's title (ours, from the posts list) |
+| heading-md | 24 / 32     | 500    | -0.02em  | Page title (ours; App UI blocks stop at sm)     |
+| heading-sm | 20 / 24     | 450    | -0.015em | Section title                                   |
+| heading-xs | 16 / 20     | 450    | -0.015em | Card, dialog and empty-state titles             |
+| label      | 14 / 16     | 450    | 0        | Buttons, field labels, menu and nav items       |
+| label-sm   | 12 / 16     | 450    | 0        | Extra-small buttons, counts                     |
+| body       | 14 / 20     | 400    | 0        | Table cells, running text                       |
+| body-sm    | 13 / 18     | 400    | 0        | Descriptions, hints, errors, pagination info    |
+| caption    | 12 / 16     | 400    | 0        | Table heads, group labels, counts (tabular)     |
 
 ## Shapes
 
@@ -89,6 +90,12 @@ Frames (cards, tables) have no shadow: a hairline border only.
 - **Breadcrumb**: label type in text 2, links ink on hover; current page in ink; separators in text 3.
 - **Pagination**: page links 32px; the current one has the selected fill and a 32% border.
 - **Tabs (line)**: a rule across the whole width, 40px tall; tabs in label type, text 3, ink when hovered or selected; the selected one has a 2px ink line on the rule.
+- **Checkbox**: 16px, radius xs, control border and shadow on the frame fill; checked: accent fill with its text colour and a tick.
+- **Badge**: 20px tall, radius xs, label-sm type with tabular figures, accent fill.
+- **Choice list** (toggle group, one pick): rows 32px, radius sm, label type in text 2; hover fill and ink on hover; the chosen one has the selected fill, ink, and a tick at its end.
+- **Filters panel**: a popover frame (radius lg, popup shadow) split into columns by rules, each column headed by a group label in caption type, text 3; on a phone the columns stack and the panel takes the screen's width. Footer 44px on the grey frame: a ghost sm button at the start, a body-sm hint in text 3 at the end. While a filter is on, the button that opens it has the selected fill, a 32% border and a badge with the count.
+- **Post state**: an 8px dot before the word, in body type: a ring at 50% ink for Borrador, filled ink for Publicada, half filled with an ink ring for Con cambios.
+- **Empty cover**: a 16:9 frame with a dashed frame border and the image icon in text 3, where a post has no photo.
 - **Focus**: actions get a 2px outline in the accent, 2px outside (inside for nav items and page links). Fields use the field focus above.
 - **Motion**: 120ms, `cubic-bezier(0.2, 0, 0, 1)`; buttons shrink to 98% when pressed (60ms), and not at all with reduced motion.
 

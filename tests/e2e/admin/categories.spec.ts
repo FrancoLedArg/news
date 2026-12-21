@@ -31,7 +31,7 @@ test("an Administrador sees every category, A to Z, with its address and how man
     { name: "Ámbito rural", slug: "ambito-rural" },
     { name: "Deportes", slug: "deportes" },
   ]);
-  await logInBrowser(context, "lista@botica.test", "admin");
+  await logInBrowser(context, "lista", "admin");
 
   await page.goto("/categories");
 
@@ -54,7 +54,7 @@ test("the list fills the page's height, even with one category, which it counts 
   page,
 }) => {
   await db.insert(categories).values({ name: "Turismo", slug: "turismo" });
-  await logInBrowser(context, "alto@botica.test", "admin");
+  await logInBrowser(context, "alto", "admin");
 
   await page.goto("/categories");
 
@@ -79,7 +79,7 @@ test("search finds names without minding accents or capitals, and stays in the a
     { name: "Interior Campaña", slug: "interior-campana" },
     { name: "Turismo", slug: "turismo" },
   ]);
-  await logInBrowser(context, "buscar@botica.test", "admin");
+  await logInBrowser(context, "buscar", "admin");
   await page.goto("/categories");
   const search = page.getByRole("searchbox", { name: "Buscar categorías" });
 
@@ -148,7 +148,7 @@ test("Ordenar sorts by name or date, and looks active away from A a Z", async ({
       createdAt: new Date("2026-12-01T12:00:00Z"),
     },
   ]);
-  await logInBrowser(context, "ordenar@botica.test", "admin");
+  await logInBrowser(context, "ordenar", "admin");
   await page.goto("/categories");
   const sort = page.getByRole("button", { name: "Ordenar", exact: true });
   const names = page.getByRole("table").getByRole("link");
@@ -191,7 +191,7 @@ test("20 categories fit on a page, and the pages keep the search", async ({
     }),
   );
   await db.insert(categories).values({ name: "Turismo", slug: "turismo" });
-  await logInBrowser(context, "paginas@botica.test", "admin");
+  await logInBrowser(context, "paginas", "admin");
   await page.goto("/categories");
   const pages = page.getByRole("navigation", { name: "Páginas" });
   const names = page.getByRole("table").getByRole("link");
@@ -242,7 +242,7 @@ test("on a laptop the rows scroll inside the table, which keeps its heads and co
       return { name, slug: name.toLowerCase().replace(" ", "-") };
     }),
   );
-  await logInBrowser(context, "desplazar@botica.test", "admin");
+  await logInBrowser(context, "desplazar", "admin");
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto("/categories");
   const lastRow = page.getByRole("link", { name: "Tema 20" });
@@ -268,7 +268,7 @@ test("a search is 50 characters at most", async ({ context, page }) => {
     { name: "Política", slug: "politica" },
     { name: "Turismo", slug: "turismo" },
   ]);
-  await logInBrowser(context, "tope@botica.test", "admin");
+  await logInBrowser(context, "tope", "admin");
 
   await page.goto(`/categories?q=${"a".repeat(51)}`);
 
@@ -279,7 +279,7 @@ test("a search is 50 characters at most", async ({ context, page }) => {
 });
 
 test("with no categories the list says so", async ({ context, page }) => {
-  await logInBrowser(context, "vacia@botica.test", "admin");
+  await logInBrowser(context, "vacia", "admin");
 
   await page.goto("/categories");
 
@@ -291,13 +291,14 @@ test("an Administrador reaches Categorías from the menu, which marks it", async
   context,
   page,
 }) => {
-  await logInBrowser(context, "menu-categorias@botica.test", "admin");
+  await logInBrowser(context, "menu-categorias", "admin");
   await page.goto("/");
 
   const inicio = page.getByRole("link", { name: "Inicio" });
-  const categorias = page.getByRole("link", { name: "Categorías" });
+  const categorias = menuLink(page);
   await expect(page.getByRole("listitem")).toHaveText([
     "Inicio",
+    "Notas",
     "Categorías",
     "Ver el sitio",
     "menu-categorias",
@@ -317,7 +318,7 @@ test("an Invitado sees no Categorías link and can't open its address", async ({
   context,
   page,
 }) => {
-  const staff = await logInBrowser(context, "invitado@botica.test", "guest");
+  const staff = await logInBrowser(context, "invitado", "guest");
 
   await page.goto("/categories");
 
@@ -325,12 +326,10 @@ test("an Invitado sees no Categorías link and can't open its address", async ({
     page.getByRole("heading", { name: "No tiene permiso" }),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: staff.name })).toBeVisible();
-  await expect(page.getByRole("listitem")).toHaveText([
-    "Inicio",
-    "Ver el sitio",
-    staff.name,
-  ]);
-  await expect(page.getByRole("link", { name: "Categorías" })).toHaveCount(0);
+  await expect(
+    page.getByRole("navigation", { name: "Menú" }).getByRole("link"),
+  ).toHaveText(["Inicio", "Notas", "Ver el sitio"]);
+  await expect(menuLink(page)).toHaveCount(0);
 });
 
 test("on a phone, tapping Categorías closes the menu and shows the list", async ({
@@ -338,10 +337,10 @@ test("on a phone, tapping Categorías closes the menu and shows the list", async
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await logInBrowser(context, "cajon@botica.test", "admin");
+  await logInBrowser(context, "cajon", "admin");
   await page.goto("/");
 
-  const categorias = page.getByRole("link", { name: "Categorías" });
+  const categorias = menuLink(page);
   // The first click can land before the narrow window is noticed, so retry until the links show.
   await expect(async () => {
     if (await categorias.isHidden()) {
@@ -358,7 +357,7 @@ test("on a phone, tapping Categorías closes the menu and shows the list", async
 
 test("on a phone the list shows the name only", async ({ context, page }) => {
   await db.insert(categories).values({ name: "Cultura", slug: "cultura" });
-  await logInBrowser(context, "angosta@botica.test", "admin");
+  await logInBrowser(context, "angosta", "admin");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/categories");
 
@@ -373,7 +372,7 @@ test("an Administrador creates a category in a dialog over the list", async ({
   page,
 }) => {
   await db.insert(categories).values({ name: "Turismo", slug: "turismo" });
-  await logInBrowser(context, "crear@botica.test", "admin");
+  await logInBrowser(context, "crear", "admin");
   await page.goto("/categories");
   await page.getByRole("button", { name: "Nueva categoría" }).click();
 
@@ -417,7 +416,7 @@ test("a mistake shows under its field and keeps what was typed", async ({
   page,
 }) => {
   await db.insert(categories).values({ name: "Política", slug: "politica" });
-  await logInBrowser(context, "errores@botica.test", "admin");
+  await logInBrowser(context, "errores", "admin");
   await page.goto("/categories");
   await page.getByRole("button", { name: "Nueva categoría" }).click();
 
@@ -461,7 +460,7 @@ test("Crear waits while it saves, and a general error shows in a toast", async (
   context,
   page,
 }) => {
-  const staff = await logInBrowser(context, "general@botica.test", "admin");
+  const staff = await logInBrowser(context, "general", "admin");
   await page.goto("/categories");
   await page.getByRole("button", { name: "Nueva categoría" }).click();
   const dialog = page.getByRole("dialog", { name: "Nueva categoría" });
@@ -506,7 +505,7 @@ test("a new category left without saving starts empty again", async ({
   context,
   page,
 }) => {
-  await logInBrowser(context, "abandonar-nueva@botica.test", "admin");
+  await logInBrowser(context, "abandonar-nueva", "admin");
   await page.goto("/categories");
   const open = page.getByRole("button", { name: "Nueva categoría" });
   const dialog = page.getByRole("dialog", { name: "Nueva categoría" });
@@ -557,7 +556,7 @@ test("a category's page opens on Resumen, and its tabs leave the address as it i
       updatedAt: new Date("2026-12-17T02:00:00Z"),
     })
     .returning();
-  await logInBrowser(context, "ruta@botica.test", "admin");
+  await logInBrowser(context, "ruta", "admin");
   await page.goto("/categories");
   await page.getByRole("link", { name: "Turismo" }).click();
   const trail = page.getByRole("navigation", { name: "Ruta" });
@@ -610,7 +609,7 @@ test("an Administrador renames a category and stays on its page", async ({
       { name: "Turismo", slug: "turismo" },
     ])
     .returning();
-  await logInBrowser(context, "renombrar@botica.test", "admin");
+  await logInBrowser(context, "renombrar", "admin");
   await page.goto(`/categories/${saved!.id}`);
   await page.getByRole("tab", { name: "Configuración" }).click();
   const name = page.getByRole("textbox", { name: "Nombre" });
@@ -651,7 +650,7 @@ test("a category opened again shows what is saved today", async ({
   page,
 }) => {
   await db.insert(categories).values({ name: "Campo", slug: "campo" });
-  await logInBrowser(context, "reabrir@botica.test", "admin");
+  await logInBrowser(context, "reabrir", "admin");
   await page.goto("/categories");
   const name = page.getByRole("textbox", { name: "Nombre" });
   const campo = page.getByRole("link", { name: "Campo" });
@@ -679,7 +678,7 @@ test("a category left without saving opens again with what is saved", async ({
     { name: "Campo", slug: "campo", description: "Los pueblos." },
     { name: "Turismo", slug: "turismo" },
   ]);
-  await logInBrowser(context, "abandonar@botica.test", "admin");
+  await logInBrowser(context, "abandonar", "admin");
   await page.goto("/categories");
   const name = page.getByRole("textbox", { name: "Nombre" });
   const description = page.getByRole("textbox", { name: "Descripción" });
@@ -732,7 +731,7 @@ test("a refused change keeps what was typed, and a deleted category leads back t
       { name: "Turismo", slug: "turismo" },
     ])
     .returning();
-  await logInBrowser(context, "rechazo@botica.test", "admin");
+  await logInBrowser(context, "rechazo", "admin");
   await page.goto(`/categories/${saved!.id}`);
   await page.getByRole("tab", { name: "Configuración" }).click();
   const name = page.getByRole("textbox", { name: "Nombre" });
@@ -766,7 +765,7 @@ for (const id of ["999999", "turismo", "new", "99999999999"]) {
     context,
     page,
   }) => {
-    await logInBrowser(context, `perdida-${id}@botica.test`, "admin");
+    await logInBrowser(context, "perdida", "admin");
 
     await page.goto(`/categories/${id}`);
 
@@ -783,7 +782,7 @@ test("an Invitado can't open a category", async ({ context, page }) => {
     .insert(categories)
     .values({ name: "Turismo", slug: "turismo" })
     .returning();
-  await logInBrowser(context, "invitado-editar@botica.test", "guest");
+  await logInBrowser(context, "invitado-editar", "guest");
 
   await page.goto(`/categories/${saved!.id}`);
 
@@ -801,7 +800,7 @@ test("Cancelar and Esc close the confirmation and keep the category", async ({
     .insert(categories)
     .values({ name: "Turismo", slug: "turismo" })
     .returning();
-  await logInBrowser(context, "cancelar@botica.test", "admin");
+  await logInBrowser(context, "cancelar", "admin");
   await page.goto(`/categories/${saved!.id}`);
   await page.getByRole("tab", { name: "Configuración" }).click();
   const confirmation = page.getByRole("alertdialog", {
@@ -835,7 +834,7 @@ test("a confirmation left with the browser's Back is closed on return", async ({
     .insert(categories)
     .values({ name: "Turismo", slug: "turismo" })
     .returning();
-  await logInBrowser(context, "atras@botica.test", "admin");
+  await logInBrowser(context, "atras", "admin");
   await page.goto("/categories");
   await page.getByRole("link", { name: "Turismo" }).click();
   await page.getByRole("tab", { name: "Configuración" }).click();
@@ -870,7 +869,7 @@ test("an Administrador deletes a category, which can't be cancelled while it run
     { name: "Turismo", slug: "turismo" },
     { name: "Deportes", slug: "deportes" },
   ]);
-  await logInBrowser(context, "borrar@botica.test", "admin");
+  await logInBrowser(context, "borrar", "admin");
   await page.goto("/categories");
   await page.getByRole("link", { name: "Turismo" }).click();
   await page.getByRole("tab", { name: "Configuración" }).click();
@@ -916,7 +915,7 @@ test("deleting a category someone else deleted says so and leads back to the lis
     .insert(categories)
     .values({ name: "Turismo", slug: "turismo" })
     .returning();
-  await logInBrowser(context, "ya-borrada@botica.test", "admin");
+  await logInBrowser(context, "ya-borrada", "admin");
   await page.goto(`/categories/${saved!.id}`);
   await page.getByRole("tab", { name: "Configuración" }).click();
   await page.getByRole("button", { name: "Eliminar" }).click();

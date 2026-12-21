@@ -18,13 +18,10 @@ import { StaffMenu } from "./_components/StaffMenu";
 
 const staffMenuFallback = <Skeleton className="h-8 w-full" />;
 
-const frameHeader = (
-  <header className="flex h-12 shrink-0 items-center px-2">
-    <SidebarTrigger aria-label="Menú" />
-  </header>
-);
-
-export default function FrameLayout({ children }: LayoutProps<"/admin">) {
+export default function FrameLayout({
+  children,
+  trail,
+}: LayoutProps<"/admin">) {
   return (
     <SidebarProvider>
       <Sidebar>
@@ -41,7 +38,10 @@ export default function FrameLayout({ children }: LayoutProps<"/admin">) {
         </SidebarFooter>
       </Sidebar>
       <SidebarInset>
-        {frameHeader}
+        <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center gap-2 bg-background px-2">
+          <SidebarTrigger aria-label="Menú" />
+          {trail}
+        </header>
         {children}
       </SidebarInset>
     </SidebarProvider>

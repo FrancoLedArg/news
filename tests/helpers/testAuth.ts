@@ -15,12 +15,16 @@ export async function testHelpers() {
 }
 
 // Staff are written through Better Auth's test helpers, as its test-utils docs show.
-export async function saveStaff(email: string, role?: "admin" | "guest") {
+export async function saveStaff(
+  email: string,
+  role?: "admin" | "guest",
+  name = email.split("@")[0],
+) {
   const test = await testHelpers();
   return test.saveUser(
     test.createUser({
       email,
-      name: email.split("@")[0],
+      name,
       emailVerified: true,
       ...(role ? { role } : {}),
     }),

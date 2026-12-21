@@ -162,6 +162,13 @@
   --sidebar-ring: #fff;
 }
 
+@utility type-heading-lg {
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+}
+
 @utility type-heading-md {
   font-size: 24px;
   line-height: 32px;
