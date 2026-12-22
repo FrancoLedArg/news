@@ -96,6 +96,9 @@ Frames (cards, tables) have no shadow: a hairline border only.
 - **Filters panel**: a popover frame (radius lg, popup shadow) split into columns by rules, each column headed by a group label in caption type, text 3; on a phone the columns stack and the panel takes the screen's width. Footer 44px on the grey frame: a ghost sm button at the start, a body-sm hint in text 3 at the end. While a filter is on, the button that opens it has the selected fill, a 32% border and a badge with the count.
 - **Post state**: an 8px dot before the word, in body type: a ring at 50% ink for Borrador, filled ink for Publicada, half filled with an ink ring for Con cambios.
 - **Empty cover**: a 16:9 frame with a dashed frame border and the image icon in text 3, where a post has no photo.
+- **Writing field**: the label and its count ("55 / 80", body-sm in text 3) on one line above the control; over the limit the count is in danger text. A long text grows with what is written and never scrolls inside.
+- **Category chip**: 24px, radius xs, frame border and fill, label-sm type, with a 12px cross that removes it; "Agregar" is an xs secondary button after the last one.
+- **Picker** (combobox): a popup frame with a 36px search on top and a rule under it, items as in a menu, and an action at the foot after another rule.
 - **Focus**: actions get a 2px outline in the accent, 2px outside (inside for nav items and page links). Fields use the field focus above.
 - **Motion**: 120ms, `cubic-bezier(0.2, 0, 0, 1)`; buttons shrink to 98% when pressed (60ms), and not at all with reduced motion.
 

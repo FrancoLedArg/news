@@ -15,7 +15,7 @@ export const createCategory = adminActionClient
   .action(async ({ parsedInput: { name, description } }) => {
     const slug = slugify(name);
 
-    await db.transaction(async (tx) => {
+    const id = await db.transaction(async (tx) => {
       const [created] = await tx
         .insert(categories)
         .values({ name, description: description || null, slug })
@@ -29,7 +29,9 @@ export const createCategory = adminActionClient
       }
 
       await tx.delete(categoryOldSlugs).where(eq(categoryOldSlugs.slug, slug));
+      return created.id;
     });
 
     updateTag("categories");
+    return { id };
   });

@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { requireAuth } from "@/lib/auth/requireAuth";
 import { db } from "@/lib/db";
 import { alphabetical } from "@/utils/alphabetical";
@@ -13,6 +15,17 @@ const inPostState = {
   published: { publishedVersionId: { isNotNull: true }, hasChanges: false },
   changes: { publishedVersionId: { isNotNull: true }, hasChanges: true },
 } as const;
+
+function postState({
+  publishedVersionId,
+  hasChanges,
+}: {
+  publishedVersionId: number | null;
+  hasChanges: boolean;
+}): keyof typeof inPostState {
+  if (!publishedVersionId) return "draft";
+  return hasChanges ? "changes" : "published";
+}
 
 export async function getPostsList({
   q,
@@ -73,14 +86,39 @@ export async function getPostsList({
   return {
     rows: rows.map(({ publishedVersionId, hasChanges, ...post }) => ({
       ...post,
-      state: !publishedVersionId
-        ? ("draft" as const)
-        : hasChanges
-          ? ("changes" as const)
-          : ("published" as const),
+      state: postState({ publishedVersionId, hasChanges }),
     })),
     matchCount,
     total,
     pageCount: Math.ceil(matchCount / perPage),
   };
 }
+
+// Cached for the request: a post's writing page and its trail both read it.
+export const getPost = cache(async (id: number) => {
+  const { user } = await requireAuth();
+
+  const post = await db.query.posts.findFirst({
+    columns: {
+      title: true,
+      summary: true,
+      body: true,
+      publishedVersionId: true,
+      hasChanges: true,
+    },
+    with: { categories: { columns: { id: true }, orderBy: { id: "asc" } } },
+    where: {
+      id,
+      ...(user.role !== "admin" && { authorId: Number(user.id) }),
+    },
+  });
+  if (!post) return undefined;
+
+  return {
+    title: post.title,
+    summary: post.summary,
+    body: post.body ?? "",
+    categoryIds: post.categories.map((category) => category.id),
+    state: postState(post),
+  };
+});

@@ -85,6 +85,32 @@ describe("React 19's forms of refs and context", () => {
   });
 });
 
+describe("Next's internal headers stay out of the code", () => {
+  it.each([
+    ["src/proxy.ts", `request.headers.has("x-action-forwarded");\n`],
+    [
+      "src/app/(admin)/admin/probe/page.tsx",
+      `request.headers.has("Next-Action");\n`,
+    ],
+    [
+      "src/lib/validation/probe.ts",
+      `request.headers.has("next-router-state-tree");\n`,
+    ],
+  ])("refuses in %s: %s", async (filePath, code) => {
+    expect(await lint(code, filePath)).toContainEqual(
+      expect.objectContaining({
+        ruleId: "no-restricted-syntax",
+        message: expect.stringContaining("documented"),
+      }),
+    );
+  });
+
+  it("allows the headers every request has", async () => {
+    const code = `request.headers.has("host");\n`;
+    expect(await lint(code, "src/proxy.ts")).toEqual([]);
+  });
+});
+
 describe("settings read through the checked env", () => {
   const readsSetting = `export const address = process.env.SITE_URL;\n`;
 
@@ -153,12 +179,13 @@ describe("pages read the database through src/data", () => {
     );
   });
 
-  it.each(["src/data/probe.ts", "src/actions/probe/probe.ts"])(
-    "allows it in %s",
-    async (filePath) => {
-      expect(await lint(importOf("@/lib/db"), filePath)).toEqual([]);
-    },
-  );
+  it.each([
+    "src/data/probe.ts",
+    "src/actions/probe/probe.ts",
+    "src/app/api/probe/route.ts",
+  ])("allows it in %s", async (filePath) => {
+    expect(await lint(importOf("@/lib/db"), filePath)).toEqual([]);
+  });
 });
 
 describe("form fields are shared components", () => {

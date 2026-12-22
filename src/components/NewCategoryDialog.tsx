@@ -1,10 +1,14 @@
 "use client";
 
-import { Add01Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useHookFormAction } from "@next-safe-action/adapter-react-hook-form/hooks";
-import { startTransition, useId, useLayoutEffect, useState } from "react";
+import {
+  startTransition,
+  useId,
+  useLayoutEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { FormProvider } from "react-hook-form";
 
 import { createCategory } from "@/actions/categories/createCategory";
@@ -17,7 +21,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
@@ -27,14 +30,21 @@ import { CategoryFields } from "./CategoryFields";
 
 const emptyCategory = { name: "", description: "" };
 
-export function NewCategoryDialog() {
+export function NewCategoryDialog({
+  onCreated,
+  children,
+}: {
+  onCreated?: (id: number) => void;
+  children: ReactNode;
+}) {
   const formId = useId();
   const [isOpen, setIsOpen] = useState(false);
   const { form, action, handleSubmitWithAction, resetFormAndAction } =
     useHookFormAction(createCategory, zodResolver(categorySchema), {
       formProps: { values: emptyCategory },
       actionProps: {
-        onSuccess: () => {
+        onSuccess: ({ data }) => {
+          onCreated?.(data.id);
           startTransition(() => setIsOpen(false));
           toast.add({ type: "success", title: "Categoría creada" });
         },
@@ -70,15 +80,7 @@ export function NewCategoryDialog() {
         if (!open) resetFormAndAction();
       }}
     >
-      <DialogTrigger render={<Button />}>
-        <HugeiconsIcon
-          icon={Add01Icon}
-          strokeWidth={2}
-          data-icon="inline-start"
-          aria-hidden
-        />
-        Nueva categoría
-      </DialogTrigger>
+      {children}
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Nueva categoría</DialogTitle>

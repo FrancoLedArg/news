@@ -1,0 +1,96 @@
+import { isDeepStrictEqual } from "node:util";
+
+import { and, eq, notInArray } from "drizzle-orm";
+import { headers } from "next/headers";
+
+import { auth } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { postCategories, posts } from "@/lib/db/schema";
+import { postIdSchema, postSchema } from "@/lib/validation/posts";
+
+// Not a server action: Next sends those to the page on screen, and this save can outlive its page.
+export async function PATCH(
+  request: Request,
+  { params }: RouteContext<"/api/posts/[id]">,
+) {
+  const origin = request.headers.get("origin");
+  const authContext = await auth.$context;
+  if (!origin || !authContext.isTrustedOrigin(origin)) {
+    return new Response(null, { status: 403 });
+  }
+
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) return new Response(null, { status: 401 });
+
+  const { data: id } = postIdSchema.safeParse((await params).id);
+  if (!id) return new Response(null, { status: 404 });
+
+  const { data: values } = postSchema.safeParse(
+    await request.json().catch(() => null),
+  );
+  if (!values) return new Response(null, { status: 400 });
+  const { title, summary, body } = values;
+
+  const isSaved = await db.transaction(async (tx) => {
+    const [saved] = await tx
+      .select({
+        authorId: posts.authorId,
+        publishedVersionId: posts.publishedVersionId,
+      })
+      .from(posts)
+      .where(eq(posts.id, id))
+      .for("update");
+    const isAllowed =
+      session.user.role === "admin" ||
+      saved?.authorId === Number(session.user.id);
+    // One answer for both, so an Invitado can't learn that another writer's post exists.
+    if (!saved || !isAllowed) return false;
+
+    // A category deleted since it was picked must not stop the text from being saved.
+    const picked = await tx.query.categories.findMany({
+      columns: { id: true },
+      where: { id: { in: values.categoryIds } },
+      orderBy: { id: "asc" },
+    });
+    const categoryIds = picked.map((category) => category.id);
+
+    const published =
+      saved.publishedVersionId &&
+      (await tx.query.postVersions.findFirst({
+        columns: { title: true, summary: true, body: true },
+        with: {
+          categories: { columns: { id: true }, orderBy: { id: "asc" } },
+        },
+        where: { id: saved.publishedVersionId },
+      }));
+
+    const content = { title, summary, body: body || null };
+    await tx
+      .update(posts)
+      .set({
+        ...content,
+        hasChanges:
+          !!published &&
+          !isDeepStrictEqual({ ...content, categories: picked }, published),
+      })
+      .where(eq(posts.id, id));
+
+    await tx
+      .delete(postCategories)
+      .where(
+        and(
+          eq(postCategories.postId, id),
+          notInArray(postCategories.categoryId, categoryIds),
+        ),
+      );
+    if (categoryIds.length > 0) {
+      await tx
+        .insert(postCategories)
+        .values(categoryIds.map((categoryId) => ({ postId: id, categoryId })))
+        .onConflictDoNothing();
+    }
+    return true;
+  });
+
+  return new Response(null, { status: isSaved ? 204 : 404 });
+}
