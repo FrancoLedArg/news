@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, notInArray } from "drizzle-orm";
+import { and, eq, isNull, notInArray } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { returnServerError } from "next-safe-action";
 
@@ -16,26 +16,27 @@ export const discardChanges = adminActionClient
       const [post] = await tx
         .select({ publishedVersionId: posts.publishedVersionId })
         .from(posts)
-        .where(eq(posts.id, id))
+        .where(and(eq(posts.id, id), isNull(posts.trashedAt)))
         .for("update");
       if (!post) returnServerError("La nota ya no existe.");
 
       const published =
         post.publishedVersionId &&
         (await tx.query.postVersions.findFirst({
-          columns: { title: true, summary: true, body: true },
+          columns: { title: true, summary: true, caption: true, body: true },
           with: {
             categories: { columns: { id: true }, orderBy: { id: "asc" } },
+            cover: { columns: { id: true, filename: true, alt: true } },
           },
           where: { id: post.publishedVersionId },
         }));
       if (!published) returnServerError("La nota no está publicada.");
 
-      const { categories, ...content } = published;
+      const { categories, cover, ...content } = published;
       const categoryIds = categories.map((category) => category.id);
       await tx
         .update(posts)
-        .set({ ...content, hasChanges: false })
+        .set({ ...content, coverImageId: cover?.id ?? null, hasChanges: false })
         .where(eq(posts.id, id));
       // Only what differs: deleting a row to insert it again can deadlock with its category being deleted.
       await tx
@@ -51,7 +52,7 @@ export const discardChanges = adminActionClient
         .values(categoryIds.map((categoryId) => ({ postId: id, categoryId })))
         .onConflictDoNothing();
 
-      return { ...content, body: content.body ?? "", categoryIds };
+      return { ...content, body: content.body ?? "", cover, categoryIds };
     });
 
     updateTag("posts");

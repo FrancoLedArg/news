@@ -3,9 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/authSchema";
-import { categories, posts } from "@/lib/db/schema";
+import { categories, images, posts } from "@/lib/db/schema";
 
 import { saveCategory } from "../../../tests/helpers/categories";
+import { saveImage } from "../../../tests/helpers/images";
 import { logInToRequest } from "../../../tests/helpers/nextRequest";
 import { readPost, savePost } from "../../../tests/helpers/posts";
 
@@ -16,6 +17,7 @@ vi.mock("next/cache", () => ({ updateTag: vi.fn() }));
 
 beforeEach(async () => {
   await db.delete(posts);
+  await db.delete(images);
   await db.delete(categories);
   await db.delete(user);
   vi.mocked(updateTag).mockClear();
@@ -25,9 +27,11 @@ async function savePostWithChanges(authorId: string) {
   const cultura = await saveCategory({ name: "Cultura", slug: "cultura" });
   const cine = await saveCategory({ name: "Cine", slug: "cine" });
   const interior = await saveCategory({ name: "Interior", slug: "interior" });
+  const cover = await saveImage({ alt: "La publicada" });
   const published = {
     title: "Original",
     summary: "La bajada",
+    caption: "La plaza",
     body: "El texto",
     categoryIds: [cultura.id, cine.id],
   };
@@ -36,26 +40,29 @@ async function savePostWithChanges(authorId: string) {
     title: "Cambiada",
     summary: "",
     body: "Otro texto",
+    coverImageId: (await saveImage({ alt: "La nueva" })).id,
+    caption: "Otro epígrafe",
     categoryIds: [cine.id, interior.id],
     state: "changes",
-    published,
+    published: { ...published, coverImageId: cover.id },
     slug: "original",
   });
-  return { id, published };
+  return { id, published, cover };
 }
 
 describe("discardChanges", () => {
   it("brings back the published version with its categories, returns it and makes no version", async () => {
     const admin = await logInToRequest("admin@botica.test", "admin");
-    const { id, published } = await savePostWithChanges(admin.id);
+    const { id, published, cover } = await savePostWithChanges(admin.id);
     const { publishedVersionId } = await readPost(id);
 
     const result = await discardChanges(id);
 
-    expect(result).toEqual({ data: published });
+    expect(result).toEqual({ data: { ...published, cover } });
     const post = await readPost(id);
     expect(post).toMatchObject({
       ...published,
+      coverImageId: cover.id,
       hasChanges: false,
       publishedVersionId,
       slug: "original",
@@ -100,6 +107,19 @@ describe("discardChanges", () => {
     expect(await discardChanges(id)).toEqual({
       serverError: "La nota ya no existe.",
     });
+    expect(updateTag).not.toHaveBeenCalled();
+  });
+
+  it("refuses a post in the Papelera, and changes nothing", async () => {
+    const admin = await logInToRequest("admin@botica.test", "admin");
+    const { id } = await savePostWithChanges(admin.id);
+    await db.update(posts).set({ trashedAt: new Date() });
+    const before = await readPost(id);
+
+    expect(await discardChanges(id)).toEqual({
+      serverError: "La nota ya no existe.",
+    });
+    expect(await readPost(id)).toEqual(before);
     expect(updateTag).not.toHaveBeenCalled();
   });
 

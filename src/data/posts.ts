@@ -4,6 +4,7 @@ import { cache } from "react";
 
 import { requireAuth } from "@/lib/auth/requireAuth";
 import { db } from "@/lib/db";
+import { maxTrashedPosts } from "@/lib/validation/posts";
 import { alphabetical } from "@/utils/alphabetical";
 import { slugify } from "@/utils/slugify";
 
@@ -69,6 +70,7 @@ export async function getPostsList({
       },
       with: {
         author: { columns: { name: true } },
+        cover: { columns: { filename: true } },
         categories: {
           columns: { name: true },
           orderBy: (table) => alphabetical(table.name),
@@ -94,6 +96,28 @@ export async function getPostsList({
   };
 }
 
+export async function getTrashedPosts() {
+  const { user } = await requireAuth();
+
+  return db.query.posts.findMany({
+    columns: { id: true, title: true, trashedAt: true },
+    with: {
+      author: { columns: { name: true } },
+      cover: { columns: { filename: true } },
+      categories: {
+        columns: { name: true },
+        orderBy: (table) => alphabetical(table.name),
+      },
+    },
+    where: {
+      ...(user.role !== "admin" && { authorId: Number(user.id) }),
+      trashedAt: { isNotNull: true },
+    },
+    orderBy: { trashedAt: "desc", id: "desc" },
+    limit: maxTrashedPosts,
+  });
+}
+
 // Cached for the request: a post's writing page and its trail both read it.
 export const getPost = cache(async (id: number) => {
   const { user } = await requireAuth();
@@ -102,13 +126,18 @@ export const getPost = cache(async (id: number) => {
     columns: {
       title: true,
       summary: true,
+      caption: true,
       body: true,
       publishedVersionId: true,
       hasChanges: true,
     },
-    with: { categories: { columns: { id: true }, orderBy: { id: "asc" } } },
+    with: {
+      categories: { columns: { id: true }, orderBy: { id: "asc" } },
+      cover: { columns: { id: true, filename: true, alt: true } },
+    },
     where: {
       id,
+      trashedAt: { isNull: true },
       ...(user.role !== "admin" && { authorId: Number(user.id) }),
     },
   });
@@ -117,6 +146,8 @@ export const getPost = cache(async (id: number) => {
   return {
     title: post.title,
     summary: post.summary,
+    cover: post.cover,
+    caption: post.caption,
     body: post.body ?? "",
     categoryIds: post.categories.map((category) => category.id),
     state: postState(post),
