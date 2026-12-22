@@ -26,6 +26,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { categorySchema } from "@/lib/validation/categories";
 import { requestFailedMessage } from "@/utils/requestFailedMessage";
+import { showErrorToast } from "@/utils/showErrorToast";
 
 import { CategoryFields } from "./form/CategoryFields";
 
@@ -51,11 +52,7 @@ export function NewCategoryDialog({
         },
         onError: ({ error }) => {
           if (error.validationErrors) return;
-          toast.add({
-            type: "error",
-            title: error.serverError ?? requestFailedMessage,
-            priority: "high",
-          });
+          showErrorToast(error.serverError ?? requestFailedMessage);
         },
       },
     });

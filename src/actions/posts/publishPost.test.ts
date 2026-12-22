@@ -276,6 +276,24 @@ describe("publishPost", () => {
     expect(updateTag).not.toHaveBeenCalled();
   });
 
+  it("refuses a complete post in the Papelera, and changes nothing", async () => {
+    const { id } = await savePost({
+      authorId: admin.id,
+      title: "Llueve",
+      summary: "En Loreto",
+      coverImageId: cover.id,
+      categoryIds: [cultura.id],
+      trashedAt: new Date(),
+    });
+    const before = await readPost(id);
+
+    expect(await publishPost(id)).toEqual({
+      serverError: "La nota ya no existe.",
+    });
+    expect(await readPost(id)).toEqual(before);
+    expect(updateTag).not.toHaveBeenCalled();
+  });
+
   it("refuses an Invitado, on their own post too, and changes nothing", async () => {
     const guest = await logInToRequest("invitado@botica.test", "guest");
     const { id } = await savePost({

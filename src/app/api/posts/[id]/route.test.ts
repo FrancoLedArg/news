@@ -405,6 +405,19 @@ describe("PATCH /api/posts/[id]", () => {
     expect(await db.$count(posts)).toBe(0);
   });
 
+  it("refuses a post in the Papelera, and changes nothing", async () => {
+    const admin = await logInToRequest("admin@botica.test", "admin");
+    const { id } = await savePost({
+      authorId: admin.id,
+      title: "Original",
+      trashedAt: new Date(),
+    });
+    const before = await savedPost(id);
+
+    expect(await save(id, { ...empty, title: "Tarde" })).toBe(404);
+    expect(await savedPost(id)).toEqual(before);
+  });
+
   it.each(["abc", "0", "99999999999"])(
     "answers that the post %s does not exist",
     async (id) => {

@@ -10,7 +10,7 @@ import { logInToRequest } from "../../tests/helpers/nextRequest";
 import { savePost } from "../../tests/helpers/posts";
 import { saveStaff } from "../../tests/helpers/testAuth";
 
-import { getPost, getPostsList } from "./posts";
+import { getPost, getPostsList, getTrashedPosts } from "./posts";
 
 vi.mock("next/headers", () => import("../../tests/helpers/nextRequest"));
 
@@ -69,6 +69,58 @@ describe("getPostsList", () => {
   });
 });
 
+describe("getTrashedPosts", () => {
+  it("gives an Administrador everyone's posts in the Papelera, the last one deleted first", async () => {
+    const admin = await logInToRequest("admin@botica.test", "admin");
+    const ana = await saveStaff("ana@botica.test", "guest");
+    const cultura = await saveCategory({ name: "Cultura", slug: "cultura" });
+    const cover = await saveImage();
+    const older = await savePost({
+      authorId: admin.id,
+      title: "Borrada antes",
+      trashedAt: new Date("2026-03-01T12:00:00Z"),
+    });
+    const newer = await savePost({
+      authorId: ana.id,
+      title: "Borrada después",
+      coverImageId: cover.id,
+      categoryIds: [cultura.id],
+      state: "published",
+      trashedAt: new Date("2026-03-02T12:00:00Z"),
+    });
+    await savePost({ authorId: admin.id, title: "En la lista" });
+
+    expect(await getTrashedPosts()).toEqual([
+      {
+        id: newer.id,
+        title: "Borrada después",
+        trashedAt: new Date("2026-03-02T12:00:00Z"),
+        author: { name: "ana" },
+        cover: { filename: cover.filename },
+        categories: [{ name: "Cultura" }],
+      },
+      {
+        id: older.id,
+        title: "Borrada antes",
+        trashedAt: new Date("2026-03-01T12:00:00Z"),
+        author: { name: "admin" },
+        cover: null,
+        categories: [],
+      },
+    ]);
+  });
+
+  it("gives an Invitado only their own", async () => {
+    const guest = await logInToRequest("invitado@botica.test", "guest");
+    await savePostsOf(guest, "invitado");
+    await savePostsOf(await saveStaff("ana@botica.test", "guest"), "ana");
+
+    const rows = await getTrashedPosts();
+
+    expect(rows.map(({ title }) => title)).toEqual(["Borrada de invitado"]);
+  });
+});
+
 describe("getPost", () => {
   it("gives an Invitado what the database holds of their own post", async () => {
     const guest = await logInToRequest("invitado@botica.test", "guest");
@@ -118,6 +170,16 @@ describe("getPost", () => {
     expect(await getPost(id)).toMatchObject({ state: "changes" });
 
     await logInToRequest("invitado@botica.test", "guest");
+    expect(await getPost(id)).toBeUndefined();
+  });
+
+  it("gives nobody a post in the Papelera", async () => {
+    const admin = await logInToRequest("admin@botica.test", "admin");
+    const { id } = await savePost({
+      authorId: admin.id,
+      trashedAt: new Date(),
+    });
+
     expect(await getPost(id)).toBeUndefined();
   });
 });

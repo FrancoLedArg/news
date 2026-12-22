@@ -47,7 +47,7 @@ export const publishPost = adminActionClient
           cover: { columns: { id: true, filename: true, alt: true } },
           publishedVersion: { columns: { id: true }, with: { categories } },
         },
-        where: { id },
+        where: { id, trashedAt: { isNull: true } },
       });
       if (!post) returnServerError("La nota ya no existe.");
 

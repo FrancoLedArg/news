@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 
-import { and, eq, notInArray } from "drizzle-orm";
+import { and, eq, isNull, notInArray } from "drizzle-orm";
 import { headers } from "next/headers";
 
 import { auth } from "@/lib/auth";
@@ -42,7 +42,7 @@ export async function PATCH(
         publishedVersionId: posts.publishedVersionId,
       })
       .from(posts)
-      .where(eq(posts.id, id))
+      .where(and(eq(posts.id, id), isNull(posts.trashedAt)))
       .for("update");
     const isAllowed =
       session.user.role === "admin" ||

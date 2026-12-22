@@ -1,6 +1,6 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { returnServerError } from "next-safe-action";
 
@@ -15,7 +15,7 @@ export const unpublishPost = adminActionClient
     const [unpublished] = await db
       .update(posts)
       .set({ publishedVersionId: null, hasChanges: false })
-      .where(eq(posts.id, id))
+      .where(and(eq(posts.id, id), isNull(posts.trashedAt)))
       .returning({ id: posts.id });
     if (!unpublished) returnServerError("La nota ya no existe.");
 
