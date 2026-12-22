@@ -51,7 +51,7 @@ export const discardChanges = adminActionClient
         .values(categoryIds.map((categoryId) => ({ postId: id, categoryId })))
         .onConflictDoNothing();
 
-      return { ...content, body: content.body ?? "", categoryIds };
+      return { ...content, categoryIds };
     });
 
     updateTag("posts");

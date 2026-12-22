@@ -4,10 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/authSchema";
 import { categories, posts, postVersions } from "@/lib/db/schema";
+import { emptyBody } from "@/lib/validation/postBody";
 
 import { saveCategory } from "../../../tests/helpers/categories";
 import { logInToRequest } from "../../../tests/helpers/nextRequest";
-import { readPost, savePost } from "../../../tests/helpers/posts";
+import { readPost, savePost, textBody } from "../../../tests/helpers/posts";
 import { saveStaff } from "../../../tests/helpers/testAuth";
 
 import { publishPost } from "./publishPost";
@@ -40,7 +41,7 @@ describe("publishPost", () => {
       authorId: guest.id,
       title: "¡Llueve en Añatuya!",
       summary: "Cayeron 80 milímetros.",
-      body: "El texto",
+      body: textBody("El texto"),
       categoryIds: [cultura.id, cine.id],
     });
     const before = new Date();
@@ -58,7 +59,7 @@ describe("publishPost", () => {
           id: post.publishedVersionId,
           title: "¡Llueve en Añatuya!",
           summary: "Cayeron 80 milímetros.",
-          body: "El texto",
+          body: textBody("El texto"),
           categoryIds: [cultura.id, cine.id],
           createdById: Number(admin.id),
         },
@@ -80,7 +81,7 @@ describe("publishPost", () => {
 
     expect(await publishPost(id)).toEqual({});
 
-    expect((await readPost(id)).versions).toMatchObject([{ body: null }]);
+    expect((await readPost(id)).versions).toMatchObject([{ body: emptyBody }]);
   });
 
   it.each([
@@ -165,7 +166,7 @@ describe("publishPost", () => {
         authorId: admin.id,
         title: "Corregida",
         summary: "La bajada",
-        body: "El texto",
+        body: textBody("El texto"),
         categoryIds: [cultura.id],
         state: "changes",
         published: { title: "Original", categoryIds: [cultura.id] },

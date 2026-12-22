@@ -7,7 +7,7 @@ import { categories, posts } from "@/lib/db/schema";
 
 import { saveCategory } from "../../../tests/helpers/categories";
 import { logInToRequest } from "../../../tests/helpers/nextRequest";
-import { readPost, savePost } from "../../../tests/helpers/posts";
+import { readPost, savePost, textBody } from "../../../tests/helpers/posts";
 
 import { discardChanges } from "./discardChanges";
 
@@ -28,14 +28,14 @@ async function savePostWithChanges(authorId: string) {
   const published = {
     title: "Original",
     summary: "La bajada",
-    body: "El texto",
+    body: textBody("El texto"),
     categoryIds: [cultura.id, cine.id],
   };
   const { id } = await savePost({
     authorId,
     title: "Cambiada",
     summary: "",
-    body: "Otro texto",
+    body: textBody("Otro texto"),
     categoryIds: [cine.id, interior.id],
     state: "changes",
     published,

@@ -25,10 +25,12 @@ export async function PATCH(
   const { data: id } = postIdSchema.safeParse((await params).id);
   if (!id) return new Response(null, { status: 404 });
 
-  const { data: values } = autosaveSchema.safeParse(
-    await request.json().catch(() => null),
-  );
-  if (!values) return new Response(null, { status: 400 });
+  const sent: unknown = await request.json().catch(() => null);
+  // Asked first because it stops at the first error: a report of every one in a huge text would hold up the server.
+  if (!autosaveSchema.validate(sent)) {
+    return new Response(null, { status: 400 });
+  }
+  const values = autosaveSchema.parse(sent);
   // Not a permission: what one person wrote is never saved as another who logged in since.
   if (values.staffId !== Number(session.user.id)) {
     return new Response(null, { status: 401 });
@@ -68,7 +70,7 @@ export async function PATCH(
         where: { id: saved.publishedVersionId },
       }));
 
-    const content = { title, summary, body: body || null };
+    const content = { title, summary, body };
     await tx
       .update(posts)
       .set({

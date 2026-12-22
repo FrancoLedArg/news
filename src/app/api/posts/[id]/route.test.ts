@@ -6,6 +6,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/authSchema";
 import { categories, posts, postVersions } from "@/lib/db/schema";
+import { emptyBody } from "@/lib/validation/postBody";
 
 import { saveCategory } from "../../../../../tests/helpers/categories";
 import {
@@ -13,7 +14,7 @@ import {
   logInToRequest,
   logOutOfRequest,
 } from "../../../../../tests/helpers/nextRequest";
-import { savePost } from "../../../../../tests/helpers/posts";
+import { savePost, textBody } from "../../../../../tests/helpers/posts";
 import { saveStaff } from "../../../../../tests/helpers/testAuth";
 
 import { PATCH } from "./route";
@@ -24,7 +25,7 @@ vi.mock(
 );
 vi.mock("next/cache", () => ({ updateTag: vi.fn() }));
 
-const empty = { title: "", summary: "", body: "", categoryIds: [] };
+const empty = { title: "", summary: "", body: emptyBody, categoryIds: [] };
 
 async function save(
   id: number | string,
@@ -81,7 +82,7 @@ describe("PATCH /api/posts/[id]", () => {
     const result = await save(id, {
       title: "  Llueve en Loreto ",
       summary: " Cayeron 80 milímetros. ",
-      body: " Primer párrafo.\n\nSegundo párrafo.\n",
+      body: textBody("Primer párrafo.", "Segundo párrafo."),
       categoryIds: [cine.id, interior.id],
     });
 
@@ -89,7 +90,7 @@ describe("PATCH /api/posts/[id]", () => {
     expect(await savedPost(id)).toMatchObject({
       title: "Llueve en Loreto",
       summary: "Cayeron 80 milímetros.",
-      body: "Primer párrafo.\n\nSegundo párrafo.",
+      body: textBody("Primer párrafo.", "Segundo párrafo."),
       categoryIds: [cine.id, interior.id],
       hasChanges: false,
       publishedVersionId: null,
@@ -104,7 +105,7 @@ describe("PATCH /api/posts/[id]", () => {
       authorId: guest.id,
       title: "Un título",
       summary: "Una bajada",
-      body: "Un texto",
+      body: textBody("Un texto"),
       categoryIds: [cultura.id],
     });
 
@@ -113,22 +114,217 @@ describe("PATCH /api/posts/[id]", () => {
     expect(await savedPost(id)).toMatchObject({
       title: "",
       summary: "",
-      body: null,
+      body: emptyBody,
       categoryIds: [],
     });
   });
 
-  it.each(["2026", "true", '"Entre comillas"', '{"a":1}'])(
-    "keeps the text %s as it was typed",
-    async (body) => {
-      const guest = await logInToRequest("invitado@botica.test", "guest");
-      const { id } = await savePost({ authorId: guest.id });
-
-      await save(id, { ...empty, body });
-
-      expect((await savedPost(id)).body).toBe(body);
+  // A link and a list, as the editor writes them: without what Lexical has as default.
+  const written = {
+    root: {
+      type: "root",
+      children: [
+        {
+          type: "paragraph",
+          children: [
+            { type: "text", text: "Lea " },
+            { type: "text", text: "todo", format: 3 },
+            { type: "linebreak" },
+            {
+              type: "link",
+              url: "https://ñandú.test",
+              rel: "noreferrer",
+              children: [{ type: "text", text: "aquí" }],
+            },
+          ],
+        },
+        {
+          type: "heading",
+          tag: "h2",
+          children: [{ type: "text", text: "Los barrios" }],
+        },
+        {
+          type: "list",
+          children: [
+            { type: "listitem", children: [{ type: "text", text: "Uno" }] },
+            {
+              type: "listitem",
+              value: 2,
+              children: [{ type: "text", text: "Dos" }],
+            },
+          ],
+        },
+      ],
     },
-  );
+  };
+
+  it("keeps the formats, links and lists of the text, and nothing the site doesn't show", async () => {
+    const guest = await logInToRequest("invitado@botica.test", "guest");
+    const { id } = await savePost({ authorId: guest.id });
+
+    expect(await save(id, { ...empty, body: written })).toBe(204);
+
+    expect((await savedPost(id)).body).toEqual({
+      root: {
+        type: "root",
+        children: [
+          {
+            type: "paragraph",
+            children: [
+              { type: "text", text: "Lea ", format: 0 },
+              { type: "text", text: "todo", format: 3 },
+              { type: "linebreak" },
+              {
+                type: "link",
+                url: "https://xn--and-6ma2c.test/",
+                children: [{ type: "text", text: "aquí", format: 0 }],
+              },
+            ],
+          },
+          {
+            type: "heading",
+            tag: "h2",
+            children: [{ type: "text", text: "Los barrios", format: 0 }],
+          },
+          {
+            type: "list",
+            listType: "number",
+            start: 1,
+            children: [
+              {
+                type: "listitem",
+                value: 1,
+                children: [{ type: "text", text: "Uno", format: 0 }],
+              },
+              {
+                type: "listitem",
+                value: 2,
+                children: [{ type: "text", text: "Dos", format: 0 }],
+              },
+            ],
+          },
+        ],
+      },
+    });
+  });
+
+  const bodyOf = (...children: unknown[]) => ({
+    root: { type: "root", children },
+  });
+  const linkTo = (url: string) =>
+    bodyOf({
+      type: "paragraph",
+      children: [
+        { type: "link", url, children: [{ type: "text", text: "aquí" }] },
+      ],
+    });
+
+  it.each([
+    ["a node that is not ours", bodyOf({ type: "image", src: "/x.png" })],
+    [
+      "a node that is not ours inside a paragraph",
+      bodyOf({ type: "paragraph", children: [{ type: "image" }] }),
+    ],
+    ["a main title", bodyOf({ type: "heading", tag: "h1", children: [] })],
+    [
+      "underlined text",
+      bodyOf({
+        type: "paragraph",
+        children: [{ type: "text", text: "a", format: 8 }],
+      }),
+    ],
+    ["a javascript: link", linkTo("javascript:alert(1)")],
+    ["a javascript: link in disguise", linkTo("java\nscript:alert(1)")],
+    ["a mailto: link", linkTo("mailto:a@botica.test")],
+    ["a link with no site", linkTo("/nota")],
+    ["a link with a space in its site", linkTo("https://a b.test")],
+    [
+      "a link that hides its site behind a user",
+      linkTo("https://clarin.com@evil.com"),
+    ],
+    ["a text with not even a paragraph", bodyOf()],
+    ["a plain string", "Un texto"],
+    ["no text at all", null],
+  ])("refuses %s and changes nothing", async (_what, body) => {
+    const guest = await logInToRequest("invitado@botica.test", "guest");
+    const { id } = await savePost({
+      authorId: guest.id,
+      body: textBody("Como estaba"),
+    });
+
+    expect(await save(id, { ...empty, body })).toBe(400);
+
+    expect((await savedPost(id)).body).toEqual(textBody("Como estaba"));
+  });
+
+  it.each([
+    ["https://aguas.test/a\u0000b", "https://aguas.test/a%00b"],
+    ["https://aguas.test/a\ud83db", "https://aguas.test/a%EF%BF%BDb"],
+    [
+      "http://www.aguasdesantiago.com.ar:8080/año?q=1#x",
+      "http://www.aguasdesantiago.com.ar:8080/a%C3%B1o?q=1#x",
+    ],
+  ])("stores the link %j as every browser reads it", async (url, stored) => {
+    const guest = await logInToRequest("invitado@botica.test", "guest");
+    const { id } = await savePost({ authorId: guest.id });
+
+    expect(await save(id, { ...empty, body: linkTo(url) })).toBe(204);
+
+    expect((await savedPost(id)).body).toMatchObject(linkTo(stored));
+  });
+
+  it("refuses a huge text of unknown nodes at once", async () => {
+    const guest = await logInToRequest("invitado@botica.test", "guest");
+    const { id } = await savePost({ authorId: guest.id });
+    const children = Array.from({ length: 3_000_000 }, () => 0);
+    const start = performance.now();
+
+    const result = await save(id, {
+      ...empty,
+      body: bodyOf({ type: "paragraph", children }),
+    });
+
+    expect(result).toBe(400);
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+
+  it("counts only the characters staff see, up to 100,000", async () => {
+    const guest = await logInToRequest("invitado@botica.test", "guest");
+    const { id } = await savePost({ authorId: guest.id });
+    const link = {
+      type: "link",
+      url: `https://botica.test/${"u".repeat(5000)}`,
+      children: [{ type: "text", text: "a".repeat(50_000) }],
+    };
+    const list = (length: number) => ({
+      type: "list",
+      children: [
+        {
+          type: "listitem",
+          children: [{ type: "text", text: "a".repeat(length) }],
+        },
+      ],
+    });
+    const paragraph = { type: "paragraph", children: [link] };
+
+    const atLimit = bodyOf(paragraph, list(50_000));
+    expect(await save(id, { ...empty, body: atLimit })).toBe(204);
+    const overLimit = bodyOf(paragraph, list(50_001));
+    expect(await save(id, { ...empty, body: overLimit })).toBe(400);
+  });
+
+  it("refuses a text whose JSON is over a million characters", async () => {
+    const guest = await logInToRequest("invitado@botica.test", "guest");
+    const { id } = await savePost({ authorId: guest.id });
+    const paragraphs = Array.from({ length: 40_000 }, () => ({
+      type: "paragraph",
+      children: [],
+    }));
+
+    const result = await save(id, { ...empty, body: bodyOf(...paragraphs) });
+
+    expect(result).toBe(400);
+  });
 
   it("drops the NUL characters a pasted text can carry, which the database refuses", async () => {
     const guest = await logInToRequest("invitado@botica.test", "guest");
@@ -138,14 +334,14 @@ describe("PATCH /api/posts/[id]", () => {
       ...empty,
       title: "Llueve\u0000 en Loreto",
       summary: "Cayeron\u0000 80 milímetros",
-      body: "Primer\u0000 párrafo",
+      body: textBody("Primer\u0000 párrafo"),
     });
 
     expect(result).toBe(204);
     expect(await savedPost(id)).toMatchObject({
       title: "Llueve en Loreto",
       summary: "Cayeron 80 milímetros",
-      body: "Primer párrafo",
+      body: textBody("Primer párrafo"),
     });
   });
 
@@ -156,13 +352,13 @@ describe("PATCH /api/posts/[id]", () => {
     const result = await save(id, {
       ...empty,
       title: "Llueve 🌧\ud83d",
-      body: "Primer\ud83d párrafo 🌧",
+      body: textBody("Primer\ud83d párrafo 🌧"),
     });
 
     expect(result).toBe(204);
     expect(await savedPost(id)).toMatchObject({
       title: "Llueve 🌧",
-      body: "Primer párrafo 🌧",
+      body: textBody("Primer párrafo 🌧"),
     });
   });
 
@@ -180,7 +376,7 @@ describe("PATCH /api/posts/[id]", () => {
     const longest = {
       title: "a".repeat(80),
       summary: "b".repeat(200),
-      body: "c".repeat(100_000),
+      body: textBody("c".repeat(100_000)),
       categoryIds,
     };
 
@@ -197,10 +393,6 @@ describe("PATCH /api/posts/[id]", () => {
     {
       why: "a summary over 200 characters",
       input: { summary: "a".repeat(201) },
-    },
-    {
-      why: "a text over 100,000 characters",
-      input: { body: "a".repeat(100_001) },
     },
     {
       why: "more than 20 categories",
@@ -244,7 +436,7 @@ describe("PATCH /api/posts/[id]", () => {
       const saved = {
         title: "Publicada",
         summary: "La bajada",
-        body: "El texto",
+        body: textBody("El texto"),
         categoryIds: [cultura.id, cine.id],
       };
       const { id } = await savePost({
@@ -258,7 +450,7 @@ describe("PATCH /api/posts/[id]", () => {
     it.each([
       ["title", { title: "Otra" }],
       ["summary", { summary: "Otra" }],
-      ["text", { body: "Otro" }],
+      ["text", { body: textBody("Otro") }],
       ["categories", { categoryIds: [] }],
     ])(
       "records that it differs when the %s changes, and makes no version",
@@ -269,7 +461,11 @@ describe("PATCH /api/posts/[id]", () => {
 
         expect((await savedPost(id)).hasChanges).toBe(true);
         expect(await db.query.postVersions.findMany()).toMatchObject([
-          { title: "Publicada", summary: "La bajada", body: "El texto" },
+          {
+            title: "Publicada",
+            summary: "La bajada",
+            body: textBody("El texto"),
+          },
         ]);
         expect(await db.$count(postVersions)).toBe(1);
         expect(updateTag).not.toHaveBeenCalled();

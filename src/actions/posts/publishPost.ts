@@ -53,7 +53,7 @@ export const publishPost = adminActionClient
       const missing = missingToPublish({
         title,
         summary,
-        body: body ?? "",
+        body,
         categoryIds,
       });
       if (missing.length > 0) {

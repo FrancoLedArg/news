@@ -3,10 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/authSchema";
 import { categories, posts } from "@/lib/db/schema";
+import { emptyBody } from "@/lib/validation/postBody";
 
 import { saveCategory } from "../../tests/helpers/categories";
 import { logInToRequest } from "../../tests/helpers/nextRequest";
-import { savePost } from "../../tests/helpers/posts";
+import { savePost, textBody } from "../../tests/helpers/posts";
 import { saveStaff } from "../../tests/helpers/testAuth";
 
 import { getPost, getPostsList } from "./posts";
@@ -75,14 +76,14 @@ describe("getPost", () => {
       authorId: guest.id,
       title: "Llueve",
       summary: "En Loreto",
-      body: "Cayeron 80 milímetros.",
+      body: textBody("Cayeron 80 milímetros."),
       categoryIds: [cultura.id],
     });
 
     expect(await getPost(id)).toEqual({
       title: "Llueve",
       summary: "En Loreto",
-      body: "Cayeron 80 milímetros.",
+      body: textBody("Cayeron 80 milímetros."),
       categoryIds: [cultura.id],
       state: "draft",
     });
@@ -95,7 +96,7 @@ describe("getPost", () => {
     expect(await getPost(id)).toEqual({
       title: "",
       summary: "",
-      body: "",
+      body: emptyBody,
       categoryIds: [],
       state: "draft",
     });
