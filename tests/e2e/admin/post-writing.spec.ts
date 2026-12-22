@@ -5,7 +5,7 @@ import { categories, posts } from "@/lib/db/schema";
 
 import { saveCategory } from "../../helpers/categories";
 import { logInBrowser, saveTestStaff } from "../../helpers/logInBrowser";
-import { savePost } from "../../helpers/posts";
+import { readPost, savePost } from "../../helpers/posts";
 
 test.beforeEach(async () => {
   await db.delete(posts);
@@ -42,6 +42,29 @@ async function slowSaves(page: Page) {
     await route.continue();
   });
   return saves;
+}
+
+// Saves the post staff would publish, with nothing missing.
+async function saveComplete(
+  authorId: string,
+  options: Pick<Parameters<typeof savePost>[0], "state" | "published"> = {},
+) {
+  const cultura = await saveCategory({ name: "Cultura", slug: "cultura" });
+  return savePost({
+    authorId,
+    title: "Llueve en Loreto",
+    summary: "Cayeron 80 milímetros.",
+    categoryIds: [cultura.id],
+    ...options,
+  });
+}
+
+async function publishedTitles(id: number) {
+  return (await readPost(id)).versions.map((version) => version.title);
+}
+
+function button(page: Page, name: string) {
+  return page.getByRole("button", { name, exact: true });
 }
 
 function trail(page: Page) {
@@ -672,3 +695,608 @@ test("creating a category right after typing never brings back the old text", as
     .toMatchObject({ summary: "Nueva", categories: [{ name: "Turismo" }] });
   await expect(field(page, "Bajada")).toHaveValue("Nueva");
 });
+
+test("an Administrador publishes a complete post, then its changes", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "publicar", "admin");
+  await saveCategory({ name: "Cultura", slug: "cultura" });
+  const { id } = await savePost({ authorId: admin.id });
+  await openPost(page, id);
+  const publish = button(page, "Publicar");
+  const publishChanges = button(page, "Publicar cambios");
+
+  await expect(publish).toBeDisabled();
+  await expect(button(page, "Más acciones")).toHaveCount(0);
+  await field(page, "Título").fill("Llueve en Loreto");
+  await field(page, "Bajada").fill("Cayeron 80 milímetros.");
+  await expect(publish).toBeDisabled();
+  await page.getByRole("combobox", { name: "Agregar categoría" }).click();
+  await page.getByRole("option", { name: "Cultura" }).click();
+  await page.keyboard.press("Escape");
+  await publish.click();
+
+  await expect(page.getByText("Nota publicada")).toBeVisible();
+  await expect(page.getByText("Publicada", { exact: true })).toBeVisible();
+  await expect(publishChanges).toBeDisabled();
+  await expect(button(page, "Descartar")).toBeDisabled();
+  expect(await readPost(id)).toMatchObject({
+    slug: "llueve-en-loreto",
+    versions: [
+      { title: "Llueve en Loreto", summary: "Cayeron 80 milímetros." },
+    ],
+  });
+
+  await field(page, "Título").fill("Llueve en Añatuya");
+  await expect(page.getByText("Con cambios")).toBeVisible();
+  expect(await publishedTitles(id)).toEqual(["Llueve en Loreto"]);
+  await page.goto("/posts");
+  await expect(page.getByRole("row").nth(1)).toContainText("Con cambios");
+  await page.getByRole("link", { name: "Llueve en Añatuya" }).click();
+  await expect(page).toHaveURL(`/posts/${id}/edit`);
+
+  await publishChanges.click();
+  await expect(page.getByText("Cambios publicados")).toBeVisible();
+  await expect(page.getByText("Publicada", { exact: true })).toBeVisible();
+  await expect(publishChanges).toBeDisabled();
+  expect(await publishedTitles(id)).toEqual([
+    "Llueve en Loreto",
+    "Llueve en Añatuya",
+  ]);
+  expect((await readPost(id)).slug).toBe("llueve-en-loreto");
+});
+
+test("Publicar cambios is off while a published post is missing something", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "incompleta", "admin");
+  const { id } = await saveComplete(admin.id, { state: "published" });
+  await openPost(page, id);
+
+  await field(page, "Bajada").fill("");
+
+  await expect(page.getByText("Con cambios")).toBeVisible();
+  await expect(button(page, "Descartar")).toBeEnabled();
+  await expect(button(page, "Publicar cambios")).toBeDisabled();
+});
+
+test("Publicar says what is missing when the stored post lost it somewhere else", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "rechazada", "admin");
+  const { id } = await saveComplete(admin.id);
+  await openPost(page, id);
+  await db.update(posts).set({ summary: "" });
+
+  await button(page, "Publicar").click();
+
+  await expect(
+    page.getByText("No se puede publicar. Falta: Bajada.").first(),
+  ).toBeVisible();
+  await expect(page.getByText("Borrador", { exact: true })).toBeVisible();
+  expect(await publishedTitles(id)).toEqual([]);
+});
+
+test("Publicar waits for what is typed and for a save on its way", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "publicar-lento", "admin");
+  const { id } = await saveComplete(admin.id);
+  await openPost(page, id);
+  const saves = await slowSaves(page);
+
+  await field(page, "Título").fill("Primero");
+  await expect.poll(() => saves.length).toBe(1);
+  await field(page, "Título").fill("Lo último");
+  await button(page, "Publicar").click();
+
+  await expect(button(page, "Espere Publicar")).toBeDisabled();
+  await expect(page.getByText("Nota publicada")).toBeVisible({
+    timeout: 12_000,
+  });
+  expect(await publishedTitles(id)).toEqual(["Lo último"]);
+});
+
+test("what is typed while a post is being published stays as an unpublished change", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "escribir-al-publicar", "admin");
+  const { id } = await saveComplete(admin.id);
+  await openPost(page, id);
+  const saves = await slowSaves(page);
+
+  await field(page, "Título").fill("Lo último");
+  await button(page, "Publicar").click();
+  await expect.poll(() => saves.length).toBe(1);
+  await field(page, "Título").fill("Lo último, y algo más");
+  await field(page, "Bajada").focus();
+
+  await expect(page.getByText("Nota publicada")).toBeVisible({
+    timeout: 12_000,
+  });
+  expect(await publishedTitles(id)).toEqual(["Lo último"]);
+  await expect(field(page, "Título")).toHaveValue("Lo último, y algo más");
+  await expect(page.getByText("Con cambios")).toBeVisible({ timeout: 12_000 });
+  expect(await saved(id)).toMatchObject({ title: "Lo último, y algo más" });
+});
+
+test("a double click on Publicar makes one version", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "doble-clic", "admin");
+  const { id } = await saveComplete(admin.id);
+  await openPost(page, id);
+
+  await button(page, "Publicar").dblclick();
+
+  await expect(page.getByText("Publicada", { exact: true })).toBeVisible();
+  expect(await publishedTitles(id)).toEqual(["Llueve en Loreto"]);
+});
+
+test("nothing is published when the save before it fails", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "publicar-falla", "admin");
+  const { id } = await saveComplete(admin.id);
+  await openPost(page, id);
+  await page.route("**/api/posts/*", (route) => route.abort());
+
+  await field(page, "Título").fill("Sin llegar");
+  await button(page, "Publicar").click();
+
+  await expect(
+    page.getByText("No se pudo guardar. Se reintentará.").first(),
+  ).toBeVisible();
+  await expect(button(page, "Publicar")).toBeEnabled();
+  expect(await publishedTitles(id)).toEqual([]);
+
+  await page.unroute("**/api/posts/*");
+  await button(page, "Publicar").click();
+  await expect(page.getByText("Nota publicada")).toBeVisible();
+  expect(await publishedTitles(id)).toEqual(["Sin llegar"]);
+});
+
+test("Publicar works after a title over its limit went back to the saved one", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "limite-publicar", "admin");
+  const { id } = await saveComplete(admin.id);
+  await openPost(page, id);
+  const failure = page.getByText("No se pudo guardar. Se reintentará.").first();
+
+  await field(page, "Título").fill("a".repeat(81));
+  await expect(failure).toBeVisible();
+  await button(page, "Publicar").click();
+  await expect(button(page, "Publicar")).toBeEnabled();
+  expect(await publishedTitles(id)).toEqual([]);
+
+  await field(page, "Título").fill("Llueve en Loreto");
+  await button(page, "Publicar").click();
+  await expect(page.getByText("Nota publicada")).toBeVisible();
+  expect(await publishedTitles(id)).toEqual(["Llueve en Loreto"]);
+});
+
+test("leaving while Publicar waits for a save publishes nothing, and says so", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "publicar-irse", "admin");
+  const { id } = await saveComplete(admin.id);
+  await openPost(page, id);
+  await slowSaves(page);
+
+  await field(page, "Título").fill("Las últimas palabras");
+  await button(page, "Publicar").click();
+  await trail(page).getByRole("link", { name: "Notas" }).click();
+  await expect(page).toHaveURL("/posts", { timeout: 2000 });
+
+  await expect(
+    page.getByText("Salió de la nota antes de que terminara.").first(),
+  ).toBeVisible();
+  expect(await readPost(id)).toMatchObject({
+    title: "Las últimas palabras",
+    publishedVersionId: null,
+  });
+
+  await page.getByRole("link", { name: "Las últimas palabras" }).click();
+  await button(page, "Publicar").click();
+  await expect(page.getByText("Nota publicada")).toBeVisible();
+});
+
+test("leaving once Publicar was sent still publishes, and the list says so", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "publicar-y-salir", "admin");
+  const { id } = await saveComplete(admin.id);
+  await openPost(page, id);
+  const sent = page.waitForRequest((request) => request.method() === "POST");
+  await page.route(`**/posts/${id}/edit`, async (route) => {
+    if (route.request().method() === "POST") {
+      await new Promise((done) => setTimeout(done, 1500));
+    }
+    await route.continue();
+  });
+
+  await button(page, "Publicar").click();
+  await sent;
+  await trail(page).getByRole("link", { name: "Notas" }).click();
+  await expect(page).toHaveURL("/posts");
+
+  await expect(page.getByText("Nota publicada")).toBeVisible();
+  await expect(page.getByRole("row").nth(1)).toContainText("Publicada");
+  expect(await publishedTitles(id)).toEqual(["Llueve en Loreto"]);
+});
+
+test("Descartar brings back what was published, and it stays", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "descartar", "admin");
+  const { id } = await saveComplete(admin.id, {
+    state: "changes",
+    published: { title: "Original", summary: "La publicada" },
+  });
+  const cine = await saveCategory({ name: "Cine", slug: "cine" });
+  await openPost(page, id);
+  await expect(page.getByText("Con cambios")).toBeVisible();
+  await page.getByRole("combobox", { name: "Agregar categoría" }).click();
+  await page.getByRole("option", { name: "Cine" }).click();
+  await page.keyboard.press("Escape");
+  await expect
+    .poll(async () => (await readPost(id)).categoryIds)
+    .toContain(cine.id);
+
+  await button(page, "Descartar").click();
+
+  await expect(page.getByText("Cambios descartados")).toBeVisible();
+  await expect(field(page, "Título")).toHaveValue("Original");
+  await expect(field(page, "Bajada")).toHaveValue("La publicada");
+  await expect(page.getByRole("button", { name: "Quitar Cine" })).toHaveCount(
+    0,
+  );
+  await expect(page.getByText("Publicada", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(field(page, "Título")).toHaveValue("Original");
+  await expect(page.getByText("Publicada", { exact: true })).toBeVisible();
+});
+
+for (const { when, travels } of [
+  { when: "on its way", travels: true },
+  { when: "typed and not sent yet", travels: false },
+]) {
+  test(`a save ${when} never undoes Descartar`, async ({ context, page }) => {
+    const admin = await logInBrowser(context, "descartar-antes", "admin");
+    const { id } = await saveComplete(admin.id, {
+      state: "changes",
+      published: { title: "Original" },
+    });
+    await openPost(page, id);
+    const saves = await slowSaves(page);
+    const landed = page.waitForResponse("**/api/posts/*");
+
+    await field(page, "Título").fill("Lo descartado");
+    if (travels) await expect.poll(() => saves.length).toBe(1);
+    await button(page, "Descartar").click();
+
+    await landed;
+    await expect(page.getByText("Cambios descartados")).toBeVisible();
+    expect(await readPost(id)).toMatchObject({
+      title: "Original",
+      hasChanges: false,
+    });
+    await expect(field(page, "Título")).toHaveValue("Original");
+  });
+}
+
+test("what is typed while Descartar waits is discarded too", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "descartar-lento", "admin");
+  const { id } = await saveComplete(admin.id, {
+    state: "changes",
+    published: { title: "Original" },
+  });
+  await openPost(page, id);
+  const saves = await slowSaves(page);
+
+  await field(page, "Título").fill("En camino");
+  await expect.poll(() => saves.length).toBe(1);
+  await field(page, "Título").fill("Esperando");
+  await button(page, "Descartar").click();
+  await field(page, "Título").fill("Escrito mientras descarta");
+  await field(page, "Bajada").focus();
+
+  await expect(page.getByText("Cambios descartados")).toBeVisible({
+    timeout: 12_000,
+  });
+  await expect(field(page, "Título")).toHaveValue("Original");
+  // Whatever was still waiting to be saved has gone by now.
+  await expect.poll(() => saves.length).toBe(3);
+  await page.waitForResponse("**/api/posts/*");
+  expect(await readPost(id)).toMatchObject({
+    title: "Original",
+    hasChanges: false,
+  });
+  await expect(field(page, "Título")).toHaveValue("Original");
+});
+
+test("a Descartar that fails keeps what was typed", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "descartar-falla", "admin");
+  const { id } = await saveComplete(admin.id, {
+    state: "changes",
+    published: { title: "Original" },
+  });
+  await openPost(page, id);
+  await page.route(`**/posts/${id}/edit`, (route) => route.abort());
+
+  await field(page, "Título").fill("Lo que escribí");
+  await button(page, "Descartar").click();
+
+  await expect(
+    page
+      .getByText("No se pudo completar el pedido. Inténtelo de nuevo.")
+      .first(),
+  ).toBeVisible();
+  await expect(field(page, "Título")).toHaveValue("Lo que escribí");
+  expect((await saved(id))?.title).toBe("Lo que escribí");
+});
+
+test("Despublicar makes the post a draft again, with its text", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "despublicar", "admin");
+  const { id } = await saveComplete(admin.id, {
+    state: "changes",
+    published: { title: "Original" },
+  });
+  await openPost(page, id);
+
+  await button(page, "Más acciones").focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("menuitem", { name: "Despublicar" }),
+  ).toBeFocused();
+  await page.route(`**/posts/${id}/edit`, async (route) => {
+    await new Promise((done) => setTimeout(done, 1000));
+    await route.continue();
+  });
+  await page.keyboard.press("Enter");
+  await expect(button(page, "Más acciones")).toBeDisabled();
+  await expect(button(page, "Más acciones")).toBeFocused();
+
+  await expect(page.getByText("Nota despublicada")).toBeVisible();
+  await expect(page.getByText("Borrador", { exact: true })).toBeVisible();
+  await expect(button(page, "Publicar")).toBeEnabled();
+  await expect(field(page, "Título")).toHaveValue("Llueve en Loreto");
+  expect((await readPost(id)).publishedVersionId).toBeNull();
+});
+
+test("on a phone Descartar is in the menu", async ({ context, page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const admin = await logInBrowser(context, "descartar-telefono", "admin");
+  const { id } = await saveComplete(admin.id, {
+    state: "changes",
+    published: { title: "Original" },
+  });
+  await page.goto(`/posts/${id}/edit`);
+  await expect(button(page, "Descartar")).toHaveCount(0);
+
+  await button(page, "Más acciones").click();
+  await expect(page.getByRole("menuitem")).toHaveText([
+    "Descartar",
+    "Despublicar",
+  ]);
+  await page.getByRole("menuitem", { name: "Descartar" }).click();
+
+  await expect(field(page, "Título")).toHaveValue("Original");
+});
+
+test("an Invitado writes on their draft and their published post, with no publishing buttons", async ({
+  context,
+  page,
+}) => {
+  const guest = await logInBrowser(context, "sin-publicar", "guest");
+  const { id } = await saveComplete(guest.id, { state: "published" });
+  const draft = await savePost({ authorId: guest.id, title: "Mi borrador" });
+  const actions = page.getByRole("button", {
+    name: /^(Publicar|Descartar|Despublicar|Más acciones|Enviar a revisión)/,
+  });
+
+  await openPost(page, draft.id);
+  await expect(page.getByText("Borrador", { exact: true })).toBeVisible();
+  await expect(actions).toHaveText([]);
+
+  await openPost(page, id);
+  await field(page, "Título").fill("Una corrección");
+  await expect(page.getByText("Con cambios")).toBeVisible();
+  await expect(actions).toHaveText([]);
+  expect(await publishedTitles(id)).toEqual(["Llueve en Loreto"]);
+});
+
+test("Publicar after the session ended goes to the login, with no error shown", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "publicar-sin-sesion", "admin");
+  const { id } = await saveComplete(admin.id);
+  await openPost(page, id);
+  // Kept outside the page, which the login replaces.
+  const told: string[] = [];
+  await page.exposeFunction("told", (text: string) => told.push(text));
+  await page.evaluate(() => {
+    const { told } = window as unknown as { told: (text: string) => void };
+    new MutationObserver(() => {
+      const text = document.body.innerText;
+      if (text.includes("No se pudo")) told(text);
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await context.clearCookies();
+
+  await button(page, "Publicar").click();
+
+  await expect(page).toHaveURL("/login");
+  await expect(page.getByRole("textbox")).toBeVisible();
+  expect(told).toEqual([]);
+  expect(await publishedTitles(id)).toEqual([]);
+});
+
+test("a Publicar that gets no answer never stops the saves typed after it", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "publicar-colgado", "admin");
+  const { id } = await saveComplete(admin.id);
+  await page.clock.install();
+  await openPost(page, id);
+  const sent = page.waitForRequest((request) => request.method() === "POST");
+  await page.route(`**/posts/${id}/edit`, () => undefined);
+
+  await button(page, "Publicar").click();
+  await sent;
+  await field(page, "Título").fill("Escrito después");
+  await field(page, "Bajada").focus();
+  await page.clock.fastForward(30_000);
+
+  await expect(
+    page
+      .getByText("No se pudo completar el pedido. Inténtelo de nuevo.")
+      .first(),
+  ).toBeVisible();
+  await expect
+    .poll(async () => (await saved(id))?.title)
+    .toBe("Escrito después");
+  await expect(button(page, "Publicar")).toBeEnabled();
+});
+
+test("the ··· menu left open is closed on coming back", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "menu-abierto", "admin");
+  const { id } = await saveComplete(admin.id, { state: "published" });
+  await page.goto("/posts");
+  await page.getByRole("link", { name: "Llueve en Loreto" }).click();
+  await expect(page).toHaveURL(`/posts/${id}/edit`);
+  await button(page, "Más acciones").click();
+  await expect(page.getByRole("menu")).toBeVisible();
+
+  await page.goBack();
+  await expect(page).toHaveURL("/posts");
+  await page.goForward();
+
+  await expect(page).toHaveURL(`/posts/${id}/edit`);
+  await expect(button(page, "Más acciones")).toBeVisible();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+});
+
+test("Publicar stays off until the page shows the post published, and keeps the focus", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "publicar-teclado", "admin");
+  const { id } = await saveComplete(admin.id);
+  await openPost(page, id);
+  const seen: string[] = [];
+  await page.exposeFunction("saw", (look: string) => seen.push(look));
+  await page.evaluate(() => {
+    const { saw } = window as unknown as { saw: (look: string) => void };
+    new MutationObserver(() => {
+      for (const shown of document.querySelectorAll("button")) {
+        if (!shown.textContent.startsWith("Publicar")) continue;
+        const isOff = shown.disabled || shown.ariaDisabled === "true";
+        saw(`${shown.textContent} ${isOff ? "off" : "on"}`);
+      }
+    }).observe(document.body, {
+      attributes: true,
+      childList: true,
+      subtree: true,
+    });
+  });
+
+  await button(page, "Publicar").focus();
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByText("Nota publicada")).toBeVisible();
+  await expect(button(page, "Publicar cambios")).toBeDisabled();
+  await expect(button(page, "Publicar cambios")).toBeFocused();
+  // On only before the press.
+  expect(seen.slice(seen.indexOf("Publicar off"))).not.toContain("Publicar on");
+});
+
+test("Publicar cambios answers right after typing, before anything is saved", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "publicar-enseguida", "admin");
+  const { id } = await saveComplete(admin.id, { state: "published" });
+  await openPost(page, id);
+
+  await field(page, "Título").fill("Corregida");
+  await button(page, "Publicar cambios").click({ timeout: 1000 });
+
+  await expect(page.getByText("Cambios publicados")).toBeVisible();
+  await expect(page.getByText("Publicada", { exact: true })).toBeVisible();
+  await expect(button(page, "Publicar cambios")).toBeDisabled();
+  expect(await publishedTitles(id)).toEqual(["Llueve en Loreto", "Corregida"]);
+});
+
+test("Publicar cambios and Descartar stay on from the first letter until the page says Con cambios", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "botones-listos", "admin");
+  const { id } = await saveComplete(admin.id, { state: "published" });
+  await openPost(page, id);
+  const landed = page.waitForResponse("**/api/posts/*");
+  // The page that comes after the save, held back.
+  await page.route(`**/posts/${id}/edit*`, async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.continue();
+  });
+
+  await field(page, "Título").fill("Corregida");
+  await field(page, "Bajada").focus();
+  await landed;
+
+  await expect(button(page, "Publicar cambios")).toBeEnabled({ timeout: 500 });
+  await expect(button(page, "Descartar")).toBeEnabled({ timeout: 500 });
+  await expect(page.getByText("Publicada", { exact: true })).toBeVisible();
+  await expect(page.getByText("Con cambios")).toBeVisible();
+  await expect(button(page, "Publicar cambios")).toBeEnabled();
+});
+
+for (const name of ["Publicar cambios", "Descartar"]) {
+  test(`${name} ends well when what was typed changes nothing`, async ({
+    context,
+    page,
+  }) => {
+    const admin = await logInBrowser(context, "sin-diferencia", "admin");
+    const { id } = await saveComplete(admin.id, { state: "published" });
+    await openPost(page, id);
+
+    // The save drops the spaces at the end.
+    await field(page, "Título").fill("Llueve en Loreto  ");
+    await button(page, name).click({ timeout: 1000 });
+
+    await expect(
+      page.getByText(/^Cambios (publicados|descartados)$/),
+    ).toBeVisible();
+    await expect(page.getByText("Publicada", { exact: true })).toBeVisible();
+    await expect(button(page, name)).toBeDisabled();
+    expect(await publishedTitles(id)).toEqual(["Llueve en Loreto"]);
+  });
+}

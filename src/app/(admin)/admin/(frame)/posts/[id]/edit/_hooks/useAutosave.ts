@@ -1,5 +1,5 @@
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, useTransition, type RefObject } from "react";
 import { useFormContext, useFormState } from "react-hook-form";
 import { useDebouncedCallback } from "use-debounce";
 
@@ -7,6 +7,8 @@ import { toast } from "@/components/ui/toast";
 import type { AutosaveValues, PostValues } from "@/lib/validation/posts";
 
 const toastId = "autosave";
+
+export const requestTimeout = 30_000;
 
 const failureTitles = {
   failed: "No se pudo guardar. Se reintentará.",
@@ -31,7 +33,7 @@ async function sendSave(id: number, values: AutosaveValues) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(values),
       // The next saves wait for this one, so a connection that hangs must end as a failure.
-      signal: AbortSignal.timeout(30_000),
+      signal: AbortSignal.timeout(requestTimeout),
     });
     if (ok) return "saved";
     if (status === 404) return "gone";
@@ -43,6 +45,7 @@ async function sendSave(id: number, values: AutosaveValues) {
 
 export function useAutosave(id: number, writerId: RefObject<number>) {
   const router = useRouter();
+  const [isRefreshing, startRefreshing] = useTransition();
   const {
     control,
     getValues,
@@ -57,11 +60,14 @@ export function useAutosave(id: number, writerId: RefObject<number>) {
   const isUnsaved = isDirty || isSubmitting || !!failure;
 
   // Each save waits for the one before, so an older one never lands on a newer one. Not useActionState, which would hold back leaving the page too.
-  const lastSave = useRef(Promise.resolve());
+  const lastSave = useRef(Promise.resolve(true));
 
   const save = useDebouncedCallback(
     () => {
-      if (!isUnsaved) return;
+      if (!isUnsaved) {
+        toast.close(toastId);
+        return;
+      }
 
       const submit = handleSubmit(
         async (parsed) => {
@@ -75,16 +81,19 @@ export function useAutosave(id: number, writerId: RefObject<number>) {
           if (outcome === "saved") {
             resetDefaultValues(typed);
             toast.close(toastId);
-            router.refresh();
-            return;
+            startRefreshing(() => router.refresh());
+            return true;
           }
           showFailure(outcome);
           // A post that is gone has nothing to retry.
           if (outcome !== "gone") setError("root.server", { type: outcome });
+          return false;
         },
         () => showFailure("failed"),
       );
-      lastSave.current = lastSave.current.then(() => submit());
+      lastSave.current = lastSave.current.then(
+        async () => (await submit()) ?? false,
+      );
     },
     2000,
     { maxWait: 10_000, flushOnExit: true },
@@ -100,5 +109,22 @@ export function useAutosave(id: number, writerId: RefObject<number>) {
     if (failure) save();
   }, [failure, save]);
 
-  return { save, isUnsaved };
+  // For what depends on the text saved: the saves asked for until now go before it, each with the text on screen when its turn comes, and the later ones go after it.
+  function afterSaving(change: (isSaved: boolean) => Promise<void>) {
+    const isOnItsWay = isSubmitting && !save.isPending();
+    if (isUnsaved && !isOnItsWay) {
+      save();
+      save.flush();
+    }
+    const done = lastSave.current.then((isSaved) =>
+      change(isSaved || !isUnsaved),
+    );
+    lastSave.current = done.then(
+      () => true,
+      () => true,
+    );
+    return done;
+  }
+
+  return { save, afterSaving, isUnsaved, isRefreshing };
 }

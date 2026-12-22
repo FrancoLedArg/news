@@ -1,5 +1,7 @@
 import * as z from "zod";
 
+import { slugify } from "@/utils/slugify";
+
 export const postIdSchema = z.coerce.number().pipe(z.int32().positive());
 
 export const titleMaxLength = 80;
@@ -36,10 +38,20 @@ export const autosaveSchema = postSchema.extend({
 
 export type AutosaveValues = z.infer<typeof autosaveSchema>;
 
+// What a post needs to be published, in the order of the form.
+export const publishParts = {
+  title: "Título",
+  summary: "Bajada",
+  categoryIds: "Una categoría",
+};
+
+export type PublishPart = keyof typeof publishParts;
+
 export function missingToPublish({ title, summary, categoryIds }: PostValues) {
-  return [
-    ...(title.trim() === "" ? (["title"] as const) : []),
-    ...(summary.trim() === "" ? (["summary"] as const) : []),
-    ...(categoryIds.length === 0 ? (["categoryIds"] as const) : []),
-  ];
+  const missing: PublishPart[] = [];
+  // The address is made from the title, so signs alone are not enough.
+  if (slugify(title) === "") missing.push("title");
+  if (summary.trim() === "") missing.push("summary");
+  if (categoryIds.length === 0) missing.push("categoryIds");
+  return missing;
 }

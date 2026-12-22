@@ -225,6 +225,9 @@ for (const [index, post] of seededPosts.entries()) {
   await savePost({
     authorId: post.author!.id,
     title: post.title,
+    summary: post.categories.length > 0 ? "Lo que se sabe hasta ahora." : "",
+    published:
+      post.state === "changes" ? { summary: "Las primeras noticias." } : {},
     categoryIds: post.categories.map((category) => category!.id),
     state: post.state,
     firstPublishedAt: daysAgo(index + 3),

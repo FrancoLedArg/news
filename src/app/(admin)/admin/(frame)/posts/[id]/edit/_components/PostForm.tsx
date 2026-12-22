@@ -14,22 +14,26 @@ import {
   type PostValues,
 } from "@/lib/validation/posts";
 
-import { Autosave } from "./Autosave";
+import type { State } from "../../../_components/PostState";
+
+import { PostEditor } from "./PostEditor";
 import { PostPanel } from "./PostPanel";
 import { PostPanelSheet } from "./PostPanelSheet";
 
 export function PostForm({
   id,
   staffId,
+  state,
   values,
   categoryOptions,
-  canCreateCategory,
+  isAdmin,
 }: {
   id: number;
   staffId: number;
+  state: State;
   values: PostValues;
   categoryOptions: SelectOption[];
-  canCreateCategory: boolean;
+  isAdmin: boolean;
 }) {
   const form = useForm<PostValues>({
     // Read once: each save refreshes the page, which must not undo what was just typed.
@@ -41,11 +45,17 @@ export function PostForm({
 
   return (
     <FormProvider {...form}>
-      <Autosave id={id} staffId={staffId} values={values}>
+      <PostEditor
+        id={id}
+        staffId={staffId}
+        state={state}
+        values={values}
+        canPublish={isAdmin}
+      >
         <div className="border-b px-4 py-2 sm:px-8 lg:hidden">
           <PostPanelSheet
             categoryOptions={categoryOptions}
-            canCreateCategory={canCreateCategory}
+            canCreateCategory={isAdmin}
           />
         </div>
         <div className="flex flex-1 items-start gap-12 px-4 sm:px-8">
@@ -73,12 +83,12 @@ export function PostForm({
           <aside className="sticky top-26 w-64 shrink-0 pt-6 max-lg:hidden">
             <PostPanel
               categoryOptions={categoryOptions}
-              canCreateCategory={canCreateCategory}
+              canCreateCategory={isAdmin}
               onPick={form.setFocus}
             />
           </aside>
         </div>
-      </Autosave>
+      </PostEditor>
     </FormProvider>
   );
 }

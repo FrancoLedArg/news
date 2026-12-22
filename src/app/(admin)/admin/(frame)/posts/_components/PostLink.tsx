@@ -2,19 +2,17 @@ import Link from "next/link";
 
 import { cn } from "@/lib/utils";
 
-// The link covers its whole row: a draft opens where it is written, a published post its summary.
+// The link covers its whole row.
 export function PostLink({
   post,
   className,
 }: {
-  post: { id: number; title: string; state: "draft" | "published" | "changes" };
+  post: { id: number; title: string };
   className?: string;
 }) {
   return (
     <Link
-      href={
-        post.state === "draft" ? `/posts/${post.id}/edit` : `/posts/${post.id}`
-      }
+      href={`/posts/${post.id}/edit`}
       className={cn(
         "type-label after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-foreground",
         className,

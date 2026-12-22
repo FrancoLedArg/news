@@ -1,9 +1,10 @@
 "use client";
 
 import type { SelectOption } from "@/components/form/MultiSelectField";
+import type { PublishPart } from "@/lib/validation/posts";
 
 import { PostCategories } from "./PostCategories";
-import { PublishChecklist, type PublishPart } from "./PublishChecklist";
+import { PublishChecklist } from "./PublishChecklist";
 
 export function PostPanel({
   categoryOptions,

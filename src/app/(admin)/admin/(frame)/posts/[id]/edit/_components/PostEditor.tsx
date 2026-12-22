@@ -6,26 +6,36 @@ import { useFormContext } from "react-hook-form";
 
 import type { PostValues } from "@/lib/validation/posts";
 
+import { PostState, type State } from "../../../_components/PostState";
 import { useAutosave } from "../_hooks/useAutosave";
 import { useUnsavedWarning } from "../_hooks/useUnsavedWarning";
 
-// The fields are its children, so its own state never renders them again.
-export function Autosave({
+import { PostActions } from "./PostActions";
+
+// The bar and, under it, the fields: they are its children, so its own state never renders them again.
+export function PostEditor({
   id,
   staffId,
+  state,
   values,
+  canPublish,
   children,
 }: {
   id: number;
   staffId: number;
+  state: State;
   values: PostValues;
+  canPublish: boolean;
   children: ReactNode;
 }) {
   const { bfcacheId } = useRouter();
   const { reset } = useFormContext<PostValues>();
   // Not the prop: a refresh gives the page to whoever is logged in now, and the text is still of who wrote it.
   const writerId = useRef(staffId);
-  const { save, isUnsaved } = useAutosave(id, writerId);
+  const { save, afterSaving, isUnsaved, isRefreshing } = useAutosave(
+    id,
+    writerId,
+  );
   useUnsavedWarning(isUnsaved);
 
   const openedAs = useRef(bfcacheId);
@@ -42,6 +52,19 @@ export function Autosave({
   return (
     // Leaving a field saves at once, so what is done next never overtakes the text.
     <div className="flex flex-1 flex-col" onBlur={() => save.flush()}>
+      <div className="sticky top-12 z-20 flex h-14 items-center justify-between gap-3 bg-background px-4 sm:px-8">
+        <span className="type-body-sm text-muted-foreground">
+          <PostState state={state} />
+        </span>
+        {canPublish ? (
+          <PostActions
+            id={id}
+            state={state}
+            hasNewText={isUnsaved || isRefreshing}
+            afterSaving={afterSaving}
+          />
+        ) : null}
+      </div>
       {children}
     </div>
   );

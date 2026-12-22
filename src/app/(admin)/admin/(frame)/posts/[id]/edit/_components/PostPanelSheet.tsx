@@ -12,10 +12,13 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { missingToPublish, type PostValues } from "@/lib/validation/posts";
+import {
+  missingToPublish,
+  type PostValues,
+  type PublishPart,
+} from "@/lib/validation/posts";
 
 import { PostPanel } from "./PostPanel";
-import type { PublishPart } from "./PublishChecklist";
 
 export function PostPanelSheet({
   categoryOptions,
