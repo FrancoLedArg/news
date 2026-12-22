@@ -25,7 +25,7 @@ import { getAuthorOptions } from "@/data/staff";
 import { requireAuth } from "@/lib/auth/requireAuth";
 
 import { NewPostButton } from "./_components/NewPostButton";
-import { PostCategories } from "./_components/PostCategories";
+import { CategoryNames } from "./_components/CategoryNames";
 import { PostCover } from "./_components/PostCover";
 import { PostFilters } from "./_components/PostFilters";
 import { PostLink } from "./_components/PostLink";
@@ -119,7 +119,7 @@ export default async function PostsPage({
                       </TableCell>
                       <TableCell>
                         <PostLink post={post} className="block truncate" />
-                        <PostCategories categories={post.categories} />
+                        <CategoryNames categories={post.categories} />
                       </TableCell>
                       {isAdmin ? (
                         <TableCell className="truncate text-foreground-soft max-lg:hidden">
@@ -145,7 +145,7 @@ export default async function PostsPage({
                     <PostCover className="mt-0.5 w-20 self-start" />
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       <PostLink post={post} className="line-clamp-2" />
-                      <PostCategories categories={post.categories} />
+                      <CategoryNames categories={post.categories} />
                       <div className="flex items-center justify-between gap-2 type-body-sm">
                         <PostState state={post.state} />
                         <span className="text-muted-foreground">

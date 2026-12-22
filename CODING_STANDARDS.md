@@ -51,14 +51,15 @@ One tool for each job (ADR 0025 says why); versions and Context7 IDs are in `doc
 ## Where things go
 
 - `src/app/` holds the routes, in two groups: `(site)` and `(admin)/admin`. Route folders and URLs are in English.
-- A route keeps what only it uses in its private folders: `_components/`, `_hooks/`, `_utils/`. What two or more routes use moves up to `src/components/`, `src/hooks/` or `src/utils/`. There are no folders that group by topic.
+- A route keeps what only it uses in its private folders: `_components/`, `_hooks/`, `_utils/`. What two or more routes use moves up to `src/components/`, `src/hooks/` or `src/utils/`. There are no folders that group by topic, except `src/components/form/`.
+- `src/components/form/` holds the parts forms are made of (`TextField`, `MultiSelectField`, `CharacterCount`). A shared field takes `name` and knows no form; what belongs to one screen is put together in its route (`PostCategories`).
 - A list's controls are shared components in `src/components/`. The search and the order each read and write their own URL param; the pages show the number the page gives them. The filter controls take a value and report a change, and a component of the route (`PostFilters`) writes the filters to the URL.
 - The params every list has are defined in `src/utils/listSearchParams.ts`; those of one list, with the loader its page reads, in `_utils/searchParams.ts` of its route.
 - `src/actions/<thing>/<action>.ts` holds every server action (`posts/createPost.ts`, `categories/deleteCategory.ts`).
 - `src/app/api/` holds the route handlers: Better Auth's, and `posts/[id]/route.ts`, the posts' autosave.
 - `src/lib/` holds each library's setup (`db/` with the schema and migrations, `auth/`, the next-safe-action client) and `validation/<thing>.ts`, the zod schemas that an action and its form both import.
 - `src/data/<thing>.ts` holds every read a page shows (`getPostsList`, `getCategory`): Next's Data Access Layer.
-- `src/components/ui/` holds shadcn's components and `src/components/react-bits/` holds React Bits Pro's, both as their installer writes them. shadcn's are then restyled to `docs/admin-design.md` in their classes and `cva` variants only, keeping their names and props. Two exceptions, approved by Franco: `ui/spinner.tsx`, whose installed Hugeicons version failed the type check, and `ui/pagination.tsx`, whose page links are Next's `Link` with the button's classes, as shadcn's Next.js note shows, because Base UI's Button makes a link read as a button.
+- `src/components/ui/` holds shadcn's components and `src/components/react-bits/` holds React Bits Pro's, both as their installer writes them. shadcn's are then restyled to `docs/admin-design.md` in their classes and `cva` variants only, keeping their names and props, and their texts are in Spanish. Two exceptions, approved by Franco: `ui/spinner.tsx`, whose installed Hugeicons version failed the type check, and `ui/pagination.tsx`, whose page links are Next's `Link` with the button's classes, as shadcn's Next.js note shows, because Base UI's Button makes a link read as a button.
 - `src/env.ts` holds the settings, and `next.config.ts` imports it so a missing value fails the build. `drizzle.config.ts` sits at the repo root.
 
 ## Reading and writing data

@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
+import { requestFailedMessage } from "@/utils/requestFailedMessage";
 
 export function DeleteCategoryCard({ id, name }: { id: number; name: string }) {
   const router = useRouter();
@@ -42,9 +43,7 @@ export function DeleteCategoryCard({ id, name }: { id: number; name: string }) {
       setIsOpen(false);
       toast.add({
         type: "error",
-        title:
-          error.serverError ??
-          "No se pudo completar el pedido. Inténtelo de nuevo.",
+        title: error.serverError ?? requestFailedMessage,
         priority: "high",
       });
     },
@@ -105,9 +104,7 @@ export function DeleteCategoryCard({ id, name }: { id: number; name: string }) {
                 disabled={isWaiting}
                 onClick={() => execute()}
               >
-                {isWaiting ? (
-                  <Spinner data-icon="inline-start" aria-label="Espere" />
-                ) : null}
+                {isWaiting ? <Spinner data-icon="inline-start" /> : null}
                 Eliminar
               </AlertDialogAction>
             </AlertDialogFooter>

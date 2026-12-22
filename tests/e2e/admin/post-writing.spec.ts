@@ -259,6 +259,71 @@ test("a failed save says so, keeps the text and saves it when it can", async ({
     .toBe("Escrito sin conexión");
 });
 
+test("a save after the session ended says so, keeps the text and saves it after logging in again", async ({
+  context,
+  page,
+}) => {
+  const guest = await logInBrowser(context, "sesion-terminada", "guest");
+  const { id } = await savePost({ authorId: guest.id, title: "Antes" });
+  await openPost(page, id);
+  const cookies = await context.cookies();
+  await context.clearCookies();
+
+  await field(page, "Título").fill("Escrito sin sesión");
+
+  const notice = page.getByText(
+    "Su sesión terminó. Entre de nuevo en otra pestaña para guardar la nota.",
+  );
+  await expect(notice.first()).toBeVisible();
+  await expect(field(page, "Título")).toHaveValue("Escrito sin sesión");
+  expect((await saved(id))?.title).toBe("Antes");
+
+  await context.addCookies(cookies);
+  await expect
+    .poll(async () => (await saved(id))?.title)
+    .toBe("Escrito sin sesión");
+  // Sooner than the notice closes by itself.
+  await expect(notice).toHaveCount(0, { timeout: 2000 });
+  await expect(field(page, "Título")).toHaveValue("Escrito sin sesión");
+});
+
+test("what one person wrote is never saved as another who logs in on the same browser", async ({
+  context,
+  page,
+}) => {
+  const guest = await logInBrowser(context, "autora", "guest");
+  const { id } = await savePost({ authorId: guest.id, title: "Antes" });
+  await openPost(page, id);
+  const cookies = await context.cookies();
+  await logInBrowser(context, "otra-persona", "admin");
+  const refused = () =>
+    page.waitForResponse(
+      (response) =>
+        response.url().endsWith(`/api/posts/${id}`) &&
+        response.status() === 401,
+    );
+
+  const firstTry = refused();
+  await field(page, "Título").fill("De la autora");
+  await firstTry;
+  await expect(
+    page.getByText("Su sesión terminó. Entre de nuevo").first(),
+  ).toBeVisible();
+
+  // Opened again, the page comes from the other person's session.
+  await trail(page).getByRole("link", { name: "Notas" }).click();
+  await expect(page).toHaveURL("/posts");
+  await page.getByRole("link", { name: "Antes" }).click();
+  await expect(page).toHaveURL(`/posts/${id}/edit`);
+  await expect(field(page, "Título")).toHaveValue("De la autora");
+  await refused();
+  expect((await saved(id))?.title).toBe("Antes");
+
+  await context.clearCookies();
+  await context.addCookies(cookies);
+  await expect.poll(async () => (await saved(id))?.title).toBe("De la autora");
+});
+
 test("a save that fails after leaving says so, and is retried on coming back", async ({
   context,
   page,

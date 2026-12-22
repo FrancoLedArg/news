@@ -3,9 +3,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormProvider, useForm } from "react-hook-form";
 
-import type { CategoryOption } from "@/components/CategoriesField";
-import { GrowingTextareaField } from "@/components/GrowingTextareaField";
-import { TextField } from "@/components/TextField";
+import type { SelectOption } from "@/components/form/MultiSelectField";
+import { GrowingTextareaField } from "@/components/form/GrowingTextareaField";
+import { TextField } from "@/components/form/TextField";
 import { FieldGroup } from "@/components/ui/field";
 import {
   postSchema,
@@ -20,13 +20,15 @@ import { PostPanelSheet } from "./PostPanelSheet";
 
 export function PostForm({
   id,
+  staffId,
   values,
   categoryOptions,
   canCreateCategory,
 }: {
   id: number;
+  staffId: number;
   values: PostValues;
-  categoryOptions: CategoryOption[];
+  categoryOptions: SelectOption[];
   canCreateCategory: boolean;
 }) {
   const form = useForm<PostValues>({
@@ -39,7 +41,7 @@ export function PostForm({
 
   return (
     <FormProvider {...form}>
-      <Autosave id={id} values={values}>
+      <Autosave id={id} staffId={staffId} values={values}>
         <div className="border-b px-4 py-2 sm:px-8 lg:hidden">
           <PostPanelSheet
             categoryOptions={categoryOptions}

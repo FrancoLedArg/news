@@ -17,7 +17,7 @@ export function FrameTrail({
   steps: { label: string; href?: string }[];
 }) {
   return (
-    <Breadcrumb aria-label="Ruta" className="min-w-0">
+    <Breadcrumb className="min-w-0">
       <BreadcrumbList className="flex-nowrap">
         {steps.map((step, index) => (
           <Fragment key={step.href ?? step.label}>

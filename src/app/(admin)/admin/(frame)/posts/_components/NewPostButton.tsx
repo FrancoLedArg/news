@@ -10,6 +10,7 @@ import { createPost } from "@/actions/posts/createPost";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
+import { requestFailedMessage } from "@/utils/requestFailedMessage";
 
 export function NewPostButton() {
   const router = useRouter();
@@ -21,9 +22,7 @@ export function NewPostButton() {
     onError: ({ error }) => {
       toast.add({
         type: "error",
-        title:
-          error.serverError ??
-          "No se pudo completar el pedido. Inténtelo de nuevo.",
+        title: error.serverError ?? requestFailedMessage,
         priority: "high",
       });
     },
@@ -33,7 +32,7 @@ export function NewPostButton() {
   return (
     <Button disabled={isWaiting} onClick={() => execute()}>
       {isWaiting ? (
-        <Spinner data-icon="inline-start" aria-label="Espere" />
+        <Spinner data-icon="inline-start" />
       ) : (
         <HugeiconsIcon
           icon={Add01Icon}

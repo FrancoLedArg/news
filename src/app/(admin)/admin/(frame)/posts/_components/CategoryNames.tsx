@@ -1,4 +1,4 @@
-export function PostCategories({
+export function CategoryNames({
   categories,
 }: {
   categories: { name: string }[];

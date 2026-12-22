@@ -6,7 +6,7 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { postCategories, posts } from "@/lib/db/schema";
-import { postIdSchema, postSchema } from "@/lib/validation/posts";
+import { autosaveSchema, postIdSchema } from "@/lib/validation/posts";
 
 // Not a server action: Next sends those to the page on screen, and this save can outlive its page.
 export async function PATCH(
@@ -25,10 +25,14 @@ export async function PATCH(
   const { data: id } = postIdSchema.safeParse((await params).id);
   if (!id) return new Response(null, { status: 404 });
 
-  const { data: values } = postSchema.safeParse(
+  const { data: values } = autosaveSchema.safeParse(
     await request.json().catch(() => null),
   );
   if (!values) return new Response(null, { status: 400 });
+  // Not a permission: what one person wrote is never saved as another who logged in since.
+  if (values.staffId !== Number(session.user.id)) {
+    return new Response(null, { status: 401 });
+  }
   const { title, summary, body } = values;
 
   const isSaved = await db.transaction(async (tx) => {

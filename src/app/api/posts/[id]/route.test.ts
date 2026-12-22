@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/authSchema";
 import { categories, posts, postVersions } from "@/lib/db/schema";
@@ -32,10 +33,15 @@ async function save(
 ) {
   const sent = new Headers(await headers());
   if (origin) sent.set("origin", origin);
+  const session = await auth.api.getSession({ headers: sent });
+  const staffId = Number(session?.user.id ?? 1);
   const request = new Request(`http://admin.localhost:3000/api/posts/${id}`, {
     method: "PATCH",
     headers: sent,
-    body: typeof body === "string" ? body : JSON.stringify(body),
+    body:
+      typeof body === "string"
+        ? body
+        : JSON.stringify({ staffId, ...(body as object) }),
   });
   const { status } = await PATCH(request, {
     params: Promise.resolve({ id: String(id) }),
@@ -358,6 +364,24 @@ describe("PATCH /api/posts/[id]", () => {
 
     expect((await savedPost(id)).title).toBe("Antes");
   });
+
+  it.each(["guest", "admin"] as const)(
+    "refuses what someone else wrote once another person (%s) has logged in, and changes nothing",
+    async (role) => {
+      const writer = await saveStaff("autora@botica.test", "guest");
+      const { id } = await savePost({ authorId: writer.id, title: "Antes" });
+      await logInToRequest("otra@botica.test", role);
+
+      const result = await save(id, {
+        ...empty,
+        title: "De la autora",
+        staffId: Number(writer.id),
+      });
+
+      expect(result).toBe(401);
+      expect((await savedPost(id)).title).toBe("Antes");
+    },
+  );
 
   it.each([
     ["the public site", "http://localhost:3000"],

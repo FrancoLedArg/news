@@ -7,7 +7,7 @@ import { useId, useLayoutEffect, useTransition } from "react";
 import { FormProvider } from "react-hook-form";
 
 import { updateCategory } from "@/actions/categories/updateCategory";
-import { CategoryFields } from "@/components/CategoryFields";
+import { CategoryFields } from "@/components/form/CategoryFields";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -23,6 +23,7 @@ import {
   categorySchema,
   type CategoryValues,
 } from "@/lib/validation/categories";
+import { requestFailedMessage } from "@/utils/requestFailedMessage";
 
 export function EditCategoryCard({
   id,
@@ -48,9 +49,7 @@ export function EditCategoryCard({
             if (error.validationErrors) return;
             toast.add({
               type: "error",
-              title:
-                error.serverError ??
-                "No se pudo completar el pedido. Inténtelo de nuevo.",
+              title: error.serverError ?? requestFailedMessage,
               priority: "high",
             });
           },
@@ -88,9 +87,7 @@ export function EditCategoryCard({
         </CardContent>
         <CardFooter className="justify-end">
           <Button type="submit" form={formId} disabled={isWaiting}>
-            {isWaiting ? (
-              <Spinner data-icon="inline-start" aria-label="Espere" />
-            ) : null}
+            {isWaiting ? <Spinner data-icon="inline-start" /> : null}
             Guardar
           </Button>
         </CardFooter>

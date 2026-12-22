@@ -75,7 +75,7 @@ export function CodeStep({
         )}
       />
       <Button type="submit" size="lg" disabled={isWaiting}>
-        {isWaiting && <Spinner data-icon="inline-start" aria-label="Espere" />}
+        {isWaiting && <Spinner data-icon="inline-start" />}
         Ingresar
       </Button>
       <div className="flex flex-wrap justify-between gap-3">

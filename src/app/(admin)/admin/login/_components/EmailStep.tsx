@@ -1,6 +1,6 @@
 "use client";
 
-import { TextField } from "@/components/TextField";
+import { TextField } from "@/components/form/TextField";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
@@ -19,7 +19,7 @@ export function EmailStep({ isWaiting }: { isWaiting: boolean }) {
         disabled={isWaiting}
       />
       <Button type="submit" size="lg" disabled={isWaiting}>
-        {isWaiting && <Spinner data-icon="inline-start" aria-label="Espere" />}
+        {isWaiting && <Spinner data-icon="inline-start" />}
         Enviar código
       </Button>
     </FieldGroup>

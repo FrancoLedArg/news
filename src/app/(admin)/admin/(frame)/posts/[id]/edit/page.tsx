@@ -32,6 +32,7 @@ export default async function EditPostPage({
       <PostForm
         key={id}
         id={id}
+        staffId={Number(session.user.id)}
         values={values}
         categoryOptions={categoryOptions}
         canCreateCategory={session.user.role === "admin"}

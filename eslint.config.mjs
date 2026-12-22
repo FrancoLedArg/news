@@ -87,7 +87,7 @@ const stackAlternatives = [
 const fieldControls = {
   regex: "(^|/)components/ui/(input|textarea|input-group)$",
   message:
-    "Controls are shared components in @/components: a form's fields read useFormContext (TextField), a list's controls their URL param (SearchField).",
+    "Controls are shared components: a form's fields, in @/components/form, read useFormContext (TextField); a list's controls, in @/components, their URL param (SearchField).",
 };
 
 const databaseInPages = {
