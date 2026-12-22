@@ -29,6 +29,13 @@ export const postSchema = z.object({
 
 export type PostValues = z.infer<typeof postSchema>;
 
+// Who had the page open, to tell when someone else has logged in since.
+export const autosaveSchema = postSchema.extend({
+  staffId: z.int32().positive(),
+});
+
+export type AutosaveValues = z.infer<typeof autosaveSchema>;
+
 export function missingToPublish({ title, summary, categoryIds }: PostValues) {
   return [
     ...(title.trim() === "" ? (["title"] as const) : []),

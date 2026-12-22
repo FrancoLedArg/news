@@ -7,7 +7,7 @@ import {
   type FieldValues,
 } from "react-hook-form";
 
-import { CharacterCount } from "@/components/CharacterCount";
+import { CharacterCount } from "@/components/form/CharacterCount";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useFieldError } from "@/hooks/useFieldError";

@@ -1,5 +1,5 @@
-import { TextareaField } from "@/components/TextareaField";
-import { TextField } from "@/components/TextField";
+import { TextareaField } from "@/components/form/TextareaField";
+import { TextField } from "@/components/form/TextField";
 import { FieldGroup } from "@/components/ui/field";
 import {
   descriptionMaxLength,

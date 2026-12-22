@@ -1,10 +1,8 @@
 "use client";
 
-import {
-  CategoriesField,
-  type CategoryOption,
-} from "@/components/CategoriesField";
+import type { SelectOption } from "@/components/form/MultiSelectField";
 
+import { PostCategories } from "./PostCategories";
 import { PublishChecklist, type PublishPart } from "./PublishChecklist";
 
 export function PostPanel({
@@ -12,16 +10,13 @@ export function PostPanel({
   canCreateCategory,
   onPick,
 }: {
-  categoryOptions: CategoryOption[];
+  categoryOptions: SelectOption[];
   canCreateCategory: boolean;
   onPick: (part: PublishPart) => void;
 }) {
   return (
     <div className="flex flex-col gap-8">
-      <CategoriesField
-        options={categoryOptions}
-        canCreate={canCreateCategory}
-      />
+      <PostCategories options={categoryOptions} canCreate={canCreateCategory} />
       <PublishChecklist onPick={onPick} />
     </div>
   );

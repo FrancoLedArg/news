@@ -25,8 +25,9 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { categorySchema } from "@/lib/validation/categories";
+import { requestFailedMessage } from "@/utils/requestFailedMessage";
 
-import { CategoryFields } from "./CategoryFields";
+import { CategoryFields } from "./form/CategoryFields";
 
 const emptyCategory = { name: "", description: "" };
 
@@ -52,9 +53,7 @@ export function NewCategoryDialog({
           if (error.validationErrors) return;
           toast.add({
             type: "error",
-            title:
-              error.serverError ??
-              "No se pudo completar el pedido. Inténtelo de nuevo.",
+            title: error.serverError ?? requestFailedMessage,
             priority: "high",
           });
         },
@@ -101,9 +100,7 @@ export function NewCategoryDialog({
             Cancelar
           </DialogClose>
           <Button type="submit" form={formId} disabled={action.isPending}>
-            {action.isPending ? (
-              <Spinner data-icon="inline-start" aria-label="Espere" />
-            ) : null}
+            {action.isPending ? <Spinner data-icon="inline-start" /> : null}
             Crear
           </Button>
         </DialogFooter>

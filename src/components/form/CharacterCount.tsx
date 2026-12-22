@@ -7,7 +7,7 @@ import {
   type FieldValues,
 } from "react-hook-form";
 
-import { LimitCount } from "@/components/LimitCount";
+import { LimitCount } from "@/components/form/LimitCount";
 
 export function CharacterCount<T extends FieldValues>({
   id,

@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 
-import type { CategoryOption } from "@/components/CategoriesField";
+import type { SelectOption } from "@/components/form/MultiSelectField";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -21,7 +21,7 @@ export function PostPanelSheet({
   categoryOptions,
   canCreateCategory,
 }: {
-  categoryOptions: CategoryOption[];
+  categoryOptions: SelectOption[];
   canCreateCategory: boolean;
 }) {
   const { control, setFocus } = useFormContext<PostValues>();

@@ -29,13 +29,11 @@ export function ListPagination({
     serialize(`${pathname}?${searchParams}`, { page });
 
   return (
-    <Pagination aria-label="Páginas" className="mx-0 w-auto">
+    <Pagination className="mx-0 w-auto">
       <PaginationContent>
         <PaginationItem>
           <PaginationPrevious
             href={pageHref(currentPage - 1)}
-            text="Anterior"
-            aria-label="Página anterior"
             aria-disabled={currentPage <= 1 || undefined}
             className="aria-disabled:pointer-events-none aria-disabled:text-foreground/40"
           />
@@ -53,8 +51,6 @@ export function ListPagination({
         <PaginationItem>
           <PaginationNext
             href={pageHref(currentPage + 1)}
-            text="Siguiente"
-            aria-label="Página siguiente"
             aria-disabled={currentPage >= pageCount || undefined}
             className="aria-disabled:pointer-events-none aria-disabled:text-foreground/40"
           />
