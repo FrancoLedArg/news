@@ -4,6 +4,7 @@ import { cache } from "react";
 
 import { requireAuth } from "@/lib/auth/requireAuth";
 import { db } from "@/lib/db";
+import { maxTrashedPosts } from "@/lib/validation/posts";
 import { alphabetical } from "@/utils/alphabetical";
 import { slugify } from "@/utils/slugify";
 
@@ -94,6 +95,27 @@ export async function getPostsList({
   };
 }
 
+export async function getTrashedPosts() {
+  const { user } = await requireAuth();
+
+  return db.query.posts.findMany({
+    columns: { id: true, title: true, trashedAt: true },
+    with: {
+      author: { columns: { name: true } },
+      categories: {
+        columns: { name: true },
+        orderBy: (table) => alphabetical(table.name),
+      },
+    },
+    where: {
+      ...(user.role !== "admin" && { authorId: Number(user.id) }),
+      trashedAt: { isNotNull: true },
+    },
+    orderBy: { trashedAt: "desc", id: "desc" },
+    limit: maxTrashedPosts,
+  });
+}
+
 // Cached for the request: a post's writing page and its trail both read it.
 export const getPost = cache(async (id: number) => {
   const { user } = await requireAuth();
@@ -109,6 +131,7 @@ export const getPost = cache(async (id: number) => {
     with: { categories: { columns: { id: true }, orderBy: { id: "asc" } } },
     where: {
       id,
+      trashedAt: { isNull: true },
       ...(user.role !== "admin" && { authorId: Number(user.id) }),
     },
   });

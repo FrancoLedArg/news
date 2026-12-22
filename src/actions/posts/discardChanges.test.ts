@@ -103,6 +103,19 @@ describe("discardChanges", () => {
     expect(updateTag).not.toHaveBeenCalled();
   });
 
+  it("refuses a post in the Papelera, and changes nothing", async () => {
+    const admin = await logInToRequest("admin@botica.test", "admin");
+    const { id } = await savePostWithChanges(admin.id);
+    await db.update(posts).set({ trashedAt: new Date() });
+    const before = await readPost(id);
+
+    expect(await discardChanges(id)).toEqual({
+      serverError: "La nota ya no existe.",
+    });
+    expect(await readPost(id)).toEqual(before);
+    expect(updateTag).not.toHaveBeenCalled();
+  });
+
   it("refuses an Invitado on their own post, and changes nothing", async () => {
     const guest = await logInToRequest("invitado@botica.test", "guest");
     const { id } = await savePostWithChanges(guest.id);

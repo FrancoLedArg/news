@@ -32,7 +32,7 @@ export function PostEditor({
   const { reset } = useFormContext<PostValues>();
   // Not the prop: a refresh gives the page to whoever is logged in now, and the text is still of who wrote it.
   const writerId = useRef(staffId);
-  const { save, afterSaving, isUnsaved, isRefreshing } = useAutosave(
+  const { save, afterSaving, onTrashed, isUnsaved, isRefreshing } = useAutosave(
     id,
     writerId,
   );
@@ -56,12 +56,15 @@ export function PostEditor({
         <span className="type-body-sm text-muted-foreground">
           <PostState state={state} />
         </span>
-        {canPublish ? (
+        {/* An Invitado may only trash a draft, so a published post has nothing for them here. */}
+        {canPublish || state === "draft" ? (
           <PostActions
             id={id}
             state={state}
+            canPublish={canPublish}
             hasNewText={isUnsaved || isRefreshing}
             afterSaving={afterSaving}
+            onTrashed={onTrashed}
           />
         ) : null}
       </div>

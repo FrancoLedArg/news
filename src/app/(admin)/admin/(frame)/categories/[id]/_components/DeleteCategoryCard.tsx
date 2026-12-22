@@ -29,6 +29,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { requestFailedMessage } from "@/utils/requestFailedMessage";
+import { showErrorToast } from "@/utils/showErrorToast";
 
 export function DeleteCategoryCard({ id, name }: { id: number; name: string }) {
   const router = useRouter();
@@ -41,19 +42,11 @@ export function DeleteCategoryCard({ id, name }: { id: number; name: string }) {
     },
     onError: ({ error }) => {
       setIsOpen(false);
-      toast.add({
-        type: "error",
-        title: error.serverError ?? requestFailedMessage,
-        priority: "high",
-      });
+      showErrorToast(error.serverError ?? requestFailedMessage);
     },
     onNavigation: ({ navigationKind }) => {
       if (navigationKind !== "notFound") return;
-      toast.add({
-        type: "error",
-        title: "La categoría ya no existe.",
-        priority: "high",
-      });
+      showErrorToast("La categoría ya no existe.");
       startLeaving(() => router.push("/categories"));
     },
   });
