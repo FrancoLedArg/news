@@ -13,12 +13,12 @@ Everything in the repo (code, comments, docs, commits, issues) is in English. Te
 - `docs/design-sources.md`: the picked design and the old grills, piece by piece.
 - `docs/libraries.md`: each package's pinned version and Context7 ID.
 - `docs/running-the-app.md`: how to run the app, its database and its tests.
-- Code: routes in `src/app/(site)/` and `src/app/(admin)/admin/`, server actions in `src/actions/`, zod schemas in `src/lib/validation/`, database reads in `src/data/`, shared parts in `src/components/` (shadcn in `ui/`). The full layout is in `CODING_STANDARDS.md`, Where things go.
+- Code: routes in `src/app/(site)/` and `src/app/(admin)/admin/`, server actions in `src/actions/`, route handlers in `src/app/api/`, zod schemas in `src/lib/validation/`, database reads in `src/data/`, shared parts in `src/components/` (shadcn in `ui/`). The full layout is in `CODING_STANDARDS.md`, Where things go.
 - Issues and specs: GitHub Issues for FrancoLedArg/news, through the `gh` CLI (`docs/agents/issue-tracker.md`, labels in `docs/agents/triage-labels.md`).
 
 ## Library docs
 
-Before writing code that uses a library, read the docs for its pinned version: the library's own skill when one is installed (`safe-action-*` for next-safe-action, `react-hook-form`, `drizzle`, `nuqs`), otherwise Context7 (rule in `.claude/rules/context7.md`).
+Before writing code or proposing a solution, ask: **is there a documented way?** Search the docs of the tools in the stack for that goal and use the documented way whenever one exists. Read the docs for the pinned version: the library's own skill when one is installed (`safe-action-*` for next-safe-action, `react-hook-form`, `drizzle`, `nuqs`), otherwise Context7 (rule in `.claude/rules/context7.md`).
 
 ## React code
 
@@ -26,7 +26,12 @@ Before writing or reviewing a component or hook, load the `vercel-react-best-pra
 
 ## Saving work
 
-Each ticket is built on its own branch, made from `rewrite` while the rewrite lasts; once the rewrite is merged into `main`, tickets branch from `main`. When `pnpm check` passes and the review is done, leave the work uncommitted: Franco reads the diff first. His questions and comments on it are a conversation: answer them, and edit once he says to. A retro runs `/retro`: it proposes changes, and Franco accepts each before any file changes. Commit, push and merge only when he says so. Never commit with `--no-verify`: fix what fails.
+A spec is built in one `/implement-spec` run, and Franco tries the feature on screen instead of reading its diffs (ADR 0027):
+
+- Each ticket has its own branch and worktree (`docs/running-the-app.md`, Several copies at once). It is merged into the run's integration branch, made from `rewrite` while the rewrite lasts and from `main` after, once `pnpm check` passes and the reviews of `CODING_STANDARDS.md`, Building a ticket, are done for that ticket. After each merge `pnpm check` passes on the integration branch too.
+- The run ends with a report: how to open the feature, what was not checked, every text the agents wrote themselves, and the issues left for Franco. The integration branch is merged into `rewrite` when he says so, after trying it.
+
+In any other session, commit, push and merge only when Franco says so. His questions and comments are a conversation: answer them, and edit once he says to. A retro runs `/retro`: it proposes changes, and Franco accepts each before any file changes. Never commit with `--no-verify`: fix what fails.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

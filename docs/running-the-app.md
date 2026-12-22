@@ -36,6 +36,21 @@ pnpm dev                              # starts PostgreSQL (127.0.0.1:5432), appl
 - The git pre-commit hook runs `pnpm check`; when every staged file is `.md`, it runs only `prettier --check` on them. `pnpm install` turns it on (`core.hooksPath` set to `.githooks`). Never skip it with `--no-verify`: fix what fails.
 - Tests: `pnpm test:int` (Vitest, every `*.test.ts` in `src/` and `tests/`) and `pnpm test:e2e` (Playwright, `tests/e2e/`, one file per screen). Playwright starts its own `pnpm dev` on `PORT`, default 3001, and runs the files in `tests/e2e/site/` on `localhost` and those in `tests/e2e/admin/` on `admin.localhost`. Each empties and migrates a test database of its own before it runs, never your dev data (Vitest also empties every table after each test file): the `.env` database's name plus `_test` for Vitest (`news_test`) and `_e2e` for Playwright (`news_e2e`). Next.js allows one `pnpm dev` per folder, so stop yours before running browser tests in the same folder.
 
+## Several copies at once
+
+Tickets built in parallel each need a worktree with its own database and port, or their tests empty each other's tables. In a new worktree:
+
+```
+ln -s ~/.config/news/.env .env
+pnpm install --frozen-lockfile
+export PORT=3111                      # another one for each worktree; 3000, 3001 and 3100 are taken
+export DATABASE_URL="$(node --env-file=.env -e 'const url = new URL(process.env.DATABASE_URL); url.pathname = "/news_" + process.argv[1]; console.log(url.href)' "$PORT")"
+```
+
+- Both `export` lines go before every `pnpm test:int`, `pnpm test:e2e` or `pnpm dev`: a new shell forgets them. The tests make `news_3111_test` and `news_3111_e2e` by themselves.
+- `pnpm check` needs neither: it sets its own database and port, and copies that run it at once take turns. A run takes about 5 minutes plus the wait, so start it in the background.
+- When the ticket is merged, remove the worktree and its databases: `docker compose exec -T postgres dropdb -U news --if-exists news_3111_test`, and the same for `news_3111_e2e`.
+
 ## Before launch
 
 Steps only a person can do, once, before the real site opens:
