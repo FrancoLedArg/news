@@ -166,6 +166,48 @@ test("search finds titles without minding accents, capitals or symbols, and stay
   await expect(titles(page)).toHaveCount(2);
 });
 
+test("the search can be typed in only once it searches", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "buscar-al-abrir", "admin");
+  await savePost({ authorId: admin.id, title: "Política de precios" });
+  await savePost({ authorId: admin.id, title: "Lluvia" });
+  let startPage = () => {};
+  const pageStarts = new Promise<void>((resolve) => {
+    startPage = resolve;
+  });
+  await page.route("**/_next/static/**/*.js", async (route) => {
+    await pageStarts;
+    await route.continue();
+  });
+  await page.goto("/posts", { waitUntil: "commit" });
+  const search = page.getByRole("searchbox", { name: "Buscar notas" });
+
+  const typing = search.pressSequentially("POLITICA");
+  await expect(titles(page)).toHaveText(["Lluvia", "Política de precios"]);
+  startPage();
+  await typing;
+
+  await expect(page).toHaveURL("/posts?q=POLITICA");
+  await expect(search).toHaveValue("POLITICA");
+  await expect(titles(page)).toHaveText(["Política de precios"]);
+});
+
+test("while the page starts, the search shows what the address searches", async ({
+  context,
+  page,
+}) => {
+  await logInBrowser(context, "buscar-al-cargar", "admin");
+  await page.route("**/_next/static/**/*.js", (route) => route.abort());
+
+  await page.goto("/posts?q=poli", { waitUntil: "commit" });
+
+  const search = page.getByPlaceholder("Buscar por título");
+  await expect(search).toHaveValue("poli");
+  await expect(search).toBeDisabled();
+});
+
 test("Filtros picks a state, several categories and several authors, in the address, and the button counts them", async ({
   context,
   page,
@@ -373,6 +415,39 @@ test("20 posts fit on a page, and the pages keep the filters", async ({
   await page.getByRole("searchbox", { name: "Buscar notas" }).fill("nota 1");
   await expect(page).toHaveURL("/posts?state=published&q=nota+1");
   await expect(titles(page)).toHaveCount(10);
+});
+
+test("a search from page 2 leaves that page, even on a busy computer", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "buscar-desde-2", "admin");
+  for (let i = 1; i <= 21; i++) {
+    await savePost({ authorId: admin.id, title: `Nota ${i}` });
+  }
+  // A busy computer takes a moment between setting one timer and the next.
+  await page.addInitScript(() => {
+    const setTimer = window.setTimeout;
+    window.setTimeout = ((...timer: Parameters<typeof setTimer>) => {
+      const id = setTimer(...timer);
+      const end = performance.now() + 10;
+      while (timer[1] && performance.now() < end);
+      return id;
+    }) as typeof setTimer;
+  });
+  await page.goto("/posts?page=2");
+  await expect(titles(page)).toHaveCount(1);
+  const searchedPages: (string | null)[] = [];
+  page.on("request", (request) => {
+    const params = new URL(request.url()).searchParams;
+    if (params.has("q")) searchedPages.push(params.get("page"));
+  });
+
+  await page.getByRole("searchbox", { name: "Buscar notas" }).fill("nota 21");
+
+  await expect(page).toHaveURL("/posts?q=nota+21");
+  await expect(titles(page)).toHaveText(["Nota 21"]);
+  expect(searchedPages).not.toContain("2");
 });
 
 test("the page marked is the one on screen while a search is on its way", async ({

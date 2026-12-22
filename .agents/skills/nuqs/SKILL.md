@@ -20,7 +20,7 @@ The review does the same from the diff: it names the page each part follows, and
 
 ## The example to copy
 
-The posts list. `src/utils/listSearchParams.ts` defines the params every list has, and `posts/_utils/searchParams.ts` adds the posts' filters and the loader the page reads. `SearchField` and `OrderMenu` each write their own param; `PostFilters` writes the filters and hands plain values to the controls inside it.
+The posts list. `src/utils/listSearchParams.ts` defines the params every list has, and `posts/_utils/searchParams.ts` adds the posts' filters and the loader the page reads. `SearchInput` (inside `SearchField`) and `OrderMenu` each write their own param; `PostFilters` writes the filters and hands plain values to the controls inside it.
 
 ## Cases
 
@@ -31,7 +31,7 @@ The posts list. `src/utils/listSearchParams.ts` defines the params every list ha
 | What counts as a valid value | `parsers/making-your-own`: `createParser`, whose `parse` runs a zod schema and gives `null` when it fails. The built-in number and text parsers accept any number or text |
 | One value of a fixed list | `parsers/built-in`, "Literals" |
 | Several values, the param repeated | `parsers/built-in`, "Native Arrays" |
-| A control that writes its param | `batching`, "useQueryStates", with `page: null` in the same call, so the list goes back to its first page. Controls that share one component also share one function that writes their param and clears `page`, as `PostFilters` does ("Multiple updates") |
+| A control that writes its param | `batching`, "useQueryStates", with `page: null` in the same call, so the list goes back to its first page; in a debounced call `page` is written first, because each param has a timer of its own. Controls that share one component also share one function that writes their param and clears `page`, as `PostFilters` does ("Multiple updates") |
 | Clearing several params | `batching`, the tip under "Options": pass `null` to the setter |
 | A search that waits while someone types | `options`, "Debounce": on the call; at once when the field is emptied or Enter is pressed |
 | What a server-rendered part shows, such as the page marked in the pagination | A prop from the page. A nuqs hook changes at once, before the rows do |
@@ -39,7 +39,7 @@ The posts list. `src/utils/listSearchParams.ts` defines the params every list ha
 | A change Back undoes | `options`, "History" |
 | A link that changes a param | `utilities`, "Base parameter": `createSerializer` over the current URL |
 | The library's setup | `adapters`, "App router"; options for every param, `options`, "Global defaults override" |
-| The Suspense boundary the hooks need | `troubleshooting`; the segment's `loading.tsx` is the boundary |
+| The Suspense boundary the hooks need | `troubleshooting`; the segment's `loading.tsx` is the boundary. `SearchField` has one more, for React's `browser` |
 
 ## What the pages don't warn about loudly
 

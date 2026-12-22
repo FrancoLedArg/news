@@ -2,8 +2,10 @@
 
 import { Search01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { debounce, useQueryStates } from "nuqs";
+import { useQueryState } from "nuqs";
+import { Suspense } from "react";
 
+import { SearchInput } from "@/components/SearchInput";
 import {
   InputGroup,
   InputGroupAddon,
@@ -20,37 +22,26 @@ export function SearchField({
   placeholder: string;
   className?: string;
 }) {
-  const [{ q }, setParams] = useQueryStates({
-    q: listSearchParams.q,
-    page: listSearchParams.page,
-  });
+  const [q] = useQueryState("q", listSearchParams.q);
 
   return (
     <InputGroup className={className}>
       <InputGroupAddon>
         <HugeiconsIcon icon={Search01Icon} strokeWidth={2} aria-hidden />
       </InputGroupAddon>
-      <InputGroupInput
-        type="search"
-        aria-label={label}
-        placeholder={placeholder}
-        maxLength={50}
-        value={q}
-        onChange={(event) =>
-          setParams(
-            { q: event.target.value, page: null },
-            {
-              limitUrlUpdates:
-                event.target.value === "" ? undefined : debounce(300),
-            },
-          )
+      <Suspense
+        fallback={
+          <InputGroupInput
+            type="search"
+            placeholder={placeholder}
+            value={q}
+            disabled
+            aria-hidden
+          />
         }
-        onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            void setParams({ q: event.currentTarget.value, page: null });
-          }
-        }}
-      />
+      >
+        <SearchInput label={label} placeholder={placeholder} />
+      </Suspense>
     </InputGroup>
   );
 }
