@@ -69,6 +69,7 @@ export async function getPostsList({
       },
       with: {
         author: { columns: { name: true } },
+        cover: { columns: { filename: true } },
         categories: {
           columns: { name: true },
           orderBy: (table) => alphabetical(table.name),
@@ -102,11 +103,15 @@ export const getPost = cache(async (id: number) => {
     columns: {
       title: true,
       summary: true,
+      caption: true,
       body: true,
       publishedVersionId: true,
       hasChanges: true,
     },
-    with: { categories: { columns: { id: true }, orderBy: { id: "asc" } } },
+    with: {
+      categories: { columns: { id: true }, orderBy: { id: "asc" } },
+      cover: { columns: { id: true, filename: true, alt: true } },
+    },
     where: {
       id,
       ...(user.role !== "admin" && { authorId: Number(user.id) }),
@@ -117,6 +122,8 @@ export const getPost = cache(async (id: number) => {
   return {
     title: post.title,
     summary: post.summary,
+    cover: post.cover,
+    caption: post.caption,
     body: post.body ?? "",
     categoryIds: post.categories.map((category) => category.id),
     state: postState(post),

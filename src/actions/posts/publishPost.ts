@@ -35,6 +35,8 @@ export const publishPost = adminActionClient
         columns: {
           title: true,
           summary: true,
+          coverImageId: true,
+          caption: true,
           body: true,
           slug: true,
           firstPublishedAt: true,
@@ -42,17 +44,20 @@ export const publishPost = adminActionClient
         },
         with: {
           categories,
+          cover: { columns: { id: true, filename: true, alt: true } },
           publishedVersion: { columns: { id: true }, with: { categories } },
         },
         where: { id },
       });
       if (!post) returnServerError("La nota ya no existe.");
 
-      const { title, summary, body } = post;
+      const { title, summary, coverImageId, caption, body } = post;
       const categoryIds = post.categories.map((category) => category.id);
       const missing = missingToPublish({
         title,
         summary,
+        cover: post.cover,
+        caption,
         body: body ?? "",
         categoryIds,
       });
@@ -72,6 +77,8 @@ export const publishPost = adminActionClient
           postId: id,
           title,
           summary,
+          coverImageId,
+          caption,
           body,
           createdById: Number(ctx.auth.user.id),
         })
