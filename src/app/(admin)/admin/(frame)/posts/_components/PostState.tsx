@@ -6,7 +6,9 @@ const labels = {
   changes: "Con cambios",
 };
 
-export function PostState({ state }: { state: keyof typeof labels }) {
+export type State = keyof typeof labels;
+
+export function PostState({ state }: { state: State }) {
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
       <span

@@ -1,0 +1,60 @@
+"use server";
+
+import { and, eq, notInArray } from "drizzle-orm";
+import { updateTag } from "next/cache";
+import { returnServerError } from "next-safe-action";
+
+import { db } from "@/lib/db";
+import { postCategories, posts } from "@/lib/db/schema";
+import { adminActionClient } from "@/lib/safeAction";
+import { postIdSchema } from "@/lib/validation/posts";
+
+export const discardChanges = adminActionClient
+  .bindArgsSchemas([postIdSchema])
+  .action(async ({ bindArgsParsedInputs: [id] }) => {
+    const values = await db.transaction(async (tx) => {
+      const [post] = await tx
+        .select({ publishedVersionId: posts.publishedVersionId })
+        .from(posts)
+        .where(eq(posts.id, id))
+        .for("update");
+      if (!post) returnServerError("La nota ya no existe.");
+
+      const published =
+        post.publishedVersionId &&
+        (await tx.query.postVersions.findFirst({
+          columns: { title: true, summary: true, body: true },
+          with: {
+            categories: { columns: { id: true }, orderBy: { id: "asc" } },
+          },
+          where: { id: post.publishedVersionId },
+        }));
+      if (!published) returnServerError("La nota no está publicada.");
+
+      const { categories, ...content } = published;
+      const categoryIds = categories.map((category) => category.id);
+      await tx
+        .update(posts)
+        .set({ ...content, hasChanges: false })
+        .where(eq(posts.id, id));
+      // Only what differs: deleting a row to insert it again can deadlock with its category being deleted.
+      await tx
+        .delete(postCategories)
+        .where(
+          and(
+            eq(postCategories.postId, id),
+            notInArray(postCategories.categoryId, categoryIds),
+          ),
+        );
+      await tx
+        .insert(postCategories)
+        .values(categoryIds.map((categoryId) => ({ postId: id, categoryId })))
+        .onConflictDoNothing();
+
+      return { ...content, body: content.body ?? "", categoryIds };
+    });
+
+    updateTag("posts");
+    // The form was filled once, so it takes the published text from here.
+    return values;
+  });

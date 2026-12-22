@@ -7,15 +7,14 @@ import { useFormContext, useWatch } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { missingToPublish, type PostValues } from "@/lib/validation/posts";
+import {
+  missingToPublish,
+  publishParts,
+  type PostValues,
+  type PublishPart,
+} from "@/lib/validation/posts";
 
-const parts = [
-  { name: "title", label: "Título" },
-  { name: "summary", label: "Bajada" },
-  { name: "categoryIds", label: "Una categoría" },
-] as const;
-
-export type PublishPart = (typeof parts)[number]["name"];
+const parts = Object.keys(publishParts) as PublishPart[];
 
 export function PublishChecklist({
   onPick,
@@ -41,7 +40,7 @@ export function PublishChecklist({
         </span>
       </div>
       <ul aria-labelledby={headingId} className="-mx-2 flex flex-col">
-        {parts.map(({ name, label }) => (
+        {parts.map((name) => (
           <li key={name}>
             <Button
               variant="ghost"
@@ -60,7 +59,7 @@ export function PublishChecklist({
                 className={cn(missing.includes(name) && "text-foreground/40")}
               />
               <span>
-                {label}{" "}
+                {publishParts[name]}{" "}
                 <span className="sr-only">
                   {missing.includes(name) ? "(falta)" : "(listo)"}
                 </span>
