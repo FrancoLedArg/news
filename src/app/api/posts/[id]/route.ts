@@ -1,11 +1,11 @@
 import { isDeepStrictEqual } from "node:util";
 
-import { and, eq, notInArray } from "drizzle-orm";
+import { and, eq, isNull, notInArray } from "drizzle-orm";
 import { headers } from "next/headers";
 
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { postCategories, posts } from "@/lib/db/schema";
+import { images, postCategories, posts } from "@/lib/db/schema";
 import { autosaveSchema, postIdSchema } from "@/lib/validation/posts";
 
 // Not a server action: Next sends those to the page on screen, and this save can outlive its page.
@@ -35,7 +35,7 @@ export async function PATCH(
   if (values.staffId !== Number(session.user.id)) {
     return new Response(null, { status: 401 });
   }
-  const { title, summary, body } = values;
+  const { title, summary, caption, body } = values;
 
   const isSaved = await db.transaction(async (tx) => {
     const [saved] = await tx
@@ -44,7 +44,7 @@ export async function PATCH(
         publishedVersionId: posts.publishedVersionId,
       })
       .from(posts)
-      .where(eq(posts.id, id))
+      .where(and(eq(posts.id, id), isNull(posts.trashedAt)))
       .for("update");
     const isAllowed =
       session.user.role === "admin" ||
@@ -60,17 +60,43 @@ export async function PATCH(
     });
     const categoryIds = picked.map((category) => category.id);
 
+    // Nor a photo deleted since; the lock keeps the night clean-up from deleting it before it is saved.
+    const [cover] = values.cover
+      ? await tx
+          .select({ id: images.id })
+          .from(images)
+          .where(
+            and(
+              eq(images.id, values.cover.id),
+              eq(images.filename, values.cover.filename),
+            ),
+          )
+          .for("key share")
+      : [];
+
     const published =
       saved.publishedVersionId &&
       (await tx.query.postVersions.findFirst({
-        columns: { title: true, summary: true, body: true },
+        columns: {
+          title: true,
+          summary: true,
+          coverImageId: true,
+          caption: true,
+          body: true,
+        },
         with: {
           categories: { columns: { id: true }, orderBy: { id: "asc" } },
         },
         where: { id: saved.publishedVersionId },
       }));
 
-    const content = { title, summary, body };
+    const content = {
+      title,
+      summary,
+      coverImageId: cover?.id ?? null,
+      caption,
+      body,
+    };
     await tx
       .update(posts)
       .set({

@@ -3,10 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/authSchema";
-import { categories, posts, postVersions } from "@/lib/db/schema";
+import { categories, images, posts, postVersions } from "@/lib/db/schema";
 import { emptyBody } from "@/lib/validation/postBody";
 
 import { saveCategory } from "../../../tests/helpers/categories";
+import { saveImage } from "../../../tests/helpers/images";
 import { logInToRequest } from "../../../tests/helpers/nextRequest";
 import { readPost, savePost, textBody } from "../../../tests/helpers/posts";
 import { saveStaff } from "../../../tests/helpers/testAuth";
@@ -19,14 +20,17 @@ vi.mock("next/cache", () => ({ updateTag: vi.fn() }));
 let admin: { id: string };
 let cultura: { id: number };
 let cine: { id: number };
+let cover: { id: number };
 
 beforeEach(async () => {
   await db.delete(posts);
+  await db.delete(images);
   await db.delete(categories);
   await db.delete(user);
   admin = await logInToRequest("admin@botica.test", "admin");
   cultura = await saveCategory({ name: "Cultura", slug: "cultura" });
   cine = await saveCategory({ name: "Cine", slug: "cine" });
+  cover = await saveImage();
   vi.mocked(updateTag).mockClear();
 });
 
@@ -42,6 +46,8 @@ describe("publishPost", () => {
       title: "¡Llueve en Añatuya!",
       summary: "Cayeron 80 milímetros.",
       body: textBody("El texto"),
+      coverImageId: cover.id,
+      caption: "La plaza",
       categoryIds: [cultura.id, cine.id],
     });
     const before = new Date();
@@ -60,6 +66,8 @@ describe("publishPost", () => {
           title: "¡Llueve en Añatuya!",
           summary: "Cayeron 80 milímetros.",
           body: textBody("El texto"),
+          coverImageId: cover.id,
+          caption: "La plaza",
           categoryIds: [cultura.id, cine.id],
           createdById: Number(admin.id),
         },
@@ -71,17 +79,20 @@ describe("publishPost", () => {
     expect(refreshedTags().sort()).toEqual(["categories", "posts"]);
   });
 
-  it("publishes a post without a text, which may be empty", async () => {
+  it("publishes a post without a text or a caption, which may be empty", async () => {
     const { id } = await savePost({
       authorId: admin.id,
       title: "Llueve",
       summary: "En Loreto",
+      coverImageId: cover.id,
       categoryIds: [cultura.id],
     });
 
     expect(await publishPost(id)).toEqual({});
 
-    expect((await readPost(id)).versions).toMatchObject([{ body: emptyBody }]);
+    expect((await readPost(id)).versions).toMatchObject([
+      { body: emptyBody, caption: "" },
+    ]);
   });
 
   it.each([
@@ -91,8 +102,12 @@ describe("publishPost", () => {
     [{ summary: "" }, "No se puede publicar. Falta: Bajada."],
     [{ categoryIds: [] }, "No se puede publicar. Falta: Una categoría."],
     [
-      { title: "", summary: "", categoryIds: [] },
-      "No se puede publicar. Falta: Título, Bajada, Una categoría.",
+      { coverImageId: undefined },
+      "No se puede publicar. Falta: Foto de portada.",
+    ],
+    [
+      { title: "", summary: "", categoryIds: [], coverImageId: undefined },
+      "No se puede publicar. Falta: Título, Bajada, Una categoría, Foto de portada.",
     ],
   ])(
     "refuses a post with %j, says what is missing and changes nothing",
@@ -101,6 +116,7 @@ describe("publishPost", () => {
         authorId: admin.id,
         title: "Llueve",
         summary: "En Loreto",
+        coverImageId: cover.id,
         categoryIds: [cultura.id],
         ...missing,
       });
@@ -120,6 +136,7 @@ describe("publishPost", () => {
         authorId: admin.id,
         title,
         summary: "En Loreto",
+        coverImageId: cover.id,
         categoryIds: [cultura.id],
       });
       await publishPost(id);
@@ -138,6 +155,7 @@ describe("publishPost", () => {
       authorId: admin.id,
       title: "Lluvia",
       summary: "En Loreto",
+      coverImageId: cover.id,
       categoryIds: [cultura.id],
     };
     const saved = [];
@@ -166,6 +184,7 @@ describe("publishPost", () => {
         authorId: admin.id,
         title: "Corregida",
         summary: "La bajada",
+        coverImageId: cover.id,
         body: textBody("El texto"),
         categoryIds: [cultura.id],
         state: "changes",
@@ -231,6 +250,7 @@ describe("publishPost", () => {
       authorId: admin.id,
       title: "Otro título",
       summary: "La bajada",
+      coverImageId: cover.id,
       categoryIds: [cultura.id],
       slug: "el-primero",
       state: "published",
@@ -257,12 +277,31 @@ describe("publishPost", () => {
     expect(updateTag).not.toHaveBeenCalled();
   });
 
+  it("refuses a complete post in the Papelera, and changes nothing", async () => {
+    const { id } = await savePost({
+      authorId: admin.id,
+      title: "Llueve",
+      summary: "En Loreto",
+      coverImageId: cover.id,
+      categoryIds: [cultura.id],
+      trashedAt: new Date(),
+    });
+    const before = await readPost(id);
+
+    expect(await publishPost(id)).toEqual({
+      serverError: "La nota ya no existe.",
+    });
+    expect(await readPost(id)).toEqual(before);
+    expect(updateTag).not.toHaveBeenCalled();
+  });
+
   it("refuses an Invitado, on their own post too, and changes nothing", async () => {
     const guest = await logInToRequest("invitado@botica.test", "guest");
     const { id } = await savePost({
       authorId: guest.id,
       title: "Llueve",
       summary: "En Loreto",
+      coverImageId: cover.id,
       categoryIds: [cultura.id],
     });
     const before = await readPost(id);

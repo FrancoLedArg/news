@@ -61,6 +61,8 @@ export function useAutosave(id: number, writerId: RefObject<number>) {
 
   // Each save waits for the one before, so an older one never lands on a newer one. Not useActionState, which would hold back leaving the page too.
   const lastSave = useRef(Promise.resolve(true));
+  // Until this page is opened again: a save that comes late says nothing, and its text waits in the form for Deshacer.
+  const isTrashed = useRef(false);
 
   const save = useDebouncedCallback(
     () => {
@@ -84,12 +86,16 @@ export function useAutosave(id: number, writerId: RefObject<number>) {
             startRefreshing(() => router.refresh());
             return true;
           }
-          showFailure(outcome);
-          // A post that is gone has nothing to retry.
-          if (outcome !== "gone") setError("root.server", { type: outcome });
+          if (!isTrashed.current) showFailure(outcome);
+          // A post that is gone has nothing to retry, unless Deshacer brings it back.
+          if (outcome !== "gone" || isTrashed.current) {
+            setError("root.server", { type: outcome });
+          }
           return false;
         },
-        () => showFailure("failed"),
+        () => {
+          if (!isTrashed.current) showFailure("failed");
+        },
       );
       lastSave.current = lastSave.current.then(
         async () => (await submit()) ?? false,
@@ -103,6 +109,11 @@ export function useAutosave(id: number, writerId: RefObject<number>) {
     () => subscribe({ formState: { values: true }, callback: () => save() }),
     [subscribe, save],
   );
+
+  // Before the retry below: on coming back the post is out of the Papelera, and a save that fails must say so.
+  useEffect(() => {
+    isTrashed.current = false;
+  }, []);
 
   // Also on coming back to the page, whose effects stop while it is hidden.
   useEffect(() => {
@@ -126,5 +137,10 @@ export function useAutosave(id: number, writerId: RefObject<number>) {
     return done;
   }
 
-  return { save, afterSaving, isUnsaved, isRefreshing };
+  function onTrashed() {
+    isTrashed.current = true;
+    toast.close(toastId);
+  }
+
+  return { save, afterSaving, onTrashed, isUnsaved, isRefreshing };
 }

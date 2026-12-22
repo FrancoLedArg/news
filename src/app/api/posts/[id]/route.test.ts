@@ -5,10 +5,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/authSchema";
-import { categories, posts, postVersions } from "@/lib/db/schema";
+import { categories, images, posts, postVersions } from "@/lib/db/schema";
 import { emptyBody } from "@/lib/validation/postBody";
 
 import { saveCategory } from "../../../../../tests/helpers/categories";
+import { saveImage } from "../../../../../tests/helpers/images";
 import {
   headers,
   logInToRequest,
@@ -25,7 +26,14 @@ vi.mock(
 );
 vi.mock("next/cache", () => ({ updateTag: vi.fn() }));
 
-const empty = { title: "", summary: "", body: emptyBody, categoryIds: [] };
+const empty = {
+  title: "",
+  summary: "",
+  cover: null,
+  caption: "",
+  body: emptyBody,
+  categoryIds: [],
+};
 
 async function save(
   id: number | string,
@@ -52,6 +60,7 @@ async function save(
 
 beforeEach(async () => {
   await db.delete(posts);
+  await db.delete(images);
   await db.delete(categories);
   await db.delete(user);
   vi.mocked(updateTag).mockClear();
@@ -79,9 +88,12 @@ describe("PATCH /api/posts/[id]", () => {
       categoryIds: [cultura.id, cine.id],
     });
 
+    const photo = await saveImage();
     const result = await save(id, {
       title: "  Llueve en Loreto ",
       summary: " Cayeron 80 milímetros. ",
+      cover: photo,
+      caption: " La plaza, bajo el agua. ",
       body: textBody("Primer párrafo.", "Segundo párrafo."),
       categoryIds: [cine.id, interior.id],
     });
@@ -90,6 +102,8 @@ describe("PATCH /api/posts/[id]", () => {
     expect(await savedPost(id)).toMatchObject({
       title: "Llueve en Loreto",
       summary: "Cayeron 80 milímetros.",
+      coverImageId: photo.id,
+      caption: "La plaza, bajo el agua.",
       body: textBody("Primer párrafo.", "Segundo párrafo."),
       categoryIds: [cine.id, interior.id],
       hasChanges: false,
@@ -106,6 +120,8 @@ describe("PATCH /api/posts/[id]", () => {
       title: "Un título",
       summary: "Una bajada",
       body: textBody("Un texto"),
+      coverImageId: (await saveImage()).id,
+      caption: "Un epígrafe",
       categoryIds: [cultura.id],
     });
 
@@ -114,6 +130,8 @@ describe("PATCH /api/posts/[id]", () => {
     expect(await savedPost(id)).toMatchObject({
       title: "",
       summary: "",
+      coverImageId: null,
+      caption: "",
       body: emptyBody,
       categoryIds: [],
     });
@@ -376,11 +394,12 @@ describe("PATCH /api/posts/[id]", () => {
     const longest = {
       title: "a".repeat(80),
       summary: "b".repeat(200),
+      caption: "d".repeat(300),
       body: textBody("c".repeat(100_000)),
       categoryIds,
     };
 
-    expect(await save(id, longest)).toBe(204);
+    expect(await save(id, { ...empty, ...longest })).toBe(204);
 
     expect(await savedPost(id)).toMatchObject(longest);
   });
@@ -393,6 +412,14 @@ describe("PATCH /api/posts/[id]", () => {
     {
       why: "a summary over 200 characters",
       input: { summary: "a".repeat(201) },
+    },
+    {
+      why: "a caption over 300 characters",
+      input: { caption: "a".repeat(301) },
+    },
+    {
+      why: "a cover that is not a photo's ID",
+      input: { cover: { id: "1; drop table images" } },
     },
     {
       why: "more than 20 categories",
@@ -428,6 +455,45 @@ describe("PATCH /api/posts/[id]", () => {
     });
   });
 
+  it("keeps the rest when the photo was deleted meanwhile", async () => {
+    const guest = await logInToRequest("invitado@botica.test", "guest");
+    const photo = await saveImage();
+    await db.delete(images);
+    const { id } = await savePost({ authorId: guest.id });
+
+    const result = await save(id, {
+      ...empty,
+      title: "No se pierde",
+      cover: photo,
+    });
+
+    expect(result).toBe(204);
+    expect(await savedPost(id)).toMatchObject({
+      title: "No se pierde",
+      coverImageId: null,
+    });
+  });
+
+  it("saves no cover for another photo's ID without its file name", async () => {
+    const guest = await logInToRequest("invitado@botica.test", "guest");
+    const mine = await saveImage();
+    const others = await saveImage({ alt: "De un borrador ajeno" });
+    const { id } = await savePost({ authorId: guest.id });
+
+    const result = await save(id, {
+      ...empty,
+      title: "Contando",
+      cover: { ...mine, id: others.id },
+    });
+
+    expect(result).toBe(204);
+    expect(await savedPost(id)).toMatchObject({
+      title: "Contando",
+      coverImageId: null,
+    });
+    expect(await save(id, { ...empty, cover: { id: others.id } })).toBe(400);
+  });
+
   describe("on a published post", () => {
     async function publishedPost() {
       const admin = await logInToRequest("admin@botica.test", "admin");
@@ -437,20 +503,25 @@ describe("PATCH /api/posts/[id]", () => {
         title: "Publicada",
         summary: "La bajada",
         body: textBody("El texto"),
+        caption: "El epígrafe",
         categoryIds: [cultura.id, cine.id],
       };
+      const cover = await saveImage();
       const { id } = await savePost({
         ...saved,
+        coverImageId: cover.id,
         authorId: admin.id,
         state: "published",
       });
-      return { id, saved, cultura, cine };
+      return { id, saved: { ...saved, cover }, cultura, cine };
     }
 
     it.each([
       ["title", { title: "Otra" }],
       ["summary", { summary: "Otra" }],
       ["text", { body: textBody("Otro") }],
+      ["cover", { cover: null }],
+      ["caption", { caption: "Otro" }],
       ["categories", { categoryIds: [] }],
     ])(
       "records that it differs when the %s changes, and makes no version",
@@ -528,6 +599,19 @@ describe("PATCH /api/posts/[id]", () => {
 
     expect(await save(id, { ...empty, title: "Tarde" })).toBe(404);
     expect(await db.$count(posts)).toBe(0);
+  });
+
+  it("refuses a post in the Papelera, and changes nothing", async () => {
+    const admin = await logInToRequest("admin@botica.test", "admin");
+    const { id } = await savePost({
+      authorId: admin.id,
+      title: "Original",
+      trashedAt: new Date(),
+    });
+    const before = await savedPost(id);
+
+    expect(await save(id, { ...empty, title: "Tarde" })).toBe(404);
+    expect(await savedPost(id)).toEqual(before);
   });
 
   it.each(["abc", "0", "99999999999"])(

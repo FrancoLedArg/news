@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { user } from "@/lib/db/authSchema";
 import {
   categories,
+  images,
   postCategories,
   posts,
   postVersionCategories,
@@ -13,6 +14,7 @@ import {
 import { slugify } from "@/utils/slugify";
 
 import { saveCategory } from "../../../tests/helpers/categories";
+import { saveImage } from "../../../tests/helpers/images";
 import { savePost } from "../../../tests/helpers/posts";
 import { saveStaff } from "../../../tests/helpers/testAuth";
 
@@ -67,6 +69,18 @@ describe("the posts tables", () => {
     await expect(
       db.delete(categories).where(eq(categories.id, category.id)),
     ).rejects.toThrow();
+  });
+
+  it("refuse deleting a photo only an old version uses", async () => {
+    const author = await saveStaff("autor@botica.test");
+    const { id } = await saveImage();
+    await savePost({
+      authorId: author.id,
+      state: "changes",
+      published: { coverImageId: id },
+    });
+
+    await expect(db.delete(images)).rejects.toThrow();
   });
 
   it("delete a post's categories and versions with it, and keep the categories", async () => {

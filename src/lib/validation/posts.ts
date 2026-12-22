@@ -2,21 +2,36 @@ import * as z from "zod";
 
 import { slugify } from "@/utils/slugify";
 
-import { cleanText, postBodySchema } from "./postBody";
+import { imageSchema } from "./images";
+import { postBodySchema } from "./postBody";
+import { text } from "./text";
 
 export const postIdSchema = z.coerce.number().pipe(z.int32().positive());
 
+// As many as the Papelera shows at once, so one request can act on all of them.
+export const maxTrashedPosts = 1000;
+
+export const postIdsSchema = z
+  .array(z.int32().positive())
+  .min(1)
+  .max(maxTrashedPosts);
+
 export const titleMaxLength = 80;
 export const summaryMaxLength = 200;
+export const captionMaxLength = 300;
 export const maxCategories = 20;
 
 // A draft may leave everything empty; only publishing asks for more.
 export const postSchema = z.object({
-  title: cleanText.trim().max(titleMaxLength, {
+  title: text.trim().max(titleMaxLength, {
     error: `El título puede tener hasta ${titleMaxLength} caracteres.`,
   }),
-  summary: cleanText.trim().max(summaryMaxLength, {
+  summary: text.trim().max(summaryMaxLength, {
     error: `La bajada puede tener hasta ${summaryMaxLength} caracteres.`,
+  }),
+  cover: imageSchema.nullable(),
+  caption: text.trim().max(captionMaxLength, {
+    error: `El epígrafe puede tener hasta ${captionMaxLength} caracteres.`,
   }),
   body: postBodySchema,
   categoryIds: z.array(z.int32().positive()).max(maxCategories, {
@@ -30,6 +45,8 @@ export type PostValues = z.input<typeof postSchema>;
 // Who had the page open, to tell when someone else has logged in since.
 export const autosaveSchema = postSchema.extend({
   staffId: z.int32().positive(),
+  // With its name, which nobody can guess, so another draft's photo is never reached by counting.
+  cover: imageSchema.pick({ id: true, filename: true }).nullable(),
 });
 
 export type AutosaveValues = z.input<typeof autosaveSchema>;
@@ -39,15 +56,22 @@ export const publishParts = {
   title: "Título",
   summary: "Bajada",
   categoryIds: "Una categoría",
+  cover: "Foto de portada",
 };
 
 export type PublishPart = keyof typeof publishParts;
 
-export function missingToPublish({ title, summary, categoryIds }: PostValues) {
+export function missingToPublish({
+  title,
+  summary,
+  categoryIds,
+  cover,
+}: PostValues) {
   const missing: PublishPart[] = [];
   // The address is made from the title, so signs alone are not enough.
   if (slugify(title) === "") missing.push("title");
   if (summary.trim() === "") missing.push("summary");
   if (categoryIds.length === 0) missing.push("categoryIds");
+  if (!cover) missing.push("cover");
   return missing;
 }

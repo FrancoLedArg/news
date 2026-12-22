@@ -37,14 +37,15 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { cleanText, webAddressSchema } from "@/lib/validation/postBody";
+import { webAddressSchema } from "@/lib/validation/postBody";
+import { text } from "@/lib/validation/text";
 
 import { $unwrapLink, openLinkCommand } from "../_utils/postTextExtension";
 
 import { ToolbarButton } from "./ToolbarButton";
 
 const linkSchema = z.object({
-  text: cleanText.regex(/\S/, { error: "Escriba el texto del enlace." }),
+  text: text.regex(/\S/, { error: "Escriba el texto del enlace." }),
   url: webAddressSchema,
 });
 

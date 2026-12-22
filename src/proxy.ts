@@ -17,5 +17,13 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/).*)"],
+  matcher: [
+    // The proxy cuts a body at 10 MB, so an upload goes around it; the photos are the same on both addresses.
+    "/((?!_next/|media/|api/images$).*)",
+    // On the main address the upload is a 404 like the rest of the API.
+    {
+      source: "/api/images",
+      missing: [{ type: "header", key: "host", value: "admin\\..*" }],
+    },
+  ],
 };

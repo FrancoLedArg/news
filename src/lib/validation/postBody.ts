@@ -1,12 +1,9 @@
 import * as z from "zod";
 
+import { text } from "./text";
+
 const maxLength = 100_000;
 const maxSize = 1_000_000;
-
-// PostgreSQL refuses a NUL and half an emoji, which a pasted text can carry.
-export const cleanText = z
-  .string()
-  .overwrite((value) => value.replace(/\0|\p{Surrogate}/gu, ""));
 
 const webAddressError =
   "Escriba una dirección que empiece con http:// o https://.";
@@ -19,7 +16,7 @@ export const webAddressSchema = z
 
 const textNode = z.object({
   type: z.literal("text"),
-  text: cleanText.default(""),
+  text: text.default(""),
   // Lexical adds up 1 for bold and 2 for italic; the next numbers are formats the site doesn't show.
   format: z.int().min(0).max(3).default(0),
 });

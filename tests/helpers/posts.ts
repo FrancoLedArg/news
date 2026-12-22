@@ -31,6 +31,8 @@ export async function savePost({
   title = "",
   summary = "",
   body = emptyBody,
+  coverImageId,
+  caption = "",
   categoryIds = [],
   state = "draft",
   published = {},
@@ -44,12 +46,16 @@ export async function savePost({
   title?: string;
   summary?: string;
   body?: PostBody;
+  coverImageId?: number;
+  caption?: string;
   categoryIds?: number[];
   state?: "draft" | "published" | "changes";
   published?: {
     title?: string;
     summary?: string;
     body?: PostBody;
+    coverImageId?: number | null;
+    caption?: string;
     categoryIds?: number[];
   };
   slug?: string;
@@ -67,6 +73,8 @@ export async function savePost({
         title,
         summary,
         body,
+        coverImageId,
+        caption,
         slug,
         trashedAt,
         createdAt,
@@ -91,6 +99,8 @@ export async function savePost({
         title,
         summary,
         body,
+        coverImageId,
+        caption,
         ...content,
         createdById: authorId,
       })
