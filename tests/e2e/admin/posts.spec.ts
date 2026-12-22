@@ -428,9 +428,9 @@ test("a whole row opens the post: a draft where it is written, a published post 
   const { width } = (await draftRow.boundingBox())!;
   await draftRow.click({ position: { x: width - 10, y: 10 } });
   await expect(page).toHaveURL(`/posts/${draft.id}/edit`);
-  await expect(
-    page.getByRole("heading", { name: "Página no encontrada" }),
-  ).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Título" })).toHaveValue(
+    "Un borrador",
+  );
 
   await page.goto("/posts");
   await page

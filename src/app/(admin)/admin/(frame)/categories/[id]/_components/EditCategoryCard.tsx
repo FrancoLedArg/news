@@ -7,6 +7,7 @@ import { useId, useLayoutEffect, useTransition } from "react";
 import { FormProvider } from "react-hook-form";
 
 import { updateCategory } from "@/actions/categories/updateCategory";
+import { CategoryFields } from "@/components/CategoryFields";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -22,8 +23,6 @@ import {
   categorySchema,
   type CategoryValues,
 } from "@/lib/validation/categories";
-
-import { CategoryFields } from "../../_components/CategoryFields";
 
 export function EditCategoryCard({
   id,

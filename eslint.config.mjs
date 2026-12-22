@@ -118,6 +118,16 @@ const preReact19Apis = {
   ],
 };
 
+const syntaxEverywhere = [
+  ...preReact19Apis.syntax,
+  {
+    selector:
+      "Literal[value=/^(rsc$|next-(action|router|url|hmr)|x-(action|middleware|nextjs)-)/i]",
+    message:
+      "This header is internal to Next and can change in any version: use an approach Next has documented.",
+  },
+];
+
 const relativeUrlMessage =
   "Use a relative URL: the project's baseURL sets the address.";
 
@@ -157,7 +167,7 @@ const eslintConfig = defineConfig([
   {
     rules: {
       "no-restricted-imports": ["error", { patterns: stackAlternatives }],
-      "no-restricted-syntax": ["error", ...preReact19Apis.syntax],
+      "no-restricted-syntax": ["error", ...syntaxEverywhere],
       "no-restricted-properties": ["error", ...preReact19Apis.properties],
     },
   },
@@ -195,11 +205,18 @@ const eslintConfig = defineConfig([
     },
   },
   {
+    // A route handler that saves does its own database work, as an action does.
+    files: ["src/app/api/**"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: stackAlternatives }],
+    },
+  },
+  {
     files: ["src/lib/validation/**"],
     rules: {
       "no-restricted-syntax": [
         "error",
-        ...preReact19Apis.syntax,
+        ...syntaxEverywhere,
         {
           selector:
             "Property > CallExpression.value:has(CallExpression[callee.object.name='z'][callee.property.name='string']):not(:has(MemberExpression[property.name=/^(max|length)$/]))",
@@ -214,7 +231,7 @@ const eslintConfig = defineConfig([
     rules: {
       "no-restricted-syntax": [
         "error",
-        ...preReact19Apis.syntax,
+        ...syntaxEverywhere,
         {
           selector:
             "Program:not(:has(CallExpression[callee.name='useLayoutEffect'] CallExpression[callee.name='resetFormAndAction'])) CallExpression[callee.name='useHookFormAction']",
@@ -244,7 +261,7 @@ const eslintConfig = defineConfig([
     rules: {
       "no-restricted-syntax": [
         "error",
-        ...preReact19Apis.syntax,
+        ...syntaxEverywhere,
         {
           selector:
             "CallExpression[callee.property.name=/^(locator|waitForSelector|[$][$]?)$/]",

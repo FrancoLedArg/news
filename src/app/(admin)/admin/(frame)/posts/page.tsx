@@ -6,6 +6,7 @@ import { OrderMenu } from "@/components/OrderMenu";
 import { SearchField } from "@/components/SearchField";
 import {
   Empty,
+  EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyTitle,
@@ -23,6 +24,7 @@ import { getPostsList } from "@/data/posts";
 import { getAuthorOptions } from "@/data/staff";
 import { requireAuth } from "@/lib/auth/requireAuth";
 
+import { NewPostButton } from "./_components/NewPostButton";
 import { PostCategories } from "./_components/PostCategories";
 import { PostCover } from "./_components/PostCover";
 import { PostFilters } from "./_components/PostFilters";
@@ -53,7 +55,9 @@ export default async function PostsPage({
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-4 sm:h-[calc(100svh-(--spacing(12)))] sm:flex-none sm:p-8 sm:pt-4">
-      <ListHeader title="Notas" />
+      <ListHeader title="Notas">
+        <NewPostButton />
+      </ListHeader>
       <div className="flex min-h-0 flex-1 flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
           <SearchField
@@ -77,6 +81,9 @@ export default async function PostsPage({
                 Las notas aparecen aquí desde que se crean.
               </EmptyDescription>
             </EmptyHeader>
+            <EmptyContent>
+              <NewPostButton />
+            </EmptyContent>
           </Empty>
         ) : matchCount === 0 ? (
           <Empty className="border">

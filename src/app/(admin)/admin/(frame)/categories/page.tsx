@@ -1,11 +1,16 @@
+import { Add01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createLoader } from "nuqs/server";
 
 import { ListHeader } from "@/components/ListHeader";
 import { ListPagination } from "@/components/ListPagination";
+import { NewCategoryDialog } from "@/components/NewCategoryDialog";
 import { OrderMenu } from "@/components/OrderMenu";
 import { SearchField } from "@/components/SearchField";
+import { Button } from "@/components/ui/button";
+import { DialogTrigger } from "@/components/ui/dialog";
 import {
   Empty,
   EmptyDescription,
@@ -23,8 +28,6 @@ import {
 import { getCategoriesList } from "@/data/categories";
 import { requireAuth } from "@/lib/auth/requireAuth";
 import { listSearchParams } from "@/utils/listSearchParams";
-
-import { NewCategoryDialog } from "./_components/NewCategoryDialog";
 
 const loadSearchParams = createLoader(listSearchParams);
 
@@ -45,7 +48,17 @@ export default async function CategoriesPage({
   return (
     <div className="flex flex-1 flex-col gap-6 p-4 sm:h-[calc(100svh-(--spacing(12)))] sm:flex-none sm:p-8 sm:pt-4">
       <ListHeader title="Categorías">
-        <NewCategoryDialog />
+        <NewCategoryDialog>
+          <DialogTrigger render={<Button />}>
+            <HugeiconsIcon
+              icon={Add01Icon}
+              strokeWidth={2}
+              data-icon="inline-start"
+              aria-hidden
+            />
+            Nueva categoría
+          </DialogTrigger>
+        </NewCategoryDialog>
       </ListHeader>
       <div className="flex min-h-0 flex-1 flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">

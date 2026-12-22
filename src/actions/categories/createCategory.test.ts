@@ -26,8 +26,9 @@ describe("createCategory", () => {
       description: " Los pueblos. ",
     });
 
-    expect(result).toEqual({});
-    expect(await db.query.categories.findMany()).toMatchObject([
+    const saved = await db.query.categories.findMany();
+    expect(result).toEqual({ data: { id: saved[0]!.id } });
+    expect(saved).toMatchObject([
       {
         name: "¡Interior Provincial & Campaña!",
         description: "Los pueblos.",
@@ -119,7 +120,7 @@ describe("createCategory", () => {
 
     const result = await createCategory({ name: "Campo", description: "" });
 
-    expect(result).toEqual({});
+    expect(result).toEqual({ data: { id: expect.any(Number) } });
     expect(
       await db.query.categories.findMany({ orderBy: { slug: "asc" } }),
     ).toMatchObject([{ slug: "campo" }, { slug: "interior" }]);

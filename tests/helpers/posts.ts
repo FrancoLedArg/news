@@ -14,6 +14,8 @@ import { slugify } from "@/utils/slugify";
 export async function savePost({
   authorId: staffId,
   title = "",
+  summary = "",
+  body,
   categoryIds = [],
   state = "draft",
   firstPublishedAt = new Date(),
@@ -23,6 +25,8 @@ export async function savePost({
 }: {
   authorId: number | string;
   title?: string;
+  summary?: string;
+  body?: string;
   categoryIds?: number[];
   state?: "draft" | "published" | "changes";
   firstPublishedAt?: Date;
@@ -34,7 +38,15 @@ export async function savePost({
   return db.transaction(async (tx) => {
     const [post] = await tx
       .insert(posts)
-      .values({ authorId, title, trashedAt, createdAt, updatedAt })
+      .values({
+        authorId,
+        title,
+        summary,
+        body,
+        trashedAt,
+        createdAt,
+        updatedAt,
+      })
       .returning();
     if (categoryIds.length > 0) {
       await tx
@@ -47,7 +59,13 @@ export async function savePost({
 
     const [version] = await tx
       .insert(postVersions)
-      .values({ postId: post!.id, title, summary: "", createdById: authorId })
+      .values({
+        postId: post!.id,
+        title,
+        summary,
+        body,
+        createdById: authorId,
+      })
       .returning({ id: postVersions.id });
     if (categoryIds.length > 0) {
       await tx.insert(postVersionCategories).values(
