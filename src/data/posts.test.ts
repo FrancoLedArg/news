@@ -2,9 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/authSchema";
-import { categories, posts } from "@/lib/db/schema";
+import { categories, images, posts } from "@/lib/db/schema";
 
 import { saveCategory } from "../../tests/helpers/categories";
+import { saveImage } from "../../tests/helpers/images";
 import { logInToRequest } from "../../tests/helpers/nextRequest";
 import { savePost } from "../../tests/helpers/posts";
 import { saveStaff } from "../../tests/helpers/testAuth";
@@ -23,6 +24,7 @@ const noFilters = {
 
 beforeEach(async () => {
   await db.delete(posts);
+  await db.delete(images);
   await db.delete(categories);
   await db.delete(user);
 });
@@ -72,6 +74,7 @@ describe("getTrashedPosts", () => {
     const admin = await logInToRequest("admin@botica.test", "admin");
     const ana = await saveStaff("ana@botica.test", "guest");
     const cultura = await saveCategory({ name: "Cultura", slug: "cultura" });
+    const cover = await saveImage();
     const older = await savePost({
       authorId: admin.id,
       title: "Borrada antes",
@@ -80,6 +83,7 @@ describe("getTrashedPosts", () => {
     const newer = await savePost({
       authorId: ana.id,
       title: "Borrada después",
+      coverImageId: cover.id,
       categoryIds: [cultura.id],
       state: "published",
       trashedAt: new Date("2026-03-02T12:00:00Z"),
@@ -92,6 +96,7 @@ describe("getTrashedPosts", () => {
         title: "Borrada después",
         trashedAt: new Date("2026-03-02T12:00:00Z"),
         author: { name: "ana" },
+        cover: { filename: cover.filename },
         categories: [{ name: "Cultura" }],
       },
       {
@@ -99,6 +104,7 @@ describe("getTrashedPosts", () => {
         title: "Borrada antes",
         trashedAt: new Date("2026-03-01T12:00:00Z"),
         author: { name: "admin" },
+        cover: null,
         categories: [],
       },
     ]);
@@ -119,17 +125,22 @@ describe("getPost", () => {
   it("gives an Invitado what the database holds of their own post", async () => {
     const guest = await logInToRequest("invitado@botica.test", "guest");
     const cultura = await saveCategory({ name: "Cultura", slug: "cultura" });
+    const cover = await saveImage({ alt: "La plaza bajo el agua" });
     const { id } = await savePost({
       authorId: guest.id,
       title: "Llueve",
       summary: "En Loreto",
       body: "Cayeron 80 milímetros.",
+      coverImageId: cover.id,
+      caption: "La plaza",
       categoryIds: [cultura.id],
     });
 
     expect(await getPost(id)).toEqual({
       title: "Llueve",
       summary: "En Loreto",
+      cover,
+      caption: "La plaza",
       body: "Cayeron 80 milímetros.",
       categoryIds: [cultura.id],
       state: "draft",
@@ -143,6 +154,8 @@ describe("getPost", () => {
     expect(await getPost(id)).toEqual({
       title: "",
       summary: "",
+      cover: null,
+      caption: "",
       body: "",
       categoryIds: [],
       state: "draft",

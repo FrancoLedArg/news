@@ -34,6 +34,7 @@ import { DeleteForeverDialog } from "./DeleteForeverDialog";
 type Row = {
   id: number;
   title: string;
+  cover: { filename: string } | null;
   categories: { name: string }[];
   author: string;
   trashed: string;
@@ -207,7 +208,7 @@ export function TrashTable({
                     />
                   </TableCell>
                   <TableCell>
-                    <PostCover />
+                    <PostCover cover={row.cover} />
                   </TableCell>
                   <TableCell>
                     <PostTitle title={row.title} className="block truncate" />
@@ -247,7 +248,7 @@ export function TrashTable({
                     Eliminada {row.trashed.toLowerCase()}
                   </span>
                 </div>
-                <PostCover />
+                <PostCover cover={row.cover} />
               </li>
             ))}
           </ul>

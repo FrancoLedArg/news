@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { user } from "@/lib/db/authSchema";
 import { categories, categoryOldSlugs } from "@/lib/db/schema";
 
+import { saveImage } from "../tests/helpers/images";
 import { savePost } from "../tests/helpers/posts";
 import { findTablesWithRows, migrateDatabase } from "./database";
 
@@ -90,7 +91,7 @@ await db
   .insert(categoryOldSlugs)
   .values({ slug: "seguridad", categoryId: policiales!.id });
 
-// Enough posts for two pages, by three authors, in every state; some more in the Papelera.
+// Enough posts for two pages, by three authors, in every state; some more in the Papelera. A few covers are upright photos.
 const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000);
 const seededPosts = [
   {
@@ -221,11 +222,22 @@ const seededPosts = [
     state: "published",
   },
 ] as const;
+const colours = ["#7f9c96", "#b08968", "#6b7fa3", "#a3b18a", "#9a8c98"];
 for (const [index, post] of seededPosts.entries()) {
+  const cover =
+    post.state === "draft"
+      ? undefined
+      : await saveImage({
+          alt: `Foto de prueba: ${post.title}`,
+          background: colours[index % colours.length],
+          ...(index % 5 === 0 && { width: 900, height: 1200 }),
+        });
   await savePost({
     authorId: post.author!.id,
     title: post.title,
     summary: post.categories.length > 0 ? "Lo que se sabe hasta ahora." : "",
+    coverImageId: cover?.id,
+    caption: cover ? "Foto de prueba." : "",
     published:
       post.state === "changes" ? { summary: "Las primeras noticias." } : {},
     categoryIds: post.categories.map((category) => category!.id),
@@ -256,9 +268,14 @@ const trashedPosts = [
   },
 ] as const;
 for (const [index, post] of trashedPosts.entries()) {
+  const cover =
+    post.state === "draft"
+      ? undefined
+      : await saveImage({ alt: `Foto de prueba: ${post.title}` });
   await savePost({
     authorId: post.author!.id,
     title: post.title,
+    coverImageId: cover?.id,
     categoryIds: post.categories.map((category) => category!.id),
     state: post.state,
     trashedAt: daysAgo(index * 2),

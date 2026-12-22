@@ -2,8 +2,10 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { db } from "@/lib/db";
 import { categories, posts } from "@/lib/db/schema";
+import { sharp } from "@/lib/sharp";
 
 import { saveCategory } from "../../helpers/categories";
+import { photo, saveImage } from "../../helpers/images";
 import { logInBrowser, saveTestStaff } from "../../helpers/logInBrowser";
 import { readPost, savePost } from "../../helpers/posts";
 
@@ -54,6 +56,7 @@ async function saveComplete(
     authorId,
     title: "Llueve en Loreto",
     summary: "Cayeron 80 milímetros.",
+    coverImageId: (await saveImage()).id,
     categoryIds: [cultura.id],
     ...options,
   });
@@ -65,6 +68,48 @@ async function publishedTitles(id: number) {
 
 function button(page: Page, name: string) {
   return page.getByRole("button", { name, exact: true });
+}
+
+function photoWindow(page: Page) {
+  return page.getByRole("dialog", { name: "Foto de portada" });
+}
+
+async function jpeg(name: string, size: Parameters<typeof photo>[0] = {}) {
+  const buffer = await photo(size).jpeg().toBuffer();
+  return { name, mimeType: "image/jpeg", buffer };
+}
+
+// What a screen reader hears of the photo picked.
+function photoNotice(page: Page) {
+  return photoWindow(page).getByRole("status").first();
+}
+
+type PickedFile = Awaited<ReturnType<typeof jpeg>>;
+
+async function pickFile(page: Page, name: string, file: PickedFile) {
+  const chooser = page.waitForEvent("filechooser");
+  await photoWindow(page).getByRole("button", { name }).click();
+  await (await chooser).setFiles(file);
+}
+
+async function addCover(page: Page, alt: string) {
+  await button(page, "Agregar foto de portada").click();
+  await pickFile(page, "Elegir archivo", await jpeg("plaza.jpg"));
+  await field(page, "Descripción").fill(alt);
+  await button(page, "Guardar").click();
+  // The first upload also waits for the dev server to build its route.
+  await expect(page.getByRole("img", { name: alt })).toBeVisible({
+    timeout: 15_000,
+  });
+}
+
+async function savedCover(id: number) {
+  const post = await db.query.posts.findFirst({
+    columns: { caption: true },
+    where: { id },
+    with: { cover: { columns: { alt: true, width: true, height: true } } },
+  });
+  return post!;
 }
 
 function trail(page: Page) {
@@ -481,11 +526,12 @@ test("the panel lists what is missing to publish, and each item leads to its fie
     .getByRole("list", { name: "Para publicar" })
     .getByRole("button");
 
-  await expect(panel.getByText("Faltan 3")).toBeVisible();
+  await expect(panel.getByText("Faltan 4")).toBeVisible();
   await expect(items).toHaveText([
     "Título (falta)",
     "Bajada (falta)",
     "Una categoría (falta)",
+    "Foto de portada (falta)",
   ]);
 
   await items.nth(1).click();
@@ -495,14 +541,19 @@ test("the panel lists what is missing to publish, and each item leads to its fie
   await items.nth(2).click();
   const add = page.getByRole("combobox", { name: "Agregar categoría" });
   await expect(add).toBeFocused();
+  await items.nth(3).click();
+  await expect(button(page, "Agregar foto de portada")).toBeFocused();
 
   await field(page, "Título").fill("   ");
-  await expect(panel.getByText("Faltan 3")).toBeVisible();
+  await expect(panel.getByText("Faltan 4")).toBeVisible();
   await field(page, "Título").fill("Llueve");
   await field(page, "Bajada").fill("En Loreto");
-  await expect(panel.getByText("Falta 1")).toBeVisible();
+  await expect(panel.getByText("Faltan 2")).toBeVisible();
   await add.click();
   await page.getByRole("option", { name: "Cultura" }).click();
+  await page.keyboard.press("Escape");
+  await expect(panel.getByText("Falta 1")).toBeVisible();
+  await addCover(page, "La plaza");
   await expect(panel.getByText("Lista", { exact: true })).toBeVisible();
 });
 
@@ -552,7 +603,8 @@ test("creating a category keeps what was typed and not saved yet", async ({
 
   await expect(field(page, "Título")).toHaveValue(longTitle);
   await expect(field(page, "Bajada")).toHaveValue("Guardada");
-  await field(page, "Título").press("End");
+  // Not End: on a Mac that scrolls the page and leaves the cursor where it was.
+  await field(page, "Título").press("ControlOrMeta+ArrowRight");
   await field(page, "Título").press("Backspace");
   await expect
     .poll(() => saved(id))
@@ -607,7 +659,7 @@ test("on a phone the panel opens from a bar, and an item closes it and leads to 
   const { id } = await savePost({ authorId: guest.id });
   await page.goto(`/posts/${id}/edit`);
 
-  await page.getByRole("button", { name: "Sin categorías Faltan 3" }).click();
+  await page.getByRole("button", { name: "Sin categorías Faltan 4" }).click();
   const panel = page.getByRole("dialog", { name: "Detalles de la nota" });
   await panel.getByRole("combobox", { name: "Agregar categoría" }).click();
   await page.getByRole("option", { name: "Cultura" }).click();
@@ -618,7 +670,7 @@ test("on a phone the panel opens from a bar, and an item closes it and leads to 
   await expect(panel).toHaveCount(0);
   await expect(field(page, "Bajada")).toBeFocused();
   await expect(
-    page.getByRole("button", { name: "Cultura Faltan 2" }),
+    page.getByRole("button", { name: "Cultura Faltan 3" }),
   ).toBeVisible();
 });
 
@@ -714,6 +766,8 @@ test("an Administrador publishes a complete post, then its changes", async ({
   await page.getByRole("combobox", { name: "Agregar categoría" }).click();
   await page.getByRole("option", { name: "Cultura" }).click();
   await page.keyboard.press("Escape");
+  await expect(publish).toBeDisabled();
+  await addCover(page, "La plaza bajo el agua");
   await publish.click();
 
   await expect(page.getByText("Nota publicada")).toBeVisible();
@@ -1300,6 +1354,520 @@ for (const name of ["Publicar cambios", "Descartar"]) {
     expect(await publishedTitles(id)).toEqual(["Llueve en Loreto"]);
   });
 }
+
+test("staff add a cover with its caption, change it and remove it", async ({
+  context,
+  page,
+}) => {
+  const guest = await logInBrowser(context, "portada", "guest");
+  const { id } = await savePost({ authorId: guest.id, title: "Llueve" });
+  await openPost(page, id);
+
+  await button(page, "Agregar foto de portada").click();
+  const dialog = photoWindow(page);
+  await expect(dialog.getByText("JPG, PNG o WebP · hasta 15 MB")).toBeVisible();
+  await expect(button(page, "Guardar")).toBeDisabled();
+  await expect(button(page, "Elegir archivo")).toHaveAccessibleDescription(
+    "JPG, PNG o WebP · hasta 15 MB",
+  );
+  await pickFile(
+    page,
+    "Elegir archivo",
+    await jpeg("corte-agua.jpg", { width: 1500, height: 2000 }),
+  );
+  await expect(
+    dialog.getByText("1.500 × 2.000", { exact: true }),
+  ).toBeVisible();
+  await expect(photoNotice(page)).toHaveText("corte-agua.jpg, 1.500 × 2.000.");
+  await expect(field(page, "Descripción")).toBeFocused();
+  await button(page, "Guardar").click();
+  await expect(
+    dialog.getByText("Escriba la descripción de la foto."),
+  ).toBeVisible();
+  await field(page, "Descripción").fill("La zanja de la avenida");
+  await button(page, "Guardar").click();
+
+  await expect(dialog).toHaveCount(0);
+  const cover = page.getByRole("img", { name: "La zanja de la avenida" });
+  await expect(cover).toBeVisible();
+  await expect
+    .poll(() =>
+      cover.evaluate((image) => (image as HTMLImageElement).naturalWidth),
+    )
+    .toBe(1200);
+  await expect(button(page, "Cambiar")).toBeFocused();
+  // Nothing takes room from the photo, or a 16:9 one would leave a strip at its sides.
+  const box = (await cover.boundingBox())!;
+  expect(box.width / box.height).toBeCloseTo(16 / 9, 3);
+  await field(page, "Epígrafe").fill("Las cuadrillas trabajan.");
+  await expect(page.getByText("24 / 300")).toBeVisible();
+  await expect
+    .poll(() => savedCover(id))
+    .toEqual({
+      caption: "Las cuadrillas trabajan.",
+      cover: { alt: "La zanja de la avenida", width: 1200, height: 1600 },
+    });
+
+  await page.reload();
+  await expect(cover).toBeVisible();
+  await expect(field(page, "Epígrafe")).toHaveValue("Las cuadrillas trabajan.");
+
+  await button(page, "Cambiar").click();
+  await expect(button(page, "Elegir archivo")).toBeVisible();
+  await pickFile(page, "Elegir archivo", await jpeg("otra.jpg"));
+  await pickFile(
+    page,
+    "Cambiar archivo",
+    await jpeg("la-buena.jpg", { width: 1000, height: 500 }),
+  );
+  await expect(photoNotice(page)).toHaveText("la-buena.jpg, 1.000 × 500.");
+  await field(page, "Descripción").fill("Los camiones de agua");
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("img", { name: "Los camiones de agua" }),
+  ).toBeVisible();
+  await expect(cover).toHaveCount(0);
+  await expect
+    .poll(async () => (await savedCover(id)).cover)
+    .toEqual({ alt: "Los camiones de agua", width: 1000, height: 500 });
+
+  await button(page, "Quitar").click();
+  await expect(button(page, "Agregar foto de portada")).toBeFocused();
+  await expect.poll(async () => (await savedCover(id)).cover).toBeNull();
+  await expect(field(page, "Epígrafe")).toHaveValue("Las cuadrillas trabajan.");
+});
+
+test("a photo between 10 and 15 MB arrives whole, and a bigger one is refused before it is sent", async ({
+  context,
+  page,
+}) => {
+  const guest = await logInBrowser(context, "foto-grande", "guest");
+  const { id } = await savePost({ authorId: guest.id });
+  await openPost(page, id);
+  await button(page, "Agregar foto de portada").click();
+  const small = await jpeg("enorme.jpg");
+  await pickFile(page, "Elegir archivo", {
+    ...small,
+    buffer: Buffer.concat([small.buffer, Buffer.alloc(15 * 1024 * 1024)]),
+  });
+  await expect(
+    page.getByText("La foto pesa más de 15 MB. Elija una más liviana."),
+  ).toBeVisible();
+  await expect(button(page, "Guardar")).toBeDisabled();
+
+  const noise = await sharp({
+    create: {
+      width: 2200,
+      height: 2000,
+      channels: 3,
+      background: "black",
+      noise: { type: "gaussian", mean: 128, sigma: 60 },
+    },
+  })
+    .png()
+    .toBuffer();
+  expect(noise.length).toBeGreaterThan(10 * 1024 * 1024);
+  expect(noise.length).toBeLessThan(15 * 1024 * 1024);
+  await pickFile(page, "Elegir archivo", {
+    name: "pesada.png",
+    mimeType: "image/png",
+    buffer: noise,
+  });
+  await expect(page.getByText(/La foto pesa/)).toHaveCount(0);
+  await field(page, "Descripción").fill("Una foto pesada");
+  await button(page, "Guardar").click();
+
+  await expect(page.getByRole("img", { name: "Una foto pesada" })).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect
+    .poll(async () => (await savedCover(id)).cover)
+    .toEqual({ alt: "Una foto pesada", width: 1200, height: 1091 });
+});
+
+test("a file that is not a photo is refused, and keeps the one already picked", async ({
+  context,
+  page,
+}) => {
+  const guest = await logInBrowser(context, "no-es-foto", "guest");
+  const { id } = await savePost({ authorId: guest.id });
+  await openPost(page, id);
+  await button(page, "Agregar foto de portada").click();
+  const refusal = page.getByText(
+    "El archivo no es una foto JPG, PNG o WebP, o está dañado. Elija otro.",
+  );
+
+  await pickFile(page, "Elegir archivo", {
+    name: "informe.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF"),
+  });
+  await expect(refusal).toBeVisible();
+  await pickFile(page, "Elegir archivo", await jpeg("plaza.jpg"));
+  await expect(refusal).toHaveCount(0);
+  await expect(photoNotice(page)).toHaveText("plaza.jpg, 1.200 × 675.");
+  await pickFile(page, "Cambiar archivo", {
+    name: "rota.jpg",
+    mimeType: "image/jpeg",
+    buffer: Buffer.from("no es una foto"),
+  });
+
+  await expect(refusal).toBeVisible();
+  await expect(photoNotice(page)).toHaveText("plaza.jpg, 1.200 × 675.");
+});
+
+test("a photo dropped in the window is picked, and one dropped beside it is not opened", async ({
+  context,
+  page,
+}) => {
+  const guest = await logInBrowser(context, "arrastrar", "guest");
+  const { id } = await savePost({ authorId: guest.id });
+  await openPost(page, id);
+  await button(page, "Agregar foto de portada").click();
+  const { buffer } = await jpeg("arrastrada.jpg");
+  const dataTransfer = await page.evaluateHandle((base64) => {
+    const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+    const transfer = new DataTransfer();
+    transfer.items.add(
+      new File([bytes], "arrastrada.jpg", { type: "image/jpeg" }),
+    );
+    return transfer;
+  }, buffer.toString("base64"));
+
+  const isCancelled = await photoWindow(page)
+    .getByRole("heading", { name: "Foto de portada" })
+    .evaluate(
+      (heading, transfer) =>
+        ["dragover", "drop"].map(
+          (type) =>
+            !heading.dispatchEvent(
+              new DragEvent(type, {
+                dataTransfer: transfer,
+                bubbles: true,
+                cancelable: true,
+              }),
+            ),
+        ),
+      dataTransfer,
+    );
+  expect(isCancelled).toEqual([true, true]);
+  await expect(photoNotice(page)).toHaveText("");
+
+  await page
+    .getByText("Arrastre una foto aquí")
+    .dispatchEvent("drop", { dataTransfer });
+  await expect(photoNotice(page)).toHaveText("arrastrada.jpg, 1.200 × 675.");
+});
+
+test("a small photo gets a warning, and can still be saved", async ({
+  context,
+  page,
+}) => {
+  const guest = await logInBrowser(context, "foto-chica", "guest");
+  const { id } = await savePost({ authorId: guest.id });
+  await openPost(page, id);
+  await button(page, "Agregar foto de portada").click();
+  const words = "Esta imagen es chica para este espacio y puede verse borrosa.";
+  const warning = page.getByText(words, { exact: true });
+
+  await pickFile(
+    page,
+    "Elegir archivo",
+    await jpeg("alcanza.jpg", { width: 800, height: 450 }),
+  );
+  await expect(photoNotice(page)).toHaveText("alcanza.jpg, 800 × 450.");
+  await expect(warning).toHaveCount(0);
+  await pickFile(
+    page,
+    "Cambiar archivo",
+    await jpeg("chica.jpg", { width: 640, height: 360 }),
+  );
+  await expect(warning).toBeVisible();
+  await expect(photoNotice(page)).toHaveText(`chica.jpg, 640 × 360. ${words}`);
+  await field(page, "Descripción").fill("Una foto chica");
+  await button(page, "Guardar").click();
+
+  await expect(page.getByRole("img", { name: "Una foto chica" })).toBeVisible();
+});
+
+// Holds each upload until the test lets it go.
+async function heldUploads(page: Page) {
+  let release = () => {};
+  const released = new Promise<void>((done) => (release = done));
+  let count = 0;
+  await page.route("**/api/images?*", async (route) => {
+    count++;
+    await released;
+    // The page may have given up on it.
+    await route.continue().catch(() => {});
+  });
+  return { release, count: () => count };
+}
+
+test("a double click on Guardar uploads the photo once", async ({
+  context,
+  page,
+}) => {
+  const guest = await logInBrowser(context, "doble-foto", "guest");
+  const { id } = await savePost({ authorId: guest.id });
+  await openPost(page, id);
+  const uploads = await heldUploads(page);
+  await button(page, "Agregar foto de portada").click();
+  await pickFile(page, "Elegir archivo", await jpeg("plaza.jpg"));
+  await field(page, "Descripción").fill("La plaza");
+
+  await button(page, "Guardar").dblclick();
+  await expect(button(page, "Espere Guardar")).toBeDisabled();
+  // It was sent already, so a correction made now would be lost.
+  await expect(field(page, "Descripción")).not.toBeEditable();
+  await field(page, "Descripción").press("Enter");
+  uploads.release();
+
+  await expect(page.getByRole("img", { name: "La plaza" })).toBeVisible();
+  expect(uploads.count()).toBe(1);
+});
+
+test("cancelling while a photo is on its way leaves the post without it", async ({
+  context,
+  page,
+}) => {
+  const guest = await logInBrowser(context, "cancelar-foto", "guest");
+  const { id } = await savePost({ authorId: guest.id });
+  await openPost(page, id);
+  const uploads = await heldUploads(page);
+  await button(page, "Agregar foto de portada").click();
+  await pickFile(page, "Elegir archivo", await jpeg("plaza.jpg"));
+  await field(page, "Descripción").fill("La plaza");
+  const cancelled = page.waitForEvent("requestfailed");
+  await button(page, "Guardar").click();
+  await expect.poll(uploads.count).toBe(1);
+
+  await button(page, "Cancelar").click();
+
+  await cancelled;
+  uploads.release();
+  await expect(photoWindow(page)).toHaveCount(0);
+  await expect(button(page, "Agregar foto de portada")).toBeFocused();
+  await button(page, "Agregar foto de portada").click();
+  await expect(button(page, "Elegir archivo")).toBeVisible();
+  expect((await savedCover(id)).cover).toBeNull();
+});
+
+test("leaving the page while a photo is on its way gives up on it, and coming back shows no window", async ({
+  context,
+  page,
+}) => {
+  const guest = await logInBrowser(context, "irse-con-foto", "guest");
+  const { id } = await savePost({ authorId: guest.id, title: "Antes" });
+  await page.goto("/posts");
+  await page.getByRole("link", { name: "Antes" }).click();
+  await expect(page).toHaveURL(`/posts/${id}/edit`);
+  const uploads = await heldUploads(page);
+  await button(page, "Agregar foto de portada").click();
+  await pickFile(page, "Elegir archivo", await jpeg("plaza.jpg"));
+  await field(page, "Descripción").fill("La plaza");
+  const cancelled = page.waitForEvent("requestfailed");
+  await button(page, "Guardar").click();
+  await expect.poll(uploads.count).toBe(1);
+
+  await page.goBack();
+  await expect(page).toHaveURL("/posts");
+  await expect(photoWindow(page)).toHaveCount(0);
+  await cancelled;
+  uploads.release();
+
+  await page.goForward();
+  await expect(page).toHaveURL(`/posts/${id}/edit`);
+  await expect(button(page, "Agregar foto de portada")).toBeVisible();
+  await expect(photoWindow(page)).toHaveCount(0);
+  await button(page, "Agregar foto de portada").click();
+  await expect(button(page, "Elegir archivo")).toBeVisible();
+  await expect(page.getByText("plaza.jpg")).toHaveCount(0);
+  expect((await savedCover(id)).cover).toBeNull();
+});
+
+test("an upload that fails says so, keeps the photo and its description, and works again", async ({
+  context,
+  page,
+}) => {
+  const guest = await logInBrowser(context, "foto-falla", "guest");
+  const { id } = await savePost({ authorId: guest.id });
+  await openPost(page, id);
+  await button(page, "Agregar foto de portada").click();
+  await pickFile(page, "Elegir archivo", await jpeg("plaza.jpg"));
+  await field(page, "Descripción").fill("La plaza");
+  const cookies = await context.cookies();
+
+  await page.route("**/api/images?*", (route) => route.abort(), { times: 1 });
+  await button(page, "Guardar").click();
+  await expect(
+    page.getByText("No se pudo completar el pedido. Inténtelo de nuevo."),
+  ).toBeVisible();
+  await context.clearCookies();
+  await button(page, "Guardar").click();
+  await expect(
+    page.getByText(
+      "Su sesión terminó. Entre de nuevo en otra pestaña y vuelva a guardar la foto.",
+    ),
+  ).toBeVisible();
+  await context.addCookies(cookies);
+  await button(page, "Guardar").click();
+
+  await expect(page.getByRole("img", { name: "La plaza" })).toBeVisible();
+});
+
+test("Descartar brings back the published cover and caption", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "descartar-foto", "admin");
+  const cover = await saveImage({ alt: "La publicada" });
+  const { id } = await saveComplete(admin.id, {
+    state: "changes",
+    published: { coverImageId: cover.id, caption: "El publicado" },
+  });
+  await openPost(page, id);
+  await expect(page.getByRole("img", { name: "Una foto" })).toBeVisible();
+
+  await button(page, "Descartar").click();
+
+  await expect(page.getByRole("img", { name: "La publicada" })).toBeVisible();
+  await expect(field(page, "Epígrafe")).toHaveValue("El publicado");
+  await page.reload();
+  await expect(page.getByRole("img", { name: "La publicada" })).toBeVisible();
+});
+
+// Keeps the browser reading every photo until the test lets it go, and counts the addresses it holds.
+async function heldReads(page: Page) {
+  await page.evaluate(() => {
+    let release = () => {};
+    const released = new Promise<void>((done) => (release = done));
+    const { decode } = HTMLImageElement.prototype;
+    HTMLImageElement.prototype.decode = async function () {
+      await released;
+      return decode.call(this);
+    };
+    const held = new Set<string>();
+    const { createObjectURL, revokeObjectURL } = URL;
+    URL.createObjectURL = (file) => {
+      const url = createObjectURL(file);
+      held.add(url);
+      return url;
+    };
+    URL.revokeObjectURL = (url) => {
+      held.delete(url);
+      revokeObjectURL(url);
+    };
+    Object.assign(window, { photoReads: { release, held } });
+  });
+  type Reads = { photoReads: { release: () => void; held: Set<string> } };
+  return {
+    release: () =>
+      page.evaluate(() => (window as unknown as Reads).photoReads.release()),
+    count: () =>
+      page.evaluate(() => (window as unknown as Reads).photoReads.held.size),
+  };
+}
+
+test("nothing is saved while the photo that replaces another is being read", async ({
+  context,
+  page,
+}) => {
+  const guest = await logInBrowser(context, "leyendo", "guest");
+  const { id } = await savePost({ authorId: guest.id });
+  await openPost(page, id);
+  await button(page, "Agregar foto de portada").click();
+  await pickFile(page, "Elegir archivo", await jpeg("vieja.jpg"));
+  await field(page, "Descripción").fill("La nueva");
+  const reads = await heldReads(page);
+
+  await pickFile(
+    page,
+    "Cambiar archivo",
+    await jpeg("nueva.jpg", { width: 1000, height: 500 }),
+  );
+  await expect(button(page, "Guardar")).toBeDisabled();
+  await expect(button(page, "Cambiar archivo")).toBeDisabled();
+  await field(page, "Descripción").press("Enter");
+  await reads.release();
+
+  await expect(photoNotice(page)).toHaveText("nueva.jpg, 1.000 × 500.");
+  await button(page, "Guardar").click();
+  await expect(page.getByRole("img", { name: "La nueva" })).toBeVisible();
+  await expect
+    .poll(async () => (await savedCover(id)).cover)
+    .toEqual({ alt: "La nueva", width: 1000, height: 500 });
+});
+
+test("closing the window while a photo is being read lets go of it", async ({
+  context,
+  page,
+}) => {
+  const guest = await logInBrowser(context, "cerrar-leyendo", "guest");
+  const { id } = await savePost({ authorId: guest.id });
+  await openPost(page, id);
+  await button(page, "Agregar foto de portada").click();
+  const reads = await heldReads(page);
+  await pickFile(page, "Elegir archivo", await jpeg("plaza.jpg"));
+  await expect.poll(reads.count).toBe(1);
+
+  await button(page, "Cancelar").click();
+  await expect(photoWindow(page)).toHaveCount(0);
+  await reads.release();
+
+  await expect.poll(reads.count).toBe(0);
+});
+
+test("the window takes no clicks while it closes", async ({
+  context,
+  page,
+}) => {
+  const guest = await logInBrowser(context, "cerrandose", "guest");
+  const { id } = await savePost({ authorId: guest.id });
+  await openPost(page, id);
+  const uploads = await heldUploads(page);
+  await button(page, "Agregar foto de portada").click();
+  await pickFile(page, "Elegir archivo", await jpeg("plaza.jpg"));
+  await field(page, "Descripción").fill("La plaza");
+  const save = (await button(page, "Guardar").boundingBox())!;
+  // Long enough to click in the middle of it.
+  await page.addStyleTag({
+    content: "[role=dialog] { animation-duration: 2s !important; }",
+  });
+
+  await button(page, "Cancelar").click();
+  await expect(photoWindow(page)).toHaveAttribute("data-closed");
+  await page.mouse.click(save.x + save.width / 2, save.y + save.height / 2);
+
+  await expect(photoWindow(page)).toHaveCount(0);
+  expect(uploads.count()).toBe(0);
+  uploads.release();
+});
+
+test("closing or reloading warns while a photo is on its way", async ({
+  context,
+  page,
+}) => {
+  const guest = await logInBrowser(context, "aviso-foto", "guest");
+  const { id } = await savePost({ authorId: guest.id });
+  await openPost(page, id);
+  const uploads = await heldUploads(page);
+  const warnings: string[] = [];
+  page.on("dialog", async (dialog) => {
+    warnings.push(dialog.type());
+    await dialog.accept();
+  });
+  await button(page, "Agregar foto de portada").click();
+  await pickFile(page, "Elegir archivo", await jpeg("plaza.jpg"));
+  await field(page, "Descripción").fill("La plaza");
+  await button(page, "Guardar").click();
+  await expect.poll(uploads.count).toBe(1);
+
+  await page.reload();
+
+  expect(warnings).toEqual(["beforeunload"]);
+  uploads.release();
+});
 
 // Eliminar, up to the list it leads to.
 async function sendToTrash(page: Page) {
