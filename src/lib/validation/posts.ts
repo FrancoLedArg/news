@@ -4,6 +4,14 @@ import { slugify } from "@/utils/slugify";
 
 export const postIdSchema = z.coerce.number().pipe(z.int32().positive());
 
+// As many as the Papelera shows at once, so one request can act on all of them.
+export const maxTrashedPosts = 1000;
+
+export const postIdsSchema = z
+  .array(z.int32().positive())
+  .min(1)
+  .max(maxTrashedPosts);
+
 export const titleMaxLength = 80;
 export const summaryMaxLength = 200;
 export const maxCategories = 20;

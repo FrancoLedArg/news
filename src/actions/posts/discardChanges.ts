@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, notInArray } from "drizzle-orm";
+import { and, eq, isNull, notInArray } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { returnServerError } from "next-safe-action";
 
@@ -16,7 +16,7 @@ export const discardChanges = adminActionClient
       const [post] = await tx
         .select({ publishedVersionId: posts.publishedVersionId })
         .from(posts)
-        .where(eq(posts.id, id))
+        .where(and(eq(posts.id, id), isNull(posts.trashedAt)))
         .for("update");
       if (!post) returnServerError("La nota ya no existe.");
 

@@ -59,6 +59,23 @@ describe("unpublishPost", () => {
     expect(updateTag).not.toHaveBeenCalled();
   });
 
+  it("refuses a post in the Papelera, and changes nothing", async () => {
+    const admin = await logInToRequest("admin@botica.test", "admin");
+    const { id } = await savePost({
+      authorId: admin.id,
+      title: "Original",
+      state: "published",
+      trashedAt: new Date(),
+    });
+    const before = await readPost(id);
+
+    expect(await unpublishPost(id)).toEqual({
+      serverError: "La nota ya no existe.",
+    });
+    expect(await readPost(id)).toEqual(before);
+    expect(updateTag).not.toHaveBeenCalled();
+  });
+
   it("refuses an Invitado on their own post, which stays published", async () => {
     const guest = await logInToRequest("invitado@botica.test", "guest");
     const { id } = await savePost({

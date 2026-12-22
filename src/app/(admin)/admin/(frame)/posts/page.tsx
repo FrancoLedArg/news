@@ -1,9 +1,13 @@
+import { Delete02Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ListHeader } from "@/components/ListHeader";
 import { ListPagination } from "@/components/ListPagination";
 import { OrderMenu } from "@/components/OrderMenu";
 import { SearchField } from "@/components/SearchField";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Empty,
   EmptyContent,
@@ -23,6 +27,7 @@ import { getCategoryOptions } from "@/data/categories";
 import { getPostsList } from "@/data/posts";
 import { getAuthorOptions } from "@/data/staff";
 import { requireAuth } from "@/lib/auth/requireAuth";
+import { cn } from "@/lib/utils";
 
 import { NewPostButton } from "./_components/NewPostButton";
 import { CategoryNames } from "./_components/CategoryNames";
@@ -56,6 +61,18 @@ export default async function PostsPage({
   return (
     <div className="flex flex-1 flex-col gap-6 p-4 sm:h-[calc(100svh-(--spacing(12)))] sm:flex-none sm:p-8 sm:pt-4">
       <ListHeader title="Notas">
+        <Link
+          href="/posts/trash"
+          className={cn(buttonVariants({ variant: "outline" }))}
+        >
+          <HugeiconsIcon
+            icon={Delete02Icon}
+            strokeWidth={2}
+            data-icon="inline-start"
+            aria-hidden
+          />
+          Papelera
+        </Link>
         <NewPostButton />
       </ListHeader>
       <div className="flex min-h-0 flex-1 flex-col gap-4">

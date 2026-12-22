@@ -15,6 +15,7 @@ import { env } from "@/env";
 
 import { AdminMenu } from "./_components/AdminMenu";
 import { StaffMenu } from "./_components/StaffMenu";
+import { TrashToastProvider } from "./_components/TrashToastProvider";
 
 const staffMenuFallback = <Skeleton className="h-8 w-full" />;
 
@@ -42,7 +43,7 @@ export default function FrameLayout({
           <SidebarTrigger aria-label="Menú" />
           {trail}
         </header>
-        {children}
+        <TrashToastProvider>{children}</TrashToastProvider>
       </SidebarInset>
     </SidebarProvider>
   );

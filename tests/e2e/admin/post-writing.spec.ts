@@ -708,7 +708,6 @@ test("an Administrador publishes a complete post, then its changes", async ({
   const publishChanges = button(page, "Publicar cambios");
 
   await expect(publish).toBeDisabled();
-  await expect(button(page, "Más acciones")).toHaveCount(0);
   await field(page, "Título").fill("Llueve en Loreto");
   await field(page, "Bajada").fill("Cayeron 80 milímetros.");
   await expect(publish).toBeDisabled();
@@ -1099,6 +1098,7 @@ test("on a phone Descartar is in the menu", async ({ context, page }) => {
   await expect(page.getByRole("menuitem")).toHaveText([
     "Descartar",
     "Despublicar",
+    "Eliminar",
   ]);
   await page.getByRole("menuitem", { name: "Descartar" }).click();
 
@@ -1113,7 +1113,7 @@ test("an Invitado writes on their draft and their published post, with no publis
   const { id } = await saveComplete(guest.id, { state: "published" });
   const draft = await savePost({ authorId: guest.id, title: "Mi borrador" });
   const actions = page.getByRole("button", {
-    name: /^(Publicar|Descartar|Despublicar|Más acciones|Enviar a revisión)/,
+    name: /^(Publicar|Descartar|Despublicar|Enviar a revisión)/,
   });
 
   await openPost(page, draft.id);
@@ -1300,3 +1300,209 @@ for (const name of ["Publicar cambios", "Descartar"]) {
     expect(await publishedTitles(id)).toEqual(["Llueve en Loreto"]);
   });
 }
+
+// Eliminar, up to the list it leads to.
+async function sendToTrash(page: Page) {
+  await button(page, "Más acciones").click();
+  await page.getByRole("menuitem", { name: "Eliminar" }).click();
+}
+
+test("Eliminar keeps what was typed right before it, on its way and not sent yet", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "eliminar-escribiendo", "admin");
+  const { id } = await saveComplete(admin.id);
+  await openPost(page, id);
+  const saves = await slowSaves(page);
+
+  await field(page, "Título").fill("Primero");
+  await expect.poll(() => saves.length).toBe(1);
+  await field(page, "Título").fill("Lo último");
+  await sendToTrash(page);
+
+  await expect(page).toHaveURL("/posts", { timeout: 12_000 });
+  await expect(page.getByText("Nota enviada a la Papelera")).toBeVisible();
+  await expect(page.getByText(/no existe|No se pudo/)).toHaveCount(0);
+  expect((await saved(id))?.title).toBe("Lo último");
+  await button(page, "Deshacer").click();
+  await page.getByRole("link", { name: "Lo último" }).click();
+  await expect(field(page, "Título")).toHaveValue("Lo último");
+});
+
+test("what is typed while a post is being deleted says nothing, and is saved after Deshacer", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "eliminar-tarde", "admin");
+  const { id } = await saveComplete(admin.id);
+  await openPost(page, id);
+  const refused = page.waitForResponse(
+    (response) =>
+      response.url().endsWith(`/api/posts/${id}`) && response.status() === 404,
+  );
+  const sent = page.waitForRequest((request) => request.method() === "POST");
+  await page.route(`**/posts/${id}/edit`, async (route) => {
+    if (route.request().method() === "POST") {
+      await new Promise((done) => setTimeout(done, 1500));
+    }
+    await route.continue();
+  });
+
+  await sendToTrash(page);
+  await sent;
+  await field(page, "Título").fill("Escrito tarde");
+  await refused;
+
+  await expect(page).toHaveURL("/posts");
+  await expect(page.getByText("Nota enviada a la Papelera")).toBeVisible();
+  await expect(page.getByText(/no existe|No se pudo/)).toHaveCount(0);
+  await button(page, "Deshacer").click();
+  await expect(page.getByText("Nota recuperada")).toBeVisible();
+  await page.getByRole("link", { name: "Llueve en Loreto" }).click();
+  await expect(field(page, "Título")).toHaveValue("Escrito tarde");
+  await expect.poll(async () => (await saved(id))?.title).toBe("Escrito tarde");
+});
+
+test("a save that fails keeps the post out of the Papelera, and its text", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "eliminar-falla", "admin");
+  const { id } = await saveComplete(admin.id);
+  await openPost(page, id);
+  await page.route("**/api/posts/*", (route) => route.abort());
+
+  await field(page, "Título").fill("Sin llegar");
+  await sendToTrash(page);
+
+  await expect(
+    page.getByText("No se pudo guardar. Se reintentará.").first(),
+  ).toBeVisible();
+  await expect(button(page, "Más acciones")).toBeEnabled();
+  await expect(page).toHaveURL(`/posts/${id}/edit`);
+  await expect(field(page, "Título")).toHaveValue("Sin llegar");
+  expect((await readPost(id)).trashedAt).toBeNull();
+});
+
+test("a title over its limit doesn't stop Eliminar, and Deshacer still finds it", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "eliminar-limite", "admin");
+  const { id } = await saveComplete(admin.id);
+  await openPost(page, id);
+
+  await field(page, "Título").fill("a".repeat(81));
+  await sendToTrash(page);
+
+  await expect(page).toHaveURL("/posts");
+  await expect(page.getByText("Nota enviada a la Papelera")).toBeVisible();
+  await expect(page.getByText(/No se pudo guardar/)).toHaveCount(0);
+  await button(page, "Deshacer").click();
+  await page.getByRole("link", { name: "Llueve en Loreto" }).click();
+  await expect(field(page, "Título")).toHaveValue("a".repeat(81));
+});
+
+test("leaving once Eliminar was sent stays on the page chosen, with Deshacer", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "eliminar-y-salir", "admin");
+  const { id } = await saveComplete(admin.id);
+  await openPost(page, id);
+  const sent = page.waitForRequest((request) => request.method() === "POST");
+  let sendAction = () => {};
+  const hasLeft = new Promise<void>((resolve) => {
+    sendAction = resolve;
+  });
+  await page.route(`**/posts/${id}/edit`, async (route) => {
+    if (route.request().method() === "POST") await hasLeft;
+    await route.continue();
+  });
+
+  await sendToTrash(page);
+  await sent;
+  await page
+    .getByRole("navigation", { name: "Menú" })
+    .getByRole("link", { name: "Categorías" })
+    .click();
+  await expect(page).toHaveURL("/categories");
+  sendAction();
+
+  await expect(page.getByText("Nota enviada a la Papelera")).toBeVisible();
+  await expect(page).toHaveURL("/categories");
+  await button(page, "Deshacer").click();
+  await expect(page.getByText("Nota recuperada")).toBeVisible();
+  expect((await readPost(id)).trashedAt).toBeNull();
+});
+
+test("a save that fails after Deshacer says so again", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "deshacer-y-fallar", "admin");
+  const { id } = await saveComplete(admin.id);
+  await openPost(page, id);
+
+  await sendToTrash(page);
+  await expect(page).toHaveURL("/posts");
+  await button(page, "Deshacer").click();
+  await expect(page.getByText("Nota recuperada")).toBeVisible();
+  await page.getByRole("link", { name: "Llueve en Loreto" }).click();
+  await expect(page).toHaveURL(`/posts/${id}/edit`);
+  await page.route("**/api/posts/*", (route) => route.abort());
+  await field(page, "Título").fill("Sin llegar");
+  await field(page, "Bajada").focus();
+
+  await expect(
+    page.getByText("No se pudo guardar. Se reintentará.").first(),
+  ).toBeVisible();
+});
+
+test("an Eliminar that answers after its limit still leads to the list, with Deshacer", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "eliminar-lento", "admin");
+  const { id } = await saveComplete(admin.id);
+  await page.clock.install();
+  await openPost(page, id);
+  const sent = page.waitForRequest((request) => request.method() === "POST");
+  let answer = () => {};
+  const isSlow = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  await page.route(`**/posts/${id}/edit`, async (route) => {
+    if (route.request().method() === "POST") await isSlow;
+    await route.continue();
+  });
+
+  await sendToTrash(page);
+  await sent;
+  await page.clock.fastForward(30_000);
+  await expect(
+    page.getByText("No se pudo completar el pedido.").first(),
+  ).toBeVisible();
+  answer();
+
+  await expect(page).toHaveURL("/posts");
+  await expect(page.getByText("Nota enviada a la Papelera")).toBeVisible();
+  await expect(button(page, "Deshacer")).toBeVisible();
+});
+
+test("a save from a tab left open on a deleted post says it no longer exists", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "segunda-copia", "admin");
+  const { id } = await saveComplete(admin.id);
+  await openPost(page, id);
+  await db.update(posts).set({ trashedAt: new Date() });
+
+  await field(page, "Título").fill("Tarde");
+  await field(page, "Bajada").focus();
+
+  await expect(page.getByText("La nota ya no existe.").first()).toBeVisible();
+  expect((await saved(id))?.title).toBe("Llueve en Loreto");
+});

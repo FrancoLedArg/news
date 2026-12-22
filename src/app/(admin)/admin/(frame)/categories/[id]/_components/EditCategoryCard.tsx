@@ -24,6 +24,7 @@ import {
   type CategoryValues,
 } from "@/lib/validation/categories";
 import { requestFailedMessage } from "@/utils/requestFailedMessage";
+import { showErrorToast } from "@/utils/showErrorToast";
 
 export function EditCategoryCard({
   id,
@@ -47,19 +48,11 @@ export function EditCategoryCard({
           },
           onError: ({ error }) => {
             if (error.validationErrors) return;
-            toast.add({
-              type: "error",
-              title: error.serverError ?? requestFailedMessage,
-              priority: "high",
-            });
+            showErrorToast(error.serverError ?? requestFailedMessage);
           },
           onNavigation: ({ navigationKind }) => {
             if (navigationKind !== "notFound") return;
-            toast.add({
-              type: "error",
-              title: "La categoría ya no existe.",
-              priority: "high",
-            });
+            showErrorToast("La categoría ya no existe.");
             startLeaving(() => router.push("/categories"));
           },
         },
