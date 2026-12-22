@@ -17,6 +17,7 @@ export function PostEditor({
   id,
   staffId,
   state,
+  siteUrl,
   values,
   canPublish,
   children,
@@ -24,6 +25,7 @@ export function PostEditor({
   id: number;
   staffId: number;
   state: State;
+  siteUrl: string | null;
   values: PostValues;
   canPublish: boolean;
   children: ReactNode;
@@ -56,17 +58,15 @@ export function PostEditor({
         <span className="type-body-sm text-muted-foreground">
           <PostState state={state} />
         </span>
-        {/* An Invitado may only trash a draft, so a published post has nothing for them here. */}
-        {canPublish || state === "draft" ? (
-          <PostActions
-            id={id}
-            state={state}
-            canPublish={canPublish}
-            hasNewText={isUnsaved || isRefreshing}
-            afterSaving={afterSaving}
-            onTrashed={onTrashed}
-          />
-        ) : null}
+        <PostActions
+          id={id}
+          state={state}
+          siteUrl={siteUrl}
+          canPublish={canPublish}
+          hasNewText={isUnsaved || isRefreshing}
+          afterSaving={afterSaving}
+          onTrashed={onTrashed}
+        />
       </div>
       {children}
     </div>

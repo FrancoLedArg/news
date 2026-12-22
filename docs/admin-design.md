@@ -41,6 +41,7 @@ No family of its own: the system sans (`system-ui`). Sizes are px; weight 450 is
 | Token      | Size / line | Weight | Tracking | Used for                                        |
 | ---------- | ----------- | ------ | -------- | ----------------------------------------------- |
 | heading-lg | 32 / 40     | 500    | -0.025em | A list page's title (ours, from the posts list) |
+| title      | 28 / 34     | 500    | -0.02em  | A post's title on its summary, and its figures  |
 | heading-md | 24 / 32     | 500    | -0.02em  | Page title (ours; App UI blocks stop at sm)     |
 | heading-sm | 20 / 24     | 450    | -0.015em | Section title                                   |
 | heading-xs | 16 / 20     | 450    | -0.015em | Card, dialog and empty-state titles             |
@@ -93,6 +94,9 @@ Frames (cards, tables) have no shadow: a hairline border only.
 - **Checkbox**: 16px, radius xs, control border and shadow on the frame fill; checked: accent fill with its text colour and a tick.
 - **Badge**: 20px tall, radius xs, label-sm type with tabular figures, accent fill.
 - **Choice list** (toggle group, one pick): rows 32px, radius sm, label type in text 2; hover fill and ink on hover; the chosen one has the selected fill, ink, and a tick at its end.
+- **Segmented choice** (toggle group, `segmented`): a 32px strip of 5% ink with 2px inside; the chosen one is a frame-filled 28px piece with the control shadow (`neutral-700` in dark). Switched off, its texts are the disabled ones.
+- **Facts box**: a frame with a border and no fill, five equal columns (two on a phone), each a name in caption type, text 3, over its value in label type, cut with "…".
+- **Statistics card**: a grey frame with 4px inside, holding a canvas card with a rule border: the figures side by side on top, a rule, and the chart filling the rest. Without numbers, a dash in text 3 for each figure and one line in the chart's place.
 - **Filters panel**: a popover frame (radius lg, popup shadow) split into columns by rules, each column headed by a group label in caption type, text 3; on a phone the columns stack and the panel takes the screen's width. Footer 44px on the grey frame: a ghost sm button at the start, a body-sm hint in text 3 at the end. While a filter is on, the button that opens it has the selected fill, a 32% border and a badge with the count.
 - **Post state**: an 8px dot before the word, in body type: a ring at 50% ink for Borrador, filled ink for Publicada, half filled with an ink ring for Con cambios.
 - **Empty cover**: a 16:9 frame with a dashed frame border and the image icon in text 3, where a post has no photo.

@@ -12,6 +12,8 @@ const toggleVariants = cva(
         default: "bg-transparent",
         outline:
           "border border-input bg-card shadow-control hover:not-disabled:border-foreground/32",
+        segmented:
+          "rounded-sm aria-pressed:bg-card aria-pressed:shadow-control aria-pressed:hover:not-disabled:bg-card disabled:aria-pressed:text-foreground/40 dark:aria-pressed:bg-neutral-700 dark:aria-pressed:hover:not-disabled:bg-neutral-700",
       },
       size: {
         default:
@@ -20,6 +22,7 @@ const toggleVariants = cva(
         lg: "h-9 min-w-9 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
       },
     },
+    compoundVariants: [{ variant: "segmented", className: "h-7 px-3" }],
     defaultVariants: {
       variant: "default",
       size: "default",

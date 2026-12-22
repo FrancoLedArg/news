@@ -2,7 +2,12 @@ import * as z from "zod";
 
 import { slugify } from "@/utils/slugify";
 
-export const postIdSchema = z.coerce.number().pipe(z.int32().positive());
+// Plain digits only: a post has one address, and its actions are sent only from there.
+export const postIdSchema = z.coerce
+  .string()
+  .regex(/^[1-9]\d*$/)
+  .transform(Number)
+  .pipe(z.int32());
 
 // As many as the Papelera shows at once, so one request can act on all of them.
 export const maxTrashedPosts = 1000;
