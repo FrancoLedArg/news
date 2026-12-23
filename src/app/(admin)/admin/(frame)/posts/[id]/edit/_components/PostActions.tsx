@@ -4,6 +4,7 @@ import { useFormContext, useWatch } from "react-hook-form";
 
 import { discardChanges } from "@/actions/posts/discardChanges";
 import { publishPost } from "@/actions/posts/publishPost";
+import type { State } from "@/components/PostState";
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/ui/spinner";
@@ -11,7 +12,6 @@ import { toast } from "@/components/ui/toast";
 import { missingToPublish, type PostValues } from "@/lib/validation/posts";
 
 import { PostMenu } from "../../../_components/PostMenu";
-import type { State } from "../../../_components/PostState";
 import { usePostActions } from "../../../_hooks/usePostActions";
 
 export function PostActions({
