@@ -438,7 +438,7 @@ test("a search from page 2 leaves that page, even on a busy computer", async ({
     const setTimer = window.setTimeout;
     window.setTimeout = ((...timer: Parameters<typeof setTimer>) => {
       const id = setTimer(...timer);
-      const end = performance.now() + 10;
+      const end = performance.now() + 50;
       while (timer[1] && performance.now() < end);
       return id;
     }) as typeof setTimer;
@@ -469,7 +469,7 @@ test("the page marked is the one on screen while a search is on its way", async 
   await page.goto("/posts?page=2");
   const pages = page.getByRole("navigation", { name: "Páginas" });
   await expect(titles(page)).toHaveCount(1);
-  await page.route(/q=/, async (route) => {
+  await page.route(/\/posts\?/, async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 500));
     await route.continue();
   });

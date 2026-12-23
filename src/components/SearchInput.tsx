@@ -16,7 +16,7 @@ export function SearchInput({
 }) {
   use(browser("React never hears what is typed before hydration."));
 
-  const [{ q }, setParams] = useQueryStates({
+  const [{ q, page }, setParams] = useQueryStates({
     q: listSearchParams.q,
     page: listSearchParams.page,
   });
@@ -28,16 +28,17 @@ export function SearchInput({
       placeholder={placeholder}
       maxLength={50}
       value={q}
-      onChange={(event) =>
-        setParams(
-          // Each param waits on its own timer, so the old page leaves before the new search arrives.
-          { page: null, q: event.target.value },
+      onChange={(event) => {
+        // Debounced too, the old page could still be in the address when the search arrives.
+        if (page !== 1) void setParams({ page: null });
+        void setParams(
+          { q: event.target.value },
           {
             limitUrlUpdates:
               event.target.value === "" ? undefined : debounce(300),
           },
-        )
-      }
+        );
+      }}
       onKeyDown={(event) => {
         if (event.key === "Enter") {
           void setParams({ q: event.currentTarget.value, page: null });

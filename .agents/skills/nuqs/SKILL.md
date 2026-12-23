@@ -31,9 +31,9 @@ The posts list. `src/utils/listSearchParams.ts` defines the params every list ha
 | What counts as a valid value | `parsers/making-your-own`: `createParser`, whose `parse` runs a zod schema and gives `null` when it fails. The built-in number and text parsers accept any number or text |
 | One value of a fixed list | `parsers/built-in`, "Literals" |
 | Several values, the param repeated | `parsers/built-in`, "Native Arrays" |
-| A control that writes its param | `batching`, "useQueryStates", with `page: null` in the same call, so the list goes back to its first page; in a debounced call `page` is written first, because each param has a timer of its own. Controls that share one component also share one function that writes their param and clears `page`, as `PostFilters` does ("Multiple updates") |
+| A control that writes its param | `batching`, "useQueryStates", with `page: null` in the same call, so the list goes back to its first page. Controls that share one component also share one function that writes their param and clears `page`, as `PostFilters` does ("Multiple updates") |
 | Clearing several params | `batching`, the tip under "Options": pass `null` to the setter |
-| A search that waits while someone types | `options`, "Debounce": on the call; at once when the field is emptied or Enter is pressed |
+| A search that waits while someone types | `options`, "Debounce": on the call that writes the search; at once when the field is emptied or Enter is pressed. `page: null` goes in a call of its own, not debounced, because each debounced param has its own timer |
 | What a server-rendered part shows, such as the page marked in the pagination | A prop from the page. A nuqs hook changes at once, before the rows do |
 | A default value written in the URL or left out | `options`, "Clear on default": left out, unless `clearOnDefault: false` |
 | A change Back undoes | `options`, "History" |
