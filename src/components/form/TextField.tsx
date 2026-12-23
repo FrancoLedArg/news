@@ -2,7 +2,9 @@
 
 import { useId, type ComponentProps } from "react";
 import {
+  get,
   useFormContext,
+  useFormState,
   type FieldPath,
   type FieldValues,
 } from "react-hook-form";
@@ -40,6 +42,7 @@ export function TextField<T extends FieldValues>({
 >) {
   const id = useId();
   const { register } = useFormContext<T>();
+  const { defaultValues } = useFormState<T>({ name });
   const error = useFieldError<T>(name);
 
   return (
@@ -60,6 +63,7 @@ export function TextField<T extends FieldValues>({
       <Input
         {...input}
         {...register(name)}
+        defaultValue={get(defaultValues, name)}
         id={id}
         disabled={disabled}
         aria-invalid={!!error}

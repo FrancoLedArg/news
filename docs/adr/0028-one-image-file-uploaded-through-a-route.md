@@ -22,6 +22,7 @@ Nothing deletes an image when a post or block lets go of it. Every night a clean
 
 - Re-cropping means uploading the image again.
 - A saved description cannot be changed without uploading the photo again.
+- A WebP stored on its side can only be saved whole: browsers don't agree on turning it, so the crop staff saw could be another part of the photo.
 - Link previews use the same file (at most 1200 pixels wide), not a 1200 × 630 size.
 - Whoever has a photo's address can open it, also while its post is a draft: the random name is all that hides it.
 - A photo taken off the site can stay in Cloudflare and in browsers for up to a year.

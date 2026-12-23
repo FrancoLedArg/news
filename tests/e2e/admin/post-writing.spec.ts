@@ -1,12 +1,21 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+
 import { expect, test, type Page } from "@playwright/test";
 
 import { db } from "@/lib/db";
 import { categories, posts } from "@/lib/db/schema";
 import { sharp } from "@/lib/sharp";
 import type { PostBody } from "@/lib/validation/postBody";
+import { mediaDir } from "@/utils/mediaDir";
 
 import { saveCategory } from "../../helpers/categories";
-import { photo, saveImage } from "../../helpers/images";
+import {
+  middleOf,
+  photo,
+  saveImage,
+  sidewaysPhoto,
+} from "../../helpers/images";
 import { logInBrowser, saveTestStaff } from "../../helpers/logInBrowser";
 import { readPost, savePost, textBody } from "../../helpers/posts";
 
@@ -190,6 +199,59 @@ test("what is typed and picked saves itself, silently, and survives a reload", a
   ]);
   await page.getByRole("button", { name: "Quitar Política" }).click();
   await expect.poll(async () => (await saved(id))?.categories).toEqual([]);
+});
+
+test("while the page starts it shows what is saved, and nothing can be typed over it", async ({
+  context,
+  page,
+}) => {
+  const staff = await logInBrowser(context, "al-abrir", "guest");
+  const { id } = await savePost({
+    authorId: staff.id,
+    title: "Hola",
+    summary: "Cayeron 80 milímetros.",
+    caption: "La plaza",
+    body: textBody("Llovió toda la noche.", "Hoy sale el sol."),
+  });
+  let startPage = () => {};
+  const pageStarts = new Promise<void>((resolve) => {
+    startPage = resolve;
+  });
+  await page.route("**/_next/static/**/*.js", async (route) => {
+    await pageStarts;
+    await route.continue();
+  });
+  await page.goto(`/posts/${id}/edit`, { waitUntil: "commit" });
+  const title = field(page, "Título");
+  const summary = field(page, "Bajada");
+
+  await expect(title).toHaveValue("Hola");
+  await expect(summary).toHaveValue("Cayeron 80 milímetros.");
+  await expect(field(page, "Epígrafe")).toHaveValue("La plaza");
+  await expect(page.getByText("Hoy sale el sol.")).toBeVisible();
+  await expect(button(page, "Agregar foto de portada")).toBeDisabled();
+  await expect(
+    page.getByRole("combobox", { name: "Agregar categoría" }),
+  ).toBeDisabled();
+  await title.focus();
+  await page.keyboard.type("XYZ");
+  await summary.focus();
+  await page.keyboard.type("XYZ");
+  await expect(field(page, "Texto")).toHaveCount(0);
+  startPage();
+
+  await expect(title).toBeEnabled();
+  await expect(title).toHaveValue("Hola");
+  await title.fill("Hola y chau");
+  await expect(field(page, "Texto")).toHaveText(
+    "Llovió toda la noche.Hoy sale el sol.",
+  );
+  await expect
+    .poll(() => saved(id))
+    .toMatchObject({
+      title: "Hola y chau",
+      summary: "Cayeron 80 milímetros.",
+    });
 });
 
 test("a pause after a space keeps the space", async ({ context, page }) => {
@@ -488,6 +550,7 @@ test("closing or reloading warns only while something is unsaved", async ({
   await page.reload();
   await expect.poll(() => warnings).toEqual(["beforeunload"]);
 
+  await expect(field(page, "Título")).toBeEnabled();
   await field(page, "Título").pressSequentially("Guardado");
   await expect.poll(async () => (await saved(id))?.title).toMatch(/Guardado$/);
   await page.reload();
@@ -1399,6 +1462,10 @@ test("staff add a cover with its caption, change it and remove it", async ({
   ).toBeVisible();
   await expect(photoNotice(page)).toHaveText("corte-agua.jpg, 1.500 × 2.000.");
   await expect(field(page, "Descripción")).toBeFocused();
+  await button(page, "Sin recortar").click();
+  await expect(
+    dialog.getByText("Se ve entera; el sitio llena el resto con gris."),
+  ).toBeVisible();
   await button(page, "Guardar").click();
   await expect(
     dialog.getByText("Escriba la descripción de la foto."),
@@ -1446,14 +1513,295 @@ test("staff add a cover with its caption, change it and remove it", async ({
     page.getByRole("img", { name: "Los camiones de agua" }),
   ).toBeVisible();
   await expect(cover).toHaveCount(0);
+  // Every file starts cropped to the shape of its space.
   await expect
     .poll(async () => (await savedCover(id)).cover)
-    .toEqual({ alt: "Los camiones de agua", width: 1000, height: 500 });
+    .toEqual({ alt: "Los camiones de agua", width: 888, height: 500 });
 
   await button(page, "Quitar").click();
   await expect(button(page, "Agregar foto de portada")).toBeFocused();
   await expect.poll(async () => (await savedCover(id)).cover).toBeNull();
   await expect(field(page, "Epígrafe")).toHaveValue("Las cuadrillas trabajan.");
+});
+
+// The picture inside the frame, without the shape written in its corner.
+async function framePicture(page: Page) {
+  const label = (await photoWindow(page)
+    .getByText("16:9", { exact: true })
+    .boundingBox())!;
+  const x = label.x - 8;
+  const y = label.y - 8;
+  const width = 556;
+  const height = 312;
+  const picture = await page.screenshot({
+    clip: {
+      x: x + width / 2 - 5,
+      y: y + height / 2 - 5,
+      width: 10,
+      height: 10,
+    },
+  });
+  return {
+    x: x + width / 2,
+    y: y + height / 2,
+    middle: await middleOf(picture),
+  };
+}
+
+test("staff crop a cover: what is in the frame is what is saved", async ({
+  context,
+  page,
+}) => {
+  const guest = await logInBrowser(context, "recortar", "guest");
+  const { id } = await savePost({ authorId: guest.id });
+  await openPost(page, id);
+  await button(page, "Agregar foto de portada").click();
+  await pickFile(page, "Elegir archivo", {
+    name: "parada.jpg",
+    mimeType: "image/jpeg",
+    buffer: await sidewaysPhoto({ width: 1500, height: 3000 }),
+  });
+  await expect(photoNotice(page)).toHaveText("parada.jpg, 1.500 × 3.000.");
+  await expect(button(page, "Recortar")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  const across = page.getByRole("slider", { name: "Posición horizontal" });
+  const down = page.getByRole("slider", { name: "Posición vertical" });
+  const zoom = page.getByRole("slider", { name: "Zoom" });
+  // The frame is as wide as the photo: it only moves up and down.
+  await expect(across).toBeDisabled();
+  await expect(down).toHaveValue("50");
+  await expect(button(page, "Alejar")).toBeDisabled();
+  await expect(async () => {
+    const { middle } = await framePicture(page);
+    expect(middle.x).toBeCloseTo(0.5, 1);
+    expect(middle.y).toBeCloseTo(0.5, 1);
+  }).toPass();
+
+  // Far past its edge, and back a little: the photo follows the pointer again only once it is under it.
+  const { x, y } = await framePicture(page);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 900, { steps: 5 });
+  await expect(down).toHaveValue("0");
+  await page.mouse.move(x, y - 100, { steps: 5 });
+  await page.mouse.up();
+  // 100 of the frame's 556 pixels are 270 of the photo's 1500, and 270 of its 3000 are 0.09.
+  expect((await framePicture(page)).middle.y).toBeCloseTo(0.59, 1);
+  await page.mouse.move(x, y);
+  await expect(down).toHaveValue("63");
+  await expect(down).toHaveAttribute("aria-valuetext", "63 % hacia arriba");
+  // The arrows go on from where the pointer left it.
+  await page.keyboard.press("ArrowUp");
+  await expect(down).toHaveValue("64");
+
+  await button(page, "Acercar").click();
+  await expect(zoom).toHaveAttribute("aria-valuetext", "125%");
+  await zoom.focus();
+  await page.keyboard.press("PageUp");
+  await expect(zoom).toHaveAttribute("aria-valuetext", "150%");
+  // Each arrow takes the photo to its own side, so more of the other one shows.
+  await across.focus();
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowLeft");
+  await expect(across).toHaveValue("99");
+  await down.focus();
+  await page.keyboard.press("End");
+  const { middle: shown } = await framePicture(page);
+  // Zoomed 1.5 times the box is 1000 × 562 pixels, at the photo's bottom left.
+  expect(shown.x).toBeCloseTo(505 / 1500, 1);
+  expect(shown.y).toBeCloseTo((3000 - 281) / 3000, 1);
+
+  await field(page, "Descripción").fill("La cuadrilla");
+  await button(page, "Guardar").click();
+  const cover = page.getByRole("img", { name: "La cuadrilla" });
+  await expect(cover).toBeVisible({ timeout: 15_000 });
+  await expect
+    .poll(async () => (await savedCover(id)).cover)
+    .toEqual({ alt: "La cuadrilla", width: 1000, height: 563 });
+  const [file] = await db.query.images.findMany({
+    where: { alt: "La cuadrilla" },
+  });
+  const kept = await middleOf(
+    await readFile(path.join(mediaDir, file!.filename)),
+  );
+  expect(Math.abs(kept.x - shown.x)).toBeLessThan(0.02);
+  expect(Math.abs(kept.y - shown.y)).toBeLessThan(0.02);
+});
+
+test("the small photo warning judges what the crop leaves", async ({
+  context,
+  page,
+}) => {
+  const guest = await logInBrowser(context, "recorte-chico", "guest");
+  const { id } = await savePost({ authorId: guest.id });
+  await openPost(page, id);
+  await button(page, "Agregar foto de portada").click();
+  await pickFile(page, "Elegir archivo", await jpeg("plaza.jpg"));
+  const words = "Esta imagen es chica para este espacio y puede verse borrosa.";
+  const warning = page.getByText(words, { exact: true });
+
+  // 1200 pixels, 1.5 times closer, are 800: just enough.
+  await button(page, "Acercar").click({ clickCount: 2 });
+  await expect(page.getByRole("slider", { name: "Zoom" })).toHaveAttribute(
+    "aria-valuetext",
+    "150%",
+  );
+  await expect(warning).toHaveCount(0);
+  await button(page, "Acercar").click();
+  await expect(warning).toBeVisible();
+  await expect(photoNotice(page)).toHaveText(
+    `plaza.jpg, 1.200 × 675. ${words}`,
+  );
+  await button(page, "Sin recortar").click();
+  await expect(warning).toHaveCount(0);
+
+  // Another file starts over.
+  await pickFile(page, "Cambiar archivo", await jpeg("otra.jpg"));
+  await expect(photoNotice(page)).toHaveText("otra.jpg, 1.200 × 675.");
+  await expect(button(page, "Recortar")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(button(page, "Alejar")).toBeDisabled();
+});
+
+test("the zoom's + stays under the pointer when the small photo warning comes", async ({
+  context,
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const guest = await logInBrowser(context, "zoom-quieto", "guest");
+  const { id } = await savePost({ authorId: guest.id });
+  await openPost(page, id);
+  await button(page, "Agregar foto de portada").click();
+  await pickFile(page, "Elegir archivo", await jpeg("plaza.jpg"));
+  await expect(button(page, "Acercar")).toBeEnabled();
+  await page.waitForFunction(() =>
+    document.getAnimations().every((one) => one.playState !== "running"),
+  );
+  const plus = (await button(page, "Acercar").boundingBox())!;
+  await page.mouse.move(plus.x + plus.width / 2, plus.y + plus.height / 2);
+
+  for (const zoom of [125, 150, 175, 200, 225, 250, 275, 300]) {
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect(page.getByRole("slider", { name: "Zoom" })).toHaveAttribute(
+      "aria-valuetext",
+      `${zoom}%`,
+    );
+  }
+
+  await expect(
+    page.getByText(
+      "Esta imagen es chica para este espacio y puede verse borrosa.",
+      { exact: true },
+    ),
+  ).toBeVisible();
+  const { y } = (await button(page, "Sin recortar").boundingBox())!;
+  await button(page, "Sin recortar").click();
+  expect((await button(page, "Sin recortar").boundingBox())!.y).toBe(y);
+});
+
+test("on a small phone the photo window fits, also held sideways", async ({
+  context,
+  page,
+}) => {
+  const guest = await logInBrowser(context, "ventana-chica", "guest");
+  const { id } = await savePost({ authorId: guest.id });
+  await openPost(page, id);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await button(page, "Agregar foto de portada").click();
+  await pickFile(page, "Elegir archivo", await jpeg("plaza.jpg"));
+  await expect(button(page, "Cambiar archivo")).toBeVisible();
+
+  for (const width of [390, 360, 320]) {
+    await page.setViewportSize({ width, height: 740 });
+    expect(
+      await photoWindow(page).evaluate(
+        (dialog) => dialog.scrollWidth - dialog.clientWidth,
+      ),
+    ).toBe(0);
+  }
+
+  // Room is left around the picture, or a finger could not scroll the window past it.
+  await page.setViewportSize({ width: 667, height: 375 });
+  const dialog = (await photoWindow(page).boundingBox())!;
+  const shape = (await photoWindow(page)
+    .getByText("16:9", { exact: true })
+    .boundingBox())!;
+  expect(shape.x - dialog.x).toBeGreaterThan(120);
+});
+
+test("a WebP stored sideways can't be cropped, and says how to save it", async ({
+  context,
+  page,
+}) => {
+  const guest = await logInBrowser(context, "webp-de-lado", "guest");
+  const { id } = await savePost({ authorId: guest.id });
+  await openPost(page, id);
+  await button(page, "Agregar foto de portada").click();
+  await pickFile(page, "Elegir archivo", {
+    name: "de-lado.webp",
+    mimeType: "image/webp",
+    buffer: await sidewaysPhoto({ width: 1500, height: 2000 }, "webp"),
+  });
+  await field(page, "Descripción").fill("La plaza de lado");
+  await button(page, "Guardar").click();
+  await expect(
+    page.getByText(
+      "Este archivo WebP no se puede recortar. Elija Sin recortar, o súbalo como JPG.",
+    ),
+  ).toBeVisible();
+
+  await button(page, "Sin recortar").click();
+  await button(page, "Guardar").click();
+  await expect
+    .poll(async () => (await savedCover(id)).cover)
+    .toEqual({ alt: "La plaza de lado", width: 1200, height: 1600 });
+});
+
+test("the crop holds still while the photo is sent, and the focus stays where it was", async ({
+  context,
+  page,
+}) => {
+  const guest = await logInBrowser(context, "recorte-enviado", "guest");
+  const { id } = await savePost({ authorId: guest.id });
+  await openPost(page, id);
+  let refuse = () => {};
+  const refused = new Promise<void>((done) => (refuse = done));
+  await page.route("**/api/images?*", async (route) => {
+    await refused;
+    await route.abort();
+  });
+  await button(page, "Agregar foto de portada").click();
+  await pickFile(
+    page,
+    "Elegir archivo",
+    await jpeg("alta.jpg", { width: 900, height: 1200 }),
+  );
+  await field(page, "Descripción").fill("La plaza");
+  const down = page.getByRole("slider", { name: "Posición vertical" });
+  await down.focus();
+  await page.keyboard.press("Home");
+
+  await page.keyboard.press("Enter");
+  await expect(button(page, "Espere Guardar")).toBeDisabled();
+  await expect(down).toHaveAttribute("aria-disabled", "true");
+  await expect(
+    photoWindow(page).getByRole("group", { name: "Zoom" }),
+  ).toHaveAttribute("aria-disabled", "true");
+  await page.keyboard.press("End");
+  await expect(down).toHaveValue("0");
+  refuse();
+
+  await expect(
+    page.getByText("No se pudo completar el pedido. Inténtelo de nuevo."),
+  ).toBeVisible();
+  await expect(down).toBeFocused();
+  await page.keyboard.press("End");
+  await expect(down).toHaveValue("100");
 });
 
 test("a photo between 10 and 15 MB arrives whole, and a bigger one is refused before it is sent", async ({
@@ -1493,6 +1841,8 @@ test("a photo between 10 and 15 MB arrives whole, and a bigger one is refused be
     buffer: noise,
   });
   await expect(page.getByText(/La foto pesa/)).toHaveCount(0);
+  // Whole, so a file cut on its way would not have this height.
+  await button(page, "Sin recortar").click();
   await field(page, "Descripción").fill("Una foto pesada");
   await button(page, "Guardar").click();
 
@@ -1639,6 +1989,8 @@ test("a double click on Guardar uploads the photo once", async ({
   await expect(button(page, "Espere Guardar")).toBeDisabled();
   // It was sent already, so a correction made now would be lost.
   await expect(field(page, "Descripción")).not.toBeEditable();
+  await expect(button(page, "Sin recortar")).toBeDisabled();
+  await expect(button(page, "Acercar")).toBeDisabled();
   await field(page, "Descripción").press("Enter");
   uploads.release();
 
@@ -1815,7 +2167,7 @@ test("nothing is saved while the photo that replaces another is being read", asy
   await expect(page.getByRole("img", { name: "La nueva" })).toBeVisible();
   await expect
     .poll(async () => (await savedCover(id)).cover)
-    .toEqual({ alt: "La nueva", width: 1000, height: 500 });
+    .toEqual({ alt: "La nueva", width: 888, height: 500 });
 });
 
 test("closing the window while a photo is being read lets go of it", async ({
@@ -3569,5 +3921,29 @@ test.describe("the text", () => {
     for (const name of names) {
       await expect(button(page, name)).toBeEnabled();
     }
+  });
+
+  test("while the page starts a card shows its words, one under the other", async ({
+    context,
+    page,
+  }) => {
+    const guest = await logInBrowser(context, "tarjeta-al-abrir", "guest");
+    const { id } = await savePost({
+      authorId: guest.id,
+      body: bodyWith(
+        quote("El caño es viejo.", "Jefe de obra"),
+        question(),
+        paragraph("Después"),
+      ),
+    });
+    await page.route("**/_next/static/**/*.js", (route) => route.abort());
+
+    await page.goto(`/posts/${id}/edit`);
+
+    await expect(page.getByText("Jefe de obra")).toHaveText(
+      "El caño es viejo.\nJefe de obra",
+      { useInnerText: true },
+    );
+    await expect(page.getByText("Después")).toBeVisible();
   });
 });

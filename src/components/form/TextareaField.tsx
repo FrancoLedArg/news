@@ -2,7 +2,9 @@
 
 import { useId } from "react";
 import {
+  get,
   useFormContext,
+  useFormState,
   useWatch,
   type FieldPath,
   type FieldValues,
@@ -35,6 +37,7 @@ export function TextareaField<T extends FieldValues>({
 }) {
   const id = useId();
   const { control, register } = useFormContext<T>();
+  const { defaultValues } = useFormState<T>({ name });
   const error = useFieldError<T>(name);
   const length = useWatch({
     control,
@@ -48,6 +51,7 @@ export function TextareaField<T extends FieldValues>({
       <InputGroup>
         <InputGroupTextarea
           {...register(name)}
+          defaultValue={get(defaultValues, name)}
           id={id}
           aria-invalid={!!error}
           aria-describedby={
