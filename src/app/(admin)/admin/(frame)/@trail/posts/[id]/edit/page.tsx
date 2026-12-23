@@ -15,10 +15,18 @@ export default async function EditPostTrail({
 
   return (
     <FrameTrail
-      steps={[
-        { label: "Notas", href: "/posts" },
-        { label: post.title || "Nueva nota" },
-      ]}
+      steps={
+        post.state === "draft"
+          ? [
+              { label: "Notas", href: "/posts" },
+              { label: post.title || "Nueva nota" },
+            ]
+          : [
+              { label: "Notas", href: "/posts" },
+              { label: post.title || "Sin título", href: `/posts/${id}` },
+              { label: "Editar" },
+            ]
+      }
     />
   );
 }

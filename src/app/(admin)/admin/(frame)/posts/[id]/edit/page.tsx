@@ -20,7 +20,7 @@ export default async function EditPostPage({
     getCategoryOptions(),
   ]);
   if (!post) notFound();
-  const { state, ...values } = post;
+  const { state, siteUrl, ...values } = post;
 
   return (
     <PostForm
@@ -28,6 +28,7 @@ export default async function EditPostPage({
       id={id}
       staffId={Number(session.user.id)}
       state={state}
+      siteUrl={siteUrl}
       values={values}
       categoryOptions={categoryOptions}
       isAdmin={session.user.role === "admin"}

@@ -3,9 +3,15 @@ import * as z from "zod";
 import { slugify } from "@/utils/slugify";
 
 import { imageSchema } from "./images";
+import { postBodySchema } from "./postBody";
 import { text } from "./text";
 
-export const postIdSchema = z.coerce.number().pipe(z.int32().positive());
+// Plain digits only: a post has one address, and its actions are sent only from there.
+export const postIdSchema = z.coerce
+  .string()
+  .regex(/^[1-9]\d*$/)
+  .transform(Number)
+  .pipe(z.int32());
 
 // As many as the Papelera shows at once, so one request can act on all of them.
 export const maxTrashedPosts = 1000;
@@ -32,15 +38,14 @@ export const postSchema = z.object({
   caption: text.trim().max(captionMaxLength, {
     error: `El epígrafe puede tener hasta ${captionMaxLength} caracteres.`,
   }),
-  body: text.trim().max(100_000, {
-    error: "El texto puede tener hasta 100.000 caracteres.",
-  }),
+  body: postBodySchema,
   categoryIds: z.array(z.int32().positive()).max(maxCategories, {
     error: `Una nota puede tener hasta ${maxCategories} categorías.`,
   }),
 });
 
-export type PostValues = z.infer<typeof postSchema>;
+// What the form holds, not what is stored: the editor leaves out of the text what Lexical has as default.
+export type PostValues = z.input<typeof postSchema>;
 
 // Who had the page open, to tell when someone else has logged in since.
 export const autosaveSchema = postSchema.extend({
@@ -49,7 +54,7 @@ export const autosaveSchema = postSchema.extend({
   cover: imageSchema.pick({ id: true, filename: true }).nullable(),
 });
 
-export type AutosaveValues = z.infer<typeof autosaveSchema>;
+export type AutosaveValues = z.input<typeof autosaveSchema>;
 
 // What a post needs to be published, in the order of the form.
 export const publishParts = {

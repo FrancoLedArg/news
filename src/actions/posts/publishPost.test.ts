@@ -4,11 +4,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/authSchema";
 import { categories, images, posts, postVersions } from "@/lib/db/schema";
+import { emptyBody } from "@/lib/validation/postBody";
 
 import { saveCategory } from "../../../tests/helpers/categories";
 import { saveImage } from "../../../tests/helpers/images";
 import { logInToRequest } from "../../../tests/helpers/nextRequest";
-import { readPost, savePost } from "../../../tests/helpers/posts";
+import { readPost, savePost, textBody } from "../../../tests/helpers/posts";
 import { saveStaff } from "../../../tests/helpers/testAuth";
 
 import { publishPost } from "./publishPost";
@@ -44,7 +45,7 @@ describe("publishPost", () => {
       authorId: guest.id,
       title: "¡Llueve en Añatuya!",
       summary: "Cayeron 80 milímetros.",
-      body: "El texto",
+      body: textBody("El texto"),
       coverImageId: cover.id,
       caption: "La plaza",
       categoryIds: [cultura.id, cine.id],
@@ -64,7 +65,7 @@ describe("publishPost", () => {
           id: post.publishedVersionId,
           title: "¡Llueve en Añatuya!",
           summary: "Cayeron 80 milímetros.",
-          body: "El texto",
+          body: textBody("El texto"),
           coverImageId: cover.id,
           caption: "La plaza",
           categoryIds: [cultura.id, cine.id],
@@ -90,7 +91,7 @@ describe("publishPost", () => {
     expect(await publishPost(id)).toEqual({});
 
     expect((await readPost(id)).versions).toMatchObject([
-      { body: null, caption: "" },
+      { body: emptyBody, caption: "" },
     ]);
   });
 
@@ -184,7 +185,7 @@ describe("publishPost", () => {
         title: "Corregida",
         summary: "La bajada",
         coverImageId: cover.id,
-        body: "El texto",
+        body: textBody("El texto"),
         categoryIds: [cultura.id],
         state: "changes",
         published: { title: "Original", categoryIds: [cultura.id] },

@@ -21,11 +21,13 @@ import { CoverField } from "./CoverField";
 import { PostEditor } from "./PostEditor";
 import { PostPanel } from "./PostPanel";
 import { PostPanelSheet } from "./PostPanelSheet";
+import { PostText } from "./PostText";
 
 export function PostForm({
   id,
   staffId,
   state,
+  siteUrl,
   values,
   categoryOptions,
   isAdmin,
@@ -33,6 +35,7 @@ export function PostForm({
   id: number;
   staffId: number;
   state: State;
+  siteUrl: string | null;
   values: PostValues;
   categoryOptions: SelectOption[];
   isAdmin: boolean;
@@ -51,6 +54,7 @@ export function PostForm({
         id={id}
         staffId={staffId}
         state={state}
+        siteUrl={siteUrl}
         values={values}
         canPublish={isAdmin}
       >
@@ -83,12 +87,7 @@ export function PostForm({
               autoComplete="off"
               maxLength={captionMaxLength}
             />
-            <GrowingTextareaField<PostValues>
-              name="body"
-              label="Texto"
-              placeholder="Escriba el texto de la nota"
-              className="min-h-64 leading-6"
-            />
+            <PostText />
           </FieldGroup>
           <aside className="sticky top-26 w-64 shrink-0 pt-6 max-lg:hidden">
             <PostPanel

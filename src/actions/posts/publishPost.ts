@@ -58,7 +58,7 @@ export const publishPost = adminActionClient
         summary,
         cover: post.cover,
         caption,
-        body: body ?? "",
+        body,
         categoryIds,
       });
       if (missing.length > 0) {

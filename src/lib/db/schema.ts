@@ -10,6 +10,8 @@ import {
   timestamp,
 } from "drizzle-orm/pg-core";
 
+import { emptyBody, type PostBody } from "../validation/postBody";
+
 import { user } from "./authSchema";
 
 export const categories = snakeCase.table("categories", {
@@ -68,7 +70,7 @@ export const posts = snakeCase.table("posts", {
   summary: text().notNull().default(""),
   coverImageId: integer().references(() => images.id),
   caption: text().notNull().default(""),
-  body: jsonb().$type<string>(),
+  body: jsonb().$type<PostBody>().notNull().default(emptyBody),
   publishedVersionId: integer().references((): AnyPgColumn => postVersions.id),
   slug: text().unique(),
   firstPublishedAt: timestamp({ withTimezone: true }),
@@ -109,7 +111,7 @@ export const postVersions = snakeCase.table("post_versions", {
   summary: text().notNull(),
   coverImageId: integer().references(() => images.id),
   caption: text().notNull().default(""),
-  body: jsonb().$type<string>(),
+  body: jsonb().$type<PostBody>().notNull(),
   createdById: integer()
     .notNull()
     .references(() => user.id),

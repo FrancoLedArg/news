@@ -6,9 +6,9 @@ import { useDebouncedCallback } from "use-debounce";
 import { toast } from "@/components/ui/toast";
 import type { AutosaveValues, PostValues } from "@/lib/validation/posts";
 
-const toastId = "autosave";
+import { requestTimeout } from "../../../_hooks/usePostActions";
 
-export const requestTimeout = 30_000;
+const toastId = "autosave";
 
 const failureTitles = {
   failed: "No se pudo guardar. Se reintentará.",
