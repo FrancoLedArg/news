@@ -2,7 +2,9 @@
 
 import { useId } from "react";
 import {
+  get,
   useFormContext,
+  useFormState,
   type FieldPath,
   type FieldValues,
 } from "react-hook-form";
@@ -26,6 +28,7 @@ export function GrowingTextareaField<T extends FieldValues>({
 }) {
   const id = useId();
   const { register } = useFormContext<T>();
+  const { defaultValues } = useFormState<T>({ name });
   const error = useFieldError<T>(name);
 
   return (
@@ -40,6 +43,7 @@ export function GrowingTextareaField<T extends FieldValues>({
       </div>
       <Textarea
         {...register(name)}
+        defaultValue={get(defaultValues, name)}
         id={id}
         placeholder={placeholder}
         aria-invalid={!!error}
