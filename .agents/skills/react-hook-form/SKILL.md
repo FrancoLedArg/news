@@ -24,6 +24,7 @@ The review does the same from the diff: it names the page each part follows, and
 | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | A form that saves through a next-safe-action action                                   | `useHookFormAction`, in the `safe-action-forms` skill                                                                                 |
 | A request that is not a next-safe-action action, such as Better Auth's `authClient`   | `advanced-usage/server-actions`: `handleSubmit` validates, `useActionState` runs the request inside `startTransition`, the button reads its `isPending` |
+| A file, picked in the form or sent beside it | `advanced-usage/file-uploads`, "What goes where": what the request sends is in the form; the `File`, its progress and its failures are in the component |
 | A `fetch` that must not hold back leaving the page, such as an upload or a save to a route handler | `advanced-usage/server-errors`: the request awaited in the submit handler, `isSubmitting`, `root.server`. A pending `useActionState` runs in a transition, and Next's navigation waits for it |
 | Several steps                                                                         | `advanced-usage/multi-step-forms`                                                                                                     |
 | Parts of a form in child components                                                   | `docs/formprovider`, `docs/useformcontext`                                                                                            |
@@ -49,6 +50,7 @@ Each `<path>` below goes into the `curl` of step 3. The line after it is the pag
 - `advanced-usage/custom-hook-with-resolver`: write a resolver to plug any validation library into the form.
 - `advanced-usage/editing-saved-data`: load a saved record into a form, keep user edits, and save only what changed.
 - `advanced-usage/error-messages`: render validation messages consistently, including multiple errors per field.
+- `advanced-usage/file-uploads`: upload files as soon as they are chosen, and submit only when they are ready.
 - `advanced-usage/formprovider-performance`: keep components under FormProvider from re-rendering on every change.
 - `advanced-usage/isolating-subscriptions`: subscribe to values and form state where they are rendered.
 - `advanced-usage/multi-step-forms`: collect one typed payload across several steps and validate it on the server.

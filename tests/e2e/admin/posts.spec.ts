@@ -256,7 +256,7 @@ test("Filtros picks a state, several categories and several authors, in the addr
   ]);
 
   const authors = page.getByRole("group", { name: "Autor" });
-  await authors.getByRole("checkbox", { name: "ana" }).click();
+  await authors.getByRole("checkbox", { name: "ana", exact: true }).click();
   await expect(titles(page)).toHaveText(["Borrador de cine", "Estreno"]);
   await authors.getByRole("checkbox", { name: "beto" }).click();
   await expect(titles(page)).toHaveText([

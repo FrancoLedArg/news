@@ -11,7 +11,12 @@ import { images } from "@/lib/db/schema";
 import { sharp } from "@/lib/sharp";
 import { mediaDir } from "@/utils/mediaDir";
 
-import { photo } from "../../../../tests/helpers/images";
+import {
+  mappedPhoto,
+  middleOf,
+  photo,
+  sidewaysPhoto,
+} from "../../../../tests/helpers/images";
 import {
   headers,
   logInToRequest,
@@ -122,6 +127,97 @@ describe("POST /api/images", () => {
     expect(stored).toMatchObject({ width: 200, height: 400 });
     expect(stored.exif).toBeUndefined();
     expect(stored.orientation).toBeUndefined();
+  });
+
+  function crop(left: number, top: number, width: number, height: number) {
+    const box = { left, top, width, height };
+    return {
+      alt: "La zanja",
+      ...Object.fromEntries(
+        Object.entries(box).map(([side, pixels]) => [side, String(pixels)]),
+      ),
+    };
+  }
+
+  it.each([
+    [
+      "a photo",
+      () => mappedPhoto({ width: 1500, height: 3000 }).png().toBuffer(),
+    ],
+    [
+      "a photo stored sideways",
+      () => sidewaysPhoto({ width: 1500, height: 3000 }),
+    ],
+  ])("cuts %s to the part staff chose", async (_what, make) => {
+    const file = await make();
+
+    const response = await upload(file, { query: crop(300, 2100, 960, 540) });
+
+    expect(response.status).toBe(201);
+    const [saved] = await db.query.images.findMany();
+    expect(saved).toMatchObject({ width: 960, height: 540 });
+    const middle = await middleOf(
+      await readFile(path.join(mediaDir, saved!.filename)),
+    );
+    expect(middle.x).toBeCloseTo(780 / 1500, 1);
+    expect(middle.y).toBeCloseTo(2370 / 3000, 1);
+  });
+
+  it("makes a big crop 1200 pixels wide, in the shape of its space", async () => {
+    const file = await sidewaysPhoto({ width: 1500, height: 2000 });
+
+    await upload(file, { query: crop(0, 1156, 1500, 844) });
+
+    expect(await db.query.images.findMany()).toMatchObject([
+      { width: 1200, height: 675 },
+    ]);
+  });
+
+  it.each([
+    ["past its right side", crop(321, 0, 480, 270)],
+    ["past its bottom", crop(0, 931, 480, 270)],
+    ["wider than it", crop(0, 0, 960, 540)],
+  ])("refuses a crop box %s, and saves nothing", async (_where, query) => {
+    const file = await sidewaysPhoto({ width: 800, height: 1200 });
+
+    expect((await upload(file, { query })).status).toBe(400);
+    await expectNothingSaved();
+
+    // One pixel less, and it is inside.
+    const inside = crop(320, 930, 480, 270);
+    expect((await upload(file, { query: inside })).status).toBe(201);
+  });
+
+  // Browsers don't agree on turning these, so what staff saw in the frame is not known.
+  it("refuses to cut a WebP stored sideways, and takes it whole", async () => {
+    const file = await sidewaysPhoto({ width: 800, height: 1200 }, "webp");
+
+    const response = await upload(file, { query: crop(0, 0, 480, 270) });
+    expect(response.status).toBe(415);
+    await expectNothingSaved();
+
+    expect((await upload(file)).status).toBe(201);
+    expect(await db.query.images.findMany()).toMatchObject([
+      { width: 800, height: 1200 },
+    ]);
+  });
+
+  it.each([
+    ["of another shape", crop(0, 0, 400, 400)],
+    ["a pixel too tall", crop(0, 0, 480, 271)],
+    ["that starts before the photo", crop(-1, 0, 480, 270)],
+    ["without a size", crop(0, 0, 0, 0)],
+    ["with half pixels", crop(0.5, 0, 480, 270)],
+    ["that is not numbers", { ...crop(0, 0, 480, 270), left: "izquierda" }],
+    ["with a side left empty", { ...crop(0, 0, 480, 270), left: "" }],
+    ["with a side in base 16", { ...crop(0, 0, 480, 270), left: "0x10" }],
+    ["with a side as a power", { ...crop(0, 0, 480, 270), left: "1e1" }],
+    ["without its height", { alt: "a", left: "0", top: "0", width: "480" }],
+  ])("refuses a crop box %s, and saves nothing", async (_what, query) => {
+    const file = await photo({ width: 800, height: 1200 }).jpeg().toBuffer();
+
+    expect((await upload(file, { query })).status).toBe(400);
+    await expectNothingSaved();
   });
 
   it.each([
