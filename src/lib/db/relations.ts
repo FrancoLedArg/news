@@ -26,6 +26,10 @@ export const relations = defineRelations({ ...schema, ...authSchema }, (r) => ({
       from: r.posts.id.through(r.postCategories.postId),
       to: r.categories.id.through(r.postCategories.categoryId),
     }),
+    cover: r.one.images({
+      from: r.posts.coverImageId,
+      to: r.images.id,
+    }),
     publishedVersion: r.one.postVersions({
       from: r.posts.publishedVersionId,
       to: r.postVersions.id,
@@ -38,6 +42,10 @@ export const relations = defineRelations({ ...schema, ...authSchema }, (r) => ({
       to: r.posts.id,
       optional: false,
       alias: "versions",
+    }),
+    cover: r.one.images({
+      from: r.postVersions.coverImageId,
+      to: r.images.id,
     }),
     createdBy: r.one.user({
       from: r.postVersions.createdById,

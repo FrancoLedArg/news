@@ -132,7 +132,7 @@ export default async function PostsPage({
                   {rows.map((post) => (
                     <TableRow key={post.id} className="relative h-16">
                       <TableCell>
-                        <PostCover />
+                        <PostCover cover={post.cover} />
                       </TableCell>
                       <TableCell>
                         <PostLink post={post} className="block truncate" />
@@ -159,7 +159,10 @@ export default async function PostsPage({
                     key={post.id}
                     className="relative flex gap-3 px-4 py-3 hover:bg-accent"
                   >
-                    <PostCover className="mt-0.5 w-20 self-start" />
+                    <PostCover
+                      cover={post.cover}
+                      className="mt-0.5 w-20 self-start"
+                    />
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       <PostLink post={post} className="line-clamp-2" />
                       <CategoryNames categories={post.categories} />

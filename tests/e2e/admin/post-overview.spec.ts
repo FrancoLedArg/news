@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { categories, posts } from "@/lib/db/schema";
 
 import { saveCategory } from "../../helpers/categories";
+import { saveImage } from "../../helpers/images";
 import { logInBrowser, saveTestStaff } from "../../helpers/logInBrowser";
 import { readPost, savePost } from "../../helpers/posts";
 
@@ -22,6 +23,7 @@ async function savePublished(
     authorId,
     title: "Llueve en Loreto",
     summary: "Cayeron 80 milímetros.",
+    coverImageId: (await saveImage()).id,
     categoryIds: [cultura.id],
     state: "published",
     slug: "llueve-en-loreto",

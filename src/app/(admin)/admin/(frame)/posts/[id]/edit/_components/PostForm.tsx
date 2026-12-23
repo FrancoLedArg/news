@@ -8,6 +8,7 @@ import { GrowingTextareaField } from "@/components/form/GrowingTextareaField";
 import { TextField } from "@/components/form/TextField";
 import { FieldGroup } from "@/components/ui/field";
 import {
+  captionMaxLength,
   postSchema,
   summaryMaxLength,
   titleMaxLength,
@@ -16,9 +17,11 @@ import {
 
 import type { State } from "../../../_components/PostState";
 
+import { CoverField } from "./CoverField";
 import { PostEditor } from "./PostEditor";
 import { PostPanel } from "./PostPanel";
 import { PostPanelSheet } from "./PostPanelSheet";
+import { PostText } from "./PostText";
 
 export function PostForm({
   id,
@@ -76,12 +79,15 @@ export function PostForm({
               placeholder="De qué trata la nota, en una o dos frases"
               maxLength={summaryMaxLength}
             />
-            <GrowingTextareaField<PostValues>
-              name="body"
-              label="Texto"
-              placeholder="Escriba el texto de la nota"
-              className="min-h-64 leading-6"
+            <CoverField />
+            <TextField<PostValues>
+              name="caption"
+              label="Epígrafe"
+              placeholder="Qué se ve en la foto"
+              autoComplete="off"
+              maxLength={captionMaxLength}
             />
+            <PostText />
           </FieldGroup>
           <aside className="sticky top-26 w-64 shrink-0 pt-6 max-lg:hidden">
             <PostPanel

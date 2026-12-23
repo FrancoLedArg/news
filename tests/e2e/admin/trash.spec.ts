@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { categories, posts } from "@/lib/db/schema";
 
 import { saveCategory } from "../../helpers/categories";
+import { saveImage } from "../../helpers/images";
 import { logInBrowser, saveTestStaff } from "../../helpers/logInBrowser";
 import { readPost, savePost } from "../../helpers/posts";
 
@@ -168,6 +169,7 @@ test("the list's Papelera button leads to everyone's deleted posts, the last one
   await savePost({
     authorId: admin.id,
     title: "Agenda del fin de semana",
+    coverImageId: (await saveImage()).id,
     categoryIds: [cultura.id],
     state: "published",
     trashedAt: day("2025-03-02"),
@@ -185,6 +187,7 @@ test("the list's Papelera button leads to everyone's deleted posts, the last one
     "Sin títuloSin categoríasMartín Ibarra4 mar 2025",
     "Agenda del fin de semanaCulturaLucía Paz2 mar 2025",
   ]);
+  await expect(rows(page).nth(2).getByRole("presentation")).toBeVisible();
   await expect(page.getByText("2 notas", { exact: true })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Ruta" })).toHaveText(
     "NotasPapelera",

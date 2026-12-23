@@ -3,11 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/authSchema";
-import { categories, posts } from "@/lib/db/schema";
+import { categories, images, posts } from "@/lib/db/schema";
 
 import { saveCategory } from "../../../tests/helpers/categories";
+import { saveImage } from "../../../tests/helpers/images";
 import { logInToRequest } from "../../../tests/helpers/nextRequest";
-import { readPost, savePost } from "../../../tests/helpers/posts";
+import { readPost, savePost, textBody } from "../../../tests/helpers/posts";
 
 import { discardChanges } from "./discardChanges";
 
@@ -16,6 +17,7 @@ vi.mock("next/cache", () => ({ updateTag: vi.fn() }));
 
 beforeEach(async () => {
   await db.delete(posts);
+  await db.delete(images);
   await db.delete(categories);
   await db.delete(user);
   vi.mocked(updateTag).mockClear();
@@ -25,37 +27,42 @@ async function savePostWithChanges(authorId: string) {
   const cultura = await saveCategory({ name: "Cultura", slug: "cultura" });
   const cine = await saveCategory({ name: "Cine", slug: "cine" });
   const interior = await saveCategory({ name: "Interior", slug: "interior" });
+  const cover = await saveImage({ alt: "La publicada" });
   const published = {
     title: "Original",
     summary: "La bajada",
-    body: "El texto",
+    caption: "La plaza",
+    body: textBody("El texto"),
     categoryIds: [cultura.id, cine.id],
   };
   const { id } = await savePost({
     authorId,
     title: "Cambiada",
     summary: "",
-    body: "Otro texto",
+    body: textBody("Otro texto"),
+    coverImageId: (await saveImage({ alt: "La nueva" })).id,
+    caption: "Otro epígrafe",
     categoryIds: [cine.id, interior.id],
     state: "changes",
-    published,
+    published: { ...published, coverImageId: cover.id },
     slug: "original",
   });
-  return { id, published };
+  return { id, published, cover };
 }
 
 describe("discardChanges", () => {
   it("brings back the published version with its categories, returns it and makes no version", async () => {
     const admin = await logInToRequest("admin@botica.test", "admin");
-    const { id, published } = await savePostWithChanges(admin.id);
+    const { id, published, cover } = await savePostWithChanges(admin.id);
     const { publishedVersionId } = await readPost(id);
 
     const result = await discardChanges(id);
 
-    expect(result).toEqual({ data: published });
+    expect(result).toEqual({ data: { ...published, cover } });
     const post = await readPost(id);
     expect(post).toMatchObject({
       ...published,
+      coverImageId: cover.id,
       hasChanges: false,
       publishedVersionId,
       slug: "original",

@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { categories, posts } from "@/lib/db/schema";
 
 import { saveCategory } from "../../helpers/categories";
+import { saveImage } from "../../helpers/images";
 import { logInBrowser, saveTestStaff } from "../../helpers/logInBrowser";
 import { savePost } from "../../helpers/posts";
 
@@ -31,6 +32,7 @@ test("an Administrador sees every post outside the Papelera, newest first, with 
   await savePost({
     authorId: guest.id,
     title: "La Feria del Libro abre",
+    coverImageId: (await saveImage()).id,
     categoryIds: [cultura.id, cine.id],
     state: "published",
     createdAt: day("2025-03-02"),
@@ -64,6 +66,12 @@ test("an Administrador sees every post outside the Papelera, newest first, with 
     "Sin títuloCulturainvitada-listaBorrador3 mar 2025",
     "La Feria del Libro abreCine, Culturainvitada-listaPublicada2 mar 2025",
   ]);
+  // Only that post has a photo; its title beside it names it already.
+  const photos = page.getByRole("table").getByRole("presentation");
+  await expect(photos).toHaveCount(1);
+  await expect(
+    page.getByRole("row").nth(3).getByRole("presentation"),
+  ).toBeVisible();
   await expect(page.getByText("3 notas")).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Ruta" })).toHaveText(
     "Notas",

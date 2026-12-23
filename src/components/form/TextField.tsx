@@ -8,22 +8,35 @@ import {
 } from "react-hook-form";
 
 import { CharacterCount } from "@/components/form/CharacterCount";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useFieldError } from "@/hooks/useFieldError";
 
 export function TextField<T extends FieldValues>({
   name,
   label,
+  hint,
   disabled,
   maxLength,
   ...input
 }: {
   name: FieldPath<T>;
   label: string;
+  hint?: string;
 } & Pick<
   ComponentProps<"input">,
-  "type" | "autoComplete" | "disabled" | "placeholder" | "maxLength"
+  | "type"
+  | "autoComplete"
+  | "autoFocus"
+  | "disabled"
+  | "placeholder"
+  | "maxLength"
+  | "readOnly"
 >) {
   const id = useId();
   const { register } = useFormContext<T>();
@@ -33,6 +46,9 @@ export function TextField<T extends FieldValues>({
     <Field data-invalid={!!error} data-disabled={disabled}>
       <div className="flex items-baseline justify-between gap-3">
         <FieldLabel htmlFor={id}>{label}</FieldLabel>
+        {hint ? (
+          <FieldDescription id={`${id}-hint`}>{hint}</FieldDescription>
+        ) : null}
         {maxLength ? (
           <CharacterCount<T>
             id={`${id}-count`}
@@ -48,7 +64,11 @@ export function TextField<T extends FieldValues>({
         disabled={disabled}
         aria-invalid={!!error}
         aria-describedby={
-          [maxLength && `${id}-count`, error && `${id}-error`]
+          [
+            hint && `${id}-hint`,
+            maxLength && `${id}-count`,
+            error && `${id}-error`,
+          ]
             .filter(Boolean)
             .join(" ") || undefined
         }

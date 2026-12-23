@@ -4,8 +4,10 @@ import { env } from "@/env";
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/authSchema";
 import { categories, categoryOldSlugs } from "@/lib/db/schema";
+import type { PostBody } from "@/lib/validation/postBody";
 
-import { savePost } from "../tests/helpers/posts";
+import { saveImage } from "../tests/helpers/images";
+import { savePost, textBody } from "../tests/helpers/posts";
 import { findTablesWithRows, migrateDatabase } from "./database";
 
 if (env.NODE_ENV === "production") {
@@ -90,7 +92,94 @@ await db
   .insert(categoryOldSlugs)
   .values({ slug: "seguridad", categoryId: policiales!.id });
 
-// Enough posts for two pages, by three authors, in every state; some more in the Papelera.
+const words = (text: string, format = 0) => ({
+  type: "text" as const,
+  text,
+  format,
+});
+
+// One of each thing a text can hold.
+const longBody: PostBody = {
+  root: {
+    type: "root",
+    children: [
+      {
+        type: "paragraph",
+        children: [
+          words(
+            "Los vecinos de seis barrios de La Banda siguen sin agua desde el lunes por la mañana, cuando se rompió un caño maestro sobre la avenida Besares. La empresa calcula que ",
+          ),
+          words("el servicio volverá de a poco a partir del jueves", 1),
+          words("."),
+        ],
+      },
+      {
+        type: "paragraph",
+        children: [
+          words(
+            "Las cuadrillas trabajan de día y de noche en una zanja de casi tres metros de profundidad. El reemplazo completo saldrá a ",
+          ),
+          {
+            type: "link",
+            url: "https://example.com/licitaciones",
+            children: [words("licitación")],
+          },
+          words(" el año que viene."),
+        ],
+      },
+      {
+        type: "heading",
+        tag: "h2",
+        children: [words("Qué barrios están afectados")],
+      },
+      {
+        type: "list",
+        listType: "bullet",
+        start: 1,
+        children: [
+          {
+            type: "listitem",
+            value: 1,
+            children: [words("Juramento y Villa Nueva, sin servicio.")],
+          },
+          {
+            type: "listitem",
+            value: 2,
+            children: [
+              words("El Centenario, con poca presión "),
+              words("a la noche", 2),
+              words("."),
+            ],
+          },
+        ],
+      },
+      {
+        type: "heading",
+        tag: "h2",
+        children: [words("Cómo sigue la obra")],
+      },
+      {
+        type: "list",
+        listType: "number",
+        start: 1,
+        children: [
+          {
+            type: "listitem",
+            value: 1,
+            children: [words("Cambiar el tramo roto.")],
+          },
+          {
+            type: "listitem",
+            value: 2,
+            children: [words("Probar la presión en cada barrio.")],
+          },
+        ],
+      },
+    ],
+  },
+};
+
+// Enough posts for two pages, by three authors, in every state; some more in the Papelera. A few covers are upright photos.
 const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000);
 const seededPosts = [
   {
@@ -221,11 +310,29 @@ const seededPosts = [
     state: "published",
   },
 ] as const;
+const colours = ["#7f9c96", "#b08968", "#6b7fa3", "#a3b18a", "#9a8c98"];
 for (const [index, post] of seededPosts.entries()) {
+  const cover =
+    post.state === "draft"
+      ? undefined
+      : await saveImage({
+          alt: `Foto de prueba: ${post.title}`,
+          background: colours[index % colours.length],
+          ...(index % 5 === 0 && { width: 900, height: 1200 }),
+        });
   await savePost({
     authorId: post.author!.id,
     title: post.title,
     summary: post.categories.length > 0 ? "Lo que se sabe hasta ahora." : "",
+    coverImageId: cover?.id,
+    caption: cover ? "Foto de prueba." : "",
+    body:
+      index === 0
+        ? longBody
+        : textBody(
+            "Esto es lo que se sabe hasta ahora.",
+            "Esta nota se actualizará cuando haya novedades.",
+          ),
     published:
       post.state === "changes" ? { summary: "Las primeras noticias." } : {},
     categoryIds: post.categories.map((category) => category!.id),
@@ -256,9 +363,14 @@ const trashedPosts = [
   },
 ] as const;
 for (const [index, post] of trashedPosts.entries()) {
+  const cover =
+    post.state === "draft"
+      ? undefined
+      : await saveImage({ alt: `Foto de prueba: ${post.title}` });
   await savePost({
     authorId: post.author!.id,
     title: post.title,
+    coverImageId: cover?.id,
     categoryIds: post.categories.map((category) => category!.id),
     state: post.state,
     trashedAt: daysAgo(index * 2),

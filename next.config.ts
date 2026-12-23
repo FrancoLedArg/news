@@ -5,6 +5,8 @@ import "./src/env";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  // Every photo is already in its final size.
+  images: { unoptimized: true },
   turbopack: {
     rules: {
       "*.css": {

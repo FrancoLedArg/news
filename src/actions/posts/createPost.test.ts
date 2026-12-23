@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/authSchema";
 import { posts } from "@/lib/db/schema";
+import { emptyBody } from "@/lib/validation/postBody";
 
 import {
   logInToRequest,
@@ -34,7 +35,7 @@ describe("createPost", () => {
           authorId: Number(staff.id),
           title: "",
           summary: "",
-          body: null,
+          body: emptyBody,
           publishedVersionId: null,
           slug: null,
           categories: [],
