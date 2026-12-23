@@ -4,29 +4,40 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Alert02Icon, ImageUpload01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useId, useRef, useState } from "react";
-import { FormProvider, useForm } from "react-hook-form";
+import {
+  FormProvider,
+  useController,
+  useForm,
+  useWatch,
+} from "react-hook-form";
 
 import { TextField } from "@/components/form/TextField";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogFooter } from "@/components/ui/dialog";
 import { FieldError } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   imageTypes,
   maxImageBytes,
   photoSchema,
   type PhotoValues,
+  type Size,
 } from "@/lib/validation/images";
 import { requestFailedMessage } from "@/utils/requestFailedMessage";
 
 import { useUnsavedWarning } from "../_hooks/useUnsavedWarning";
+import { cropPixels, type CropPixels } from "../_utils/cropBox";
 
+import { PhotoCropper } from "./PhotoCropper";
 import { PhotoPreview } from "./PhotoPreview";
 
 const refusals = {
   tooBig: "La foto pesa más de 15 MB. Elija una más liviana.",
   notAPhoto:
     "El archivo no es una foto JPG, PNG o WebP, o está dañado. Elija otro.",
+  notCroppable:
+    "Este archivo WebP no se puede recortar. Elija Sin recortar, o súbalo como JPG.",
   signedOut:
     "Su sesión terminó. Entre de nuevo en otra pestaña y vuelva a guardar la foto.",
   failed: requestFailedMessage,
@@ -40,17 +51,31 @@ const smallWarning =
 const pixels = new Intl.NumberFormat("es-AR");
 
 export function PhotoForm({
+  shape,
   onSave,
 }: {
-  onSave: (file: File, values: PhotoValues) => Promise<Refusal | undefined>;
+  shape: Size;
+  onSave: (
+    file: File,
+    alt: string,
+    crop: CropPixels | null,
+  ) => Promise<Refusal | undefined>;
 }) {
   const formatsId = useId();
   const form = useForm<PhotoValues>({
-    defaultValues: { alt: "" },
+    defaultValues: {
+      alt: "",
+      isCropping: true,
+      view: { zoom: 1, x: 0.5, y: 0.5 },
+    },
     resolver: zodResolver(photoSchema),
   });
   const { errors, isSubmitting } = form.formState;
   useUnsavedWarning(isSubmitting);
+  const {
+    field: { value: isCropping, onChange: setIsCropping },
+  } = useController({ control: form.control, name: "isCropping" });
+  const view = useWatch({ control: form.control, name: "view" });
   const [picked, setPicked] = useState<{
     file: File;
     url: string;
@@ -124,22 +149,29 @@ export function PhotoForm({
       width: photo.naturalWidth,
       height: photo.naturalHeight,
     });
+    form.resetField("isCropping");
+    form.resetField("view");
   }
 
   const size =
     picked &&
     `${pixels.format(picked.width)} × ${pixels.format(picked.height)}`;
+  const kept = picked && isCropping ? cropPixels(picked, shape, view) : picked;
   // Smaller than the cover on the site, 800 × 450, so it would be stretched.
-  const isSmall = !!picked && picked.width < 800 && picked.height < 450;
+  const isSmall = !!kept && kept.width < 800 && kept.height < 450;
 
   return (
     <FormProvider {...form}>
       <form
         noValidate
+        data-picked={picked ? "" : undefined}
         className="flex min-w-0 flex-col gap-4"
         onSubmit={form.handleSubmit(async (values) => {
           if (!picked) return;
-          const refusal = await onSave(picked.file, values);
+          const crop = values.isCropping
+            ? cropPixels(picked, shape, values.view)
+            : null;
+          const refusal = await onSave(picked.file, values.alt, crop);
           if (refusal) refuse(refusal);
         })}
       >
@@ -170,19 +202,45 @@ export function PhotoForm({
                   <span>{size}</span>
                 </span>
               </p>
-              <Button
-                variant="outline"
-                focusableWhenDisabled
-                disabled={isReading || isSubmitting}
-                onClick={() => fileInput.current?.click()}
-              >
-                Cambiar archivo
-              </Button>
+              <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+                <ToggleGroup
+                  aria-label="Recorte"
+                  variant="segmented"
+                  spacing={0.5}
+                  disabled={isReading || isSubmitting}
+                  value={[isCropping ? "crop" : "whole"]}
+                  onValueChange={([choice]) => {
+                    if (choice) setIsCropping(choice === "crop");
+                  }}
+                >
+                  <ToggleGroupItem value="crop" className="max-sm:px-2">
+                    Recortar
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="whole" className="max-sm:px-2">
+                    Sin recortar
+                  </ToggleGroupItem>
+                </ToggleGroup>
+                <Button
+                  variant="outline"
+                  className="max-sm:px-3"
+                  focusableWhenDisabled
+                  disabled={isReading || isSubmitting}
+                  onClick={() => fileInput.current?.click()}
+                >
+                  Cambiar archivo
+                </Button>
+              </div>
             </div>
-            <PhotoPreview url={picked.url} />
-            <p className="type-body-sm text-muted-foreground">
-              Se ve entera; el sitio llena el resto con gris.
-            </p>
+            {isCropping ? (
+              <PhotoCropper
+                photo={picked}
+                shape={shape}
+                // Sent already, or about to be replaced: what is moved now would be lost.
+                disabled={isReading || isSubmitting}
+              />
+            ) : (
+              <PhotoPreview url={picked.url} shape={shape} />
+            )}
             {isSmall ? (
               <p className="flex items-center gap-2 rounded-md border border-destructive-edge bg-destructive-wash px-3 py-2 type-body-sm text-destructive">
                 <HugeiconsIcon

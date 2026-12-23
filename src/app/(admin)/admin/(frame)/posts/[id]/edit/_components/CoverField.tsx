@@ -10,6 +10,7 @@ import { useController, useFormContext } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { DialogTrigger } from "@/components/ui/dialog";
 import { Field, FieldTitle } from "@/components/ui/field";
+import { postPhotoShape } from "@/lib/validation/images";
 import type { PostValues } from "@/lib/validation/posts";
 
 import { PhotoDialog } from "./PhotoDialog";
@@ -24,6 +25,7 @@ export function CoverField() {
   return (
     <PhotoDialog
       title="Foto de portada"
+      shape={postPhotoShape}
       onSaved={onChange}
       finalFocus={() => {
         // Not the button that opened it, which a first photo replaces.
