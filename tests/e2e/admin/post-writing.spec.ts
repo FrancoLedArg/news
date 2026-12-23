@@ -191,6 +191,59 @@ test("what is typed and picked saves itself, silently, and survives a reload", a
   await expect.poll(async () => (await saved(id))?.categories).toEqual([]);
 });
 
+test("while the page starts it shows what is saved, and nothing can be typed over it", async ({
+  context,
+  page,
+}) => {
+  const staff = await logInBrowser(context, "al-abrir", "guest");
+  const { id } = await savePost({
+    authorId: staff.id,
+    title: "Hola",
+    summary: "Cayeron 80 milímetros.",
+    caption: "La plaza",
+    body: textBody("Llovió toda la noche.", "Hoy sale el sol."),
+  });
+  let startPage = () => {};
+  const pageStarts = new Promise<void>((resolve) => {
+    startPage = resolve;
+  });
+  await page.route("**/_next/static/**/*.js", async (route) => {
+    await pageStarts;
+    await route.continue();
+  });
+  await page.goto(`/posts/${id}/edit`, { waitUntil: "commit" });
+  const title = field(page, "Título");
+  const summary = field(page, "Bajada");
+
+  await expect(title).toHaveValue("Hola");
+  await expect(summary).toHaveValue("Cayeron 80 milímetros.");
+  await expect(field(page, "Epígrafe")).toHaveValue("La plaza");
+  await expect(page.getByText("Hoy sale el sol.")).toBeVisible();
+  await expect(button(page, "Agregar foto de portada")).toBeDisabled();
+  await expect(
+    page.getByRole("combobox", { name: "Agregar categoría" }),
+  ).toBeDisabled();
+  await title.focus();
+  await page.keyboard.type("XYZ");
+  await summary.focus();
+  await page.keyboard.type("XYZ");
+  await expect(field(page, "Texto")).toHaveCount(0);
+  startPage();
+
+  await expect(title).toBeEnabled();
+  await expect(title).toHaveValue("Hola");
+  await title.fill("Hola y chau");
+  await expect(field(page, "Texto")).toHaveText(
+    "Llovió toda la noche.Hoy sale el sol.",
+  );
+  await expect
+    .poll(() => saved(id))
+    .toMatchObject({
+      title: "Hola y chau",
+      summary: "Cayeron 80 milímetros.",
+    });
+});
+
 test("a pause after a space keeps the space", async ({ context, page }) => {
   const guest = await logInBrowser(context, "espacio", "guest");
   const { id } = await savePost({ authorId: guest.id });
@@ -487,6 +540,7 @@ test("closing or reloading warns only while something is unsaved", async ({
   await page.reload();
   await expect.poll(() => warnings).toEqual(["beforeunload"]);
 
+  await expect(field(page, "Título")).toBeEnabled();
   await field(page, "Título").pressSequentially("Guardado");
   await expect.poll(async () => (await saved(id))?.title).toMatch(/Guardado$/);
   await page.reload();
