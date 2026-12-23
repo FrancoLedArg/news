@@ -63,6 +63,8 @@ export function LinkWindow({ disabled }: { disabled: boolean }) {
   const form = useForm<LinkValues>({
     defaultValues: { text: "", url: "" },
     resolver: zodResolver(linkSchema),
+    // Its own focus comes back on a timer, and takes it from someone already typing.
+    shouldFocusError: false,
   });
   const { reset } = form;
   const formRef = useRef<HTMLFormElement>(null);
@@ -222,7 +224,9 @@ export function LinkWindow({ disabled }: { disabled: boolean }) {
             ref={formRef}
             noValidate
             className="flex flex-col gap-3"
-            onSubmit={form.handleSubmit(save)}
+            onSubmit={form.handleSubmit(save, () =>
+              form.trigger(undefined, { shouldFocus: true }),
+            )}
           >
             <TextField<LinkValues>
               name="text"
