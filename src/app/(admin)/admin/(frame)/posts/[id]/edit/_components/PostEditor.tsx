@@ -4,9 +4,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useFormContext } from "react-hook-form";
 
+import { PostState, type State } from "@/components/PostState";
 import type { PostValues } from "@/lib/validation/posts";
 
-import { PostState, type State } from "../../../_components/PostState";
 import { useAutosave } from "../_hooks/useAutosave";
 import { useUnsavedWarning } from "../_hooks/useUnsavedWarning";
 
