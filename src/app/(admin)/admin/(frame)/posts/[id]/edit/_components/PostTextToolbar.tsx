@@ -29,6 +29,7 @@ import { Separator } from "@/components/ui/separator";
 import { ToolbarStateExtension } from "../_utils/postTextExtension";
 
 import { BlockMenu } from "./BlockMenu";
+import { InsertMenu } from "./InsertMenu";
 import { LinkWindow } from "./LinkWindow";
 import { ToolbarButton } from "./ToolbarButton";
 
@@ -53,6 +54,7 @@ export function PostTextToolbar() {
   const block = useExtensionSignalValue(ToolbarStateExtension, "block");
   const isBold = useExtensionSignalValue(ToolbarStateExtension, "isBold");
   const isItalic = useExtensionSignalValue(ToolbarStateExtension, "isItalic");
+  const isCard = useExtensionSignalValue(ToolbarStateExtension, "isCard");
   const canUndo = useExtensionSignalValue(HistoryExtension, "canUndo");
   const canRedo = useExtensionSignalValue(HistoryExtension, "canRedo");
 
@@ -70,25 +72,28 @@ export function PostTextToolbar() {
     >
       {/* This toolbar and the bars over it cover the top of the page, so it scrolls before the cursor gets under them. */}
       <style ref={whileShown}>{"html { scroll-padding-top: 144px; }"}</style>
-      <BlockMenu isSubtitle={block === "subtitle"} />
+      <BlockMenu isSubtitle={block === "subtitle"} disabled={isCard} />
       {divider}
       <ToolbarButton
         label="Negrita"
         icon={TextBoldIcon}
         aria-pressed={isBold}
+        disabled={isCard}
         onClick={() => run(FORMAT_TEXT_COMMAND, "bold")}
       />
       <ToolbarButton
         label="Cursiva"
         icon={TextItalicIcon}
         aria-pressed={isItalic}
+        disabled={isCard}
         onClick={() => run(FORMAT_TEXT_COMMAND, "italic")}
       />
-      <LinkWindow />
+      <LinkWindow disabled={isCard} />
       <ToolbarButton
         label="Lista"
         icon={LeftToRightListBulletIcon}
         aria-pressed={block === "bullet"}
+        disabled={isCard}
         onClick={() =>
           run(
             block === "bullet"
@@ -102,6 +107,7 @@ export function PostTextToolbar() {
         label="Lista numerada"
         icon={LeftToRightListNumberIcon}
         aria-pressed={block === "number"}
+        disabled={isCard}
         onClick={() =>
           run(
             block === "number"
@@ -111,6 +117,8 @@ export function PostTextToolbar() {
           )
         }
       />
+      {divider}
+      <InsertMenu />
       {divider}
       <ToolbarButton
         label="Deshacer"

@@ -58,7 +58,7 @@ type Target = {
 };
 
 // The Enlace button and the window it opens, which Ctrl+K and a click on a link open too.
-export function LinkWindow() {
+export function LinkWindow({ disabled }: { disabled: boolean }) {
   const [editor] = useLexicalComposerContext();
   const form = useForm<LinkValues>({
     defaultValues: { text: "", url: "" },
@@ -200,6 +200,7 @@ export function LinkWindow() {
       }}
     >
       <PopoverTrigger
+        disabled={disabled}
         render={<ToolbarButton label="Enlace (Ctrl+K)" icon={Link01Icon} />}
       />
       <PopoverContent

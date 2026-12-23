@@ -50,6 +50,10 @@ _Avoid_: Bin, recycle bin, basura, deleted
 The short text under a post's title that tells the reader what the post is about.
 _Avoid_: Excerpt, lead, subtitle, description
 
+**Card** (_tarjeta_):
+A part of a post's text with fields of its own instead of words written freely: a quote with who said it (_Cita_), a question (_Pregunta_), or a link to a video or a social media post (_Video o red social_). An incomplete card is saved, but the post can't be published until it is complete or taken out.
+_Avoid_: Block, embed, widget, module
+
 **Cover image** (_imagen principal_):
 The image at the top of a post, with a caption. It also represents the post in lists and in link previews.
 _Avoid_: Featured image, thumbnail, hero
