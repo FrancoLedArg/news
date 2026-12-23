@@ -36,28 +36,34 @@ export function EditCategoryCard({
   const formId = useId();
   const router = useRouter();
   const [isLeaving, startLeaving] = useTransition();
-  const { form, action, handleSubmitWithAction, resetFormAndAction } =
-    useHookFormAction(
-      updateCategory.bind(null, id),
-      zodResolver(categorySchema),
-      {
-        formProps: { values },
-        actionProps: {
-          onSuccess: () => {
-            toast.add({ type: "success", title: "Cambios guardados" });
-          },
-          onError: ({ error }) => {
-            if (error.validationErrors) return;
-            showErrorToast(error.serverError ?? requestFailedMessage);
-          },
-          onNavigation: ({ navigationKind }) => {
-            if (navigationKind !== "notFound") return;
-            showErrorToast("La categoría ya no existe.");
-            startLeaving(() => router.push("/categories"));
-          },
+  const { form, action, resetFormAndAction } = useHookFormAction(
+    updateCategory.bind(null, id),
+    zodResolver(categorySchema),
+    {
+      formProps: {
+        values,
+        // Its own focus comes back on a timer, and takes it from someone already typing.
+        shouldFocusError: false,
+      },
+      actionProps: {
+        onSuccess: () => {
+          toast.add({ type: "success", title: "Cambios guardados" });
+        },
+        onError: ({ error }) => {
+          if (error.validationErrors) {
+            form.setFocus("name");
+            return;
+          }
+          showErrorToast(error.serverError ?? requestFailedMessage);
+        },
+        onNavigation: ({ navigationKind }) => {
+          if (navigationKind !== "notFound") return;
+          showErrorToast("La categoría ya no existe.");
+          startLeaving(() => router.push("/categories"));
         },
       },
-    );
+    },
+  );
 
   // Next hides a page instead of unmounting it, so without this it opens again with what was typed.
   useLayoutEffect(() => () => resetFormAndAction(), [resetFormAndAction]);
@@ -74,7 +80,13 @@ export function EditCategoryCard({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form id={formId} noValidate onSubmit={handleSubmitWithAction}>
+          <form
+            id={formId}
+            noValidate
+            onSubmit={form.handleSubmit(action.executeAsync, () =>
+              form.trigger(undefined, { shouldFocus: true }),
+            )}
+          >
             <CategoryFields />
           </form>
         </CardContent>

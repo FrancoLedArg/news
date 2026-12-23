@@ -2763,6 +2763,31 @@ test.describe("the text", () => {
     await expect(text(page)).toHaveText("el pliego completo");
   });
 
+  test("letters typed right after a refused link stay in its text", async ({
+    context,
+    page,
+  }) => {
+    const guest = await logInBrowser(context, "enlace-corregido", "guest");
+    const { id } = await savePost({ authorId: guest.id });
+    await page.clock.install();
+    await openPost(page, id);
+    await button(page, "Enlace (Ctrl+K)").click();
+    await expect(linkWindow(page).getByLabel("Texto")).toBeFocused();
+
+    // Holds the page's timers, as a busy computer does.
+    await page.clock.pauseAt(Date.now() + 1000);
+    await page.keyboard.press("Enter");
+    await expect(
+      linkWindow(page).getByText("Escriba el texto del enlace."),
+    ).toBeVisible();
+    await page.keyboard.type("el ");
+    await page.clock.runFor(1000);
+    await page.keyboard.type("pliego");
+
+    await expect(linkWindow(page).getByLabel("Texto")).toHaveValue("el pliego");
+    await expect(linkWindow(page).getByLabel("Dirección web")).toHaveValue("");
+  });
+
   const alfaAndBeta = {
     root: {
       type: "root" as const,

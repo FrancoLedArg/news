@@ -13,6 +13,24 @@ function menuLink(page: Page) {
     .getByRole("link", { name: "Categorías" });
 }
 
+// Leaves both fields wrong, then types a name with the page's timers held, as a busy computer does.
+async function typeNameAfterRefusal(page: Page, submit: string) {
+  const name = page.getByRole("textbox", { name: "Nombre" });
+  const description = page.getByRole("textbox", { name: "Descripción" });
+  await name.fill("");
+  await description.fill("a".repeat(161));
+
+  await page.clock.pauseAt(Date.now() + 1000);
+  await page.getByRole("button", { name: submit }).click();
+  await expect(name).toHaveAccessibleDescription("Escriba el nombre.");
+  await page.keyboard.type("Cam");
+  await page.clock.runFor(1000);
+  await page.keyboard.type("po");
+
+  await expect(name).toHaveValue("Campo");
+  await expect(description).toHaveValue("a".repeat(161));
+}
+
 test.beforeEach(async () => {
   await db.delete(categories);
 });
@@ -439,6 +457,7 @@ test("a mistake shows under its field and keeps what was typed", async ({
   await expect(name).toHaveAccessibleDescription(
     "Ya existe una categoría con ese nombre.",
   );
+  await expect(name).toBeFocused();
   await expect(name).toHaveValue("POLITICA");
   await expect(description).toHaveValue("Los partidos.");
 
@@ -449,6 +468,18 @@ test("a mistake shows under its field and keeps what was typed", async ({
   await expect(
     page.getByRole("cell", { name: "Partidos", exact: true }),
   ).toBeVisible();
+});
+
+test("letters typed right after a refused new category stay in its name", async ({
+  context,
+  page,
+}) => {
+  await logInBrowser(context, "nombre-nuevo", "admin");
+  await page.clock.install();
+  await page.goto("/categories");
+  await page.getByRole("button", { name: "Nueva categoría" }).click();
+
+  await typeNameAfterRefusal(page, "Crear");
 });
 
 test("Crear waits while it saves, and a general error shows in a toast", async ({
@@ -738,6 +769,7 @@ test("a refused change keeps what was typed, and a deleted category leads back t
   await expect(name).toHaveAccessibleDescription(
     "Ya existe una categoría con ese nombre.",
   );
+  await expect(name).toBeFocused();
   await expect(name).toHaveValue("TURISMO");
 
   await name.fill("Interior");
@@ -753,6 +785,22 @@ test("a refused change keeps what was typed, and a deleted category leads back t
     "NombreDirección",
     "Turismo/category/turismo",
   ]);
+});
+
+test("letters typed right after a refused change stay in the category's name", async ({
+  context,
+  page,
+}) => {
+  const [saved] = await db
+    .insert(categories)
+    .values({ name: "Campo", slug: "campo" })
+    .returning();
+  await logInBrowser(context, "nombre-corregido", "admin");
+  await page.clock.install();
+  await page.goto(`/categories/${saved!.id}`);
+  await page.getByRole("tab", { name: "Configuración" }).click();
+
+  await typeNameAfterRefusal(page, "Guardar");
 });
 
 for (const id of ["999999", "turismo", "new", "99999999999"]) {
