@@ -8,7 +8,7 @@ import { categories, images, posts } from "@/lib/db/schema";
 import { saveCategory } from "../../../tests/helpers/categories";
 import { saveImage } from "../../../tests/helpers/images";
 import { logInToRequest } from "../../../tests/helpers/nextRequest";
-import { readPost, savePost } from "../../../tests/helpers/posts";
+import { readPost, savePost, textBody } from "../../../tests/helpers/posts";
 
 import { discardChanges } from "./discardChanges";
 
@@ -32,14 +32,14 @@ async function savePostWithChanges(authorId: string) {
     title: "Original",
     summary: "La bajada",
     caption: "La plaza",
-    body: "El texto",
+    body: textBody("El texto"),
     categoryIds: [cultura.id, cine.id],
   };
   const { id } = await savePost({
     authorId,
     title: "Cambiada",
     summary: "",
-    body: "Otro texto",
+    body: textBody("Otro texto"),
     coverImageId: (await saveImage({ alt: "La nueva" })).id,
     caption: "Otro epígrafe",
     categoryIds: [cine.id, interior.id],

@@ -7,7 +7,7 @@ import { sharp } from "@/lib/sharp";
 import { saveCategory } from "../../helpers/categories";
 import { photo, saveImage } from "../../helpers/images";
 import { logInBrowser, saveTestStaff } from "../../helpers/logInBrowser";
-import { readPost, savePost } from "../../helpers/posts";
+import { readPost, savePost, textBody } from "../../helpers/posts";
 
 test.beforeEach(async () => {
   await db.delete(posts);
@@ -49,7 +49,10 @@ async function slowSaves(page: Page) {
 // Saves the post staff would publish, with nothing missing.
 async function saveComplete(
   authorId: string,
-  options: Pick<Parameters<typeof savePost>[0], "state" | "published"> = {},
+  options: Pick<
+    Parameters<typeof savePost>[0],
+    "state" | "published" | "body"
+  > = {},
 ) {
   const cultura = await saveCategory({ name: "Cultura", slug: "cultura" });
   return savePost({
@@ -149,7 +152,10 @@ test("what is typed and picked saves itself, silently, and survives a reload", a
 
   await field(page, "Título").fill("Llueve en Loreto");
   await field(page, "Bajada").fill("Cayeron 80 milímetros.");
-  await field(page, "Texto").fill("Primer párrafo.\n\nSegundo párrafo.");
+  await field(page, "Texto").click();
+  await page.keyboard.type("Primer párrafo.");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Segundo párrafo.");
   await expect(page.getByText("16 / 80")).toBeVisible();
   await expect(page.getByText("22 / 200")).toBeVisible();
   await page.getByRole("combobox", { name: "Agregar categoría" }).click();
@@ -169,7 +175,7 @@ test("what is typed and picked saves itself, silently, and survives a reload", a
     .toEqual({
       title: "Llueve en Loreto",
       summary: "Cayeron 80 milímetros.",
-      body: "Primer párrafo.\n\nSegundo párrafo.",
+      body: textBody("Primer párrafo.", "Segundo párrafo."),
       categories: [{ name: "Política" }],
     });
   await expect(page.getByText(/guard/i)).toHaveCount(0);
@@ -177,9 +183,10 @@ test("what is typed and picked saves itself, silently, and survives a reload", a
   await page.reload();
   await expect(field(page, "Título")).toHaveValue("Llueve en Loreto");
   await expect(field(page, "Bajada")).toHaveValue("Cayeron 80 milímetros.");
-  await expect(field(page, "Texto")).toHaveValue(
-    "Primer párrafo.\n\nSegundo párrafo.",
-  );
+  await expect(field(page, "Texto").getByRole("paragraph")).toHaveText([
+    "Primer párrafo.",
+    "Segundo párrafo.",
+  ]);
   await page.getByRole("button", { name: "Quitar Política" }).click();
   await expect.poll(async () => (await saved(id))?.categories).toEqual([]);
 });
@@ -2073,4 +2080,836 @@ test("a save from a tab left open on a deleted post says it no longer exists", a
 
   await expect(page.getByText("La nota ya no existe.").first()).toBeVisible();
   expect((await saved(id))?.title).toBe("Llueve en Loreto");
+});
+
+test.describe("the text", () => {
+  const text = (page: Page) => field(page, "Texto");
+  const linkWindow = (page: Page) =>
+    page.getByRole("dialog", { name: "Enlace" });
+
+  async function savedBlocks(id: number) {
+    return (await saved(id))!.body.root.children;
+  }
+
+  // As another page or program leaves it in the clipboard.
+  function paste(page: Page, html: string) {
+    return text(page).evaluate((element, content) => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData("text/html", content);
+      element.dispatchEvent(
+        new ClipboardEvent("paste", {
+          clipboardData,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    }, html);
+  }
+
+  // By a click in the first line, before its first letter or after its last one.
+  function cursorAt(page: Page, edge: "start" | "end") {
+    const line = text(page).getByRole("paragraph").first();
+    return line.click(
+      edge === "start" ? { position: { x: 0, y: 12 } } : undefined,
+    );
+  }
+
+  test("the toolbar formats what is written, and a reload keeps it", async ({
+    context,
+    page,
+  }) => {
+    const guest = await logInBrowser(context, "formato", "guest");
+    const { id } = await savePost({ authorId: guest.id });
+    await openPost(page, id);
+
+    // Nobody has clicked in the text yet.
+    await button(page, "Negrita").click();
+    await expect(text(page)).toBeFocused();
+    await expect(button(page, "Negrita")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await page.keyboard.type("Fuerte");
+    await button(page, "Negrita").click();
+    await button(page, "Cursiva").click();
+    await page.keyboard.type(" suave");
+    await button(page, "Cursiva").click();
+    await page.keyboard.press("Enter");
+    await button(page, "Párrafo").click();
+    await page.getByRole("menuitem", { name: "Subtítulo" }).click();
+    await expect(button(page, "Subtítulo")).toBeVisible();
+    await expect(text(page)).toBeFocused();
+    await page.keyboard.type("Los barrios");
+    await page.keyboard.press("Enter");
+    await button(page, "Lista").click();
+    await page.keyboard.type("Juramento");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await button(page, "Lista numerada").click();
+    await page.keyboard.type("Primero");
+
+    const written = [
+      {
+        type: "paragraph",
+        children: [
+          { type: "text", text: "Fuerte", format: 1 },
+          { type: "text", text: " suave", format: 2 },
+        ],
+      },
+      {
+        type: "heading",
+        tag: "h2",
+        children: [{ type: "text", text: "Los barrios", format: 0 }],
+      },
+      {
+        type: "list",
+        listType: "bullet",
+        start: 1,
+        children: [
+          {
+            type: "listitem",
+            value: 1,
+            children: [{ type: "text", text: "Juramento", format: 0 }],
+          },
+        ],
+      },
+      {
+        type: "list",
+        listType: "number",
+        start: 1,
+        children: [
+          {
+            type: "listitem",
+            value: 1,
+            children: [{ type: "text", text: "Primero", format: 0 }],
+          },
+        ],
+      },
+    ];
+    await expect.poll(() => savedBlocks(id)).toEqual(written);
+
+    await page.reload();
+    await expect(
+      text(page).getByRole("heading", { name: "Los barrios", level: 2 }),
+    ).toBeVisible();
+    await expect(text(page).getByRole("listitem")).toHaveText([
+      "Juramento",
+      "Primero",
+    ]);
+    await expect(text(page).getByText("Fuerte")).toHaveCSS(
+      "font-weight",
+      "700",
+    );
+    // Pressed again, the list goes away.
+    await text(page).getByText("Primero").click();
+    await expect(button(page, "Lista numerada")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await button(page, "Lista numerada").click();
+    await expect(text(page).getByRole("listitem")).toHaveText(["Juramento"]);
+  });
+
+  test("the shortcuts write a subtitle, lists, bold and italic, and nothing else", async ({
+    context,
+    page,
+  }) => {
+    const guest = await logInBrowser(context, "atajos", "guest");
+    const { id } = await savePost({ authorId: guest.id });
+    await openPost(page, id);
+    await text(page).click();
+
+    for (const line of [
+      "## Subtítulo",
+      "**fuerte** y *suave*",
+      "# numeral",
+      "> cita",
+      "~~tachado~~",
+      "2026. Un año",
+      "* asterisco",
+    ]) {
+      await page.keyboard.type(line);
+      await page.keyboard.press("Enter");
+    }
+    await page.keyboard.type("- uno");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("1. primero");
+    await page.keyboard.press("ControlOrMeta+u");
+    await page.keyboard.type(" sin subrayar");
+
+    const plain = (words: string) => ({
+      type: "paragraph",
+      children: [{ type: "text", text: words, format: 0 }],
+    });
+    const list = (listType: string, words: string) => ({
+      type: "list",
+      listType,
+      start: 1,
+      children: [
+        {
+          type: "listitem",
+          value: 1,
+          children: [{ type: "text", text: words, format: 0 }],
+        },
+      ],
+    });
+    await expect
+      .poll(() => savedBlocks(id))
+      .toEqual([
+        {
+          type: "heading",
+          tag: "h2",
+          children: [{ type: "text", text: "Subtítulo", format: 0 }],
+        },
+        {
+          type: "paragraph",
+          children: [
+            { type: "text", text: "fuerte", format: 1 },
+            { type: "text", text: " y ", format: 0 },
+            { type: "text", text: "suave", format: 2 },
+          ],
+        },
+        plain("# numeral"),
+        plain("> cita"),
+        plain("~~tachado~~"),
+        plain("2026. Un año"),
+        plain("* asterisco"),
+        list("bullet", "uno"),
+        list("number", "primero sin subrayar"),
+      ]);
+  });
+
+  test("a link is added, changed and removed in its window", async ({
+    context,
+    page,
+  }) => {
+    const guest = await logInBrowser(context, "enlace", "guest");
+    const words = (value: string, format = 0) => ({
+      type: "text" as const,
+      text: value,
+      format,
+    });
+    const paragraph = (...children: object[]) => [
+      { type: "paragraph", children },
+    ];
+    const { id } = await savePost({
+      authorId: guest.id,
+      body: {
+        root: {
+          type: "root",
+          children: [
+            {
+              type: "paragraph",
+              children: [words("Saldrá a "), words("licitación", 1)],
+            },
+          ],
+        },
+      },
+    });
+    await openPost(page, id);
+    await text(page).getByText("licitación").dblclick();
+
+    await button(page, "Enlace (Ctrl+K)").click();
+    const address = linkWindow(page).getByLabel("Dirección web");
+    await expect(address).toBeFocused();
+    await expect(linkWindow(page).getByLabel("Texto")).toHaveValue(
+      "licitación",
+    );
+    await expect(
+      linkWindow(page).getByRole("button", { name: "Quitar enlace" }),
+    ).toHaveCount(0);
+    for (const wrong of [
+      "",
+      "aguas.test",
+      "mailto:a@aguas.test",
+      "https://a b.test",
+      "https://clarin.com@evil.com",
+    ]) {
+      await address.fill(wrong);
+      await address.press("Enter");
+      await expect(
+        linkWindow(page).getByText(
+          "Escriba una dirección que empiece con http:// o https://.",
+        ),
+      ).toBeVisible();
+    }
+    await address.fill("https://aguas.test/licitaciones");
+    await linkWindow(page).getByRole("button", { name: "Guardar" }).click();
+
+    await expect(linkWindow(page)).toHaveCount(0);
+    await expect(text(page)).toBeFocused();
+    await expect
+      .poll(() => savedBlocks(id))
+      .toEqual(
+        paragraph(words("Saldrá a "), {
+          type: "link",
+          url: "https://aguas.test/licitaciones",
+          children: [words("licitación", 1)],
+        }),
+      );
+
+    await text(page).getByRole("link", { name: "licitación" }).click();
+    await expect(address).toHaveValue("https://aguas.test/licitaciones");
+    await linkWindow(page).getByLabel("Texto").fill("concurso");
+    await address.fill("http://aguas.test");
+    await linkWindow(page).getByRole("button", { name: "Guardar" }).click();
+    await expect(
+      text(page).getByRole("link", { name: "concurso" }),
+    ).toHaveAttribute("href", "http://aguas.test/");
+
+    await page.keyboard.press("ControlOrMeta+k");
+    await expect(address).toHaveValue("http://aguas.test/");
+    await linkWindow(page).getByRole("button", { name: "Cancelar" }).click();
+    await expect(linkWindow(page)).toHaveCount(0);
+
+    await page.keyboard.press("ControlOrMeta+k");
+    await linkWindow(page)
+      .getByRole("button", { name: "Quitar enlace" })
+      .click();
+    await expect(text(page).getByRole("link")).toHaveCount(0);
+    await expect
+      .poll(() => savedBlocks(id))
+      .toEqual(paragraph(words("Saldrá a "), words("concurso", 1)));
+  });
+
+  test("a link with no text selected is written whole in its window", async ({
+    context,
+    page,
+  }) => {
+    const guest = await logInBrowser(context, "enlace-nuevo", "guest");
+    const { id } = await savePost({ authorId: guest.id });
+    await openPost(page, id);
+
+    await button(page, "Enlace (Ctrl+K)").click();
+    await expect(linkWindow(page).getByLabel("Texto")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(
+      linkWindow(page).getByText("Escriba el texto del enlace."),
+    ).toBeVisible();
+    await page.keyboard.type("el pliego");
+    await linkWindow(page)
+      .getByLabel("Dirección web")
+      .fill("https://aguas.test");
+    await page.keyboard.press("Enter");
+    await expect(linkWindow(page)).toHaveCount(0);
+    await page.keyboard.type(" completo");
+
+    await expect(
+      text(page).getByRole("link", { name: "el pliego", exact: true }),
+    ).toHaveAttribute("href", "https://aguas.test/");
+    await expect(text(page)).toHaveText("el pliego completo");
+  });
+
+  const alfaAndBeta = {
+    root: {
+      type: "root" as const,
+      children: [
+        {
+          type: "paragraph" as const,
+          children: [
+            { type: "text" as const, text: "Ver ", format: 0 },
+            {
+              type: "link" as const,
+              url: "https://alfa.test/",
+              children: [
+                { type: "text" as const, text: "la primera nota", format: 0 },
+              ],
+            },
+            { type: "text" as const, text: " o ", format: 0 },
+            {
+              type: "link" as const,
+              url: "https://beta.test/",
+              children: [{ type: "text" as const, text: "otra", format: 0 }],
+            },
+          ],
+        },
+      ],
+    },
+  };
+
+  test("the link window opens on the link that is clicked, and its button closes it", async ({
+    context,
+    page,
+  }) => {
+    const guest = await logInBrowser(context, "clic-en-enlace", "guest");
+    const { id } = await savePost({ authorId: guest.id, body: alfaAndBeta });
+    await openPost(page, id);
+    const address = linkWindow(page).getByLabel("Dirección web");
+    const alfa = text(page).getByRole("link", { name: "la primera nota" });
+
+    await alfa.click();
+    await expect(address).toHaveValue("https://alfa.test/");
+    await text(page).getByRole("link", { name: "otra" }).click();
+    await expect(address).toHaveValue("https://beta.test/");
+
+    // Outside, the focus stays where the click put it.
+    await field(page, "Título").click();
+    await expect(linkWindow(page)).toHaveCount(0);
+    await expect(field(page, "Título")).toBeFocused();
+
+    await alfa.click();
+    await expect(address).toBeFocused();
+    await button(page, "Enlace (Ctrl+K)").click();
+    await expect(linkWindow(page)).toHaveCount(0);
+    await expect(text(page)).toBeFocused();
+  });
+
+  test("selecting part of a link with the mouse leaves the window closed", async ({
+    context,
+    page,
+  }) => {
+    const guest = await logInBrowser(context, "elegir-en-enlace", "guest");
+    const { id } = await savePost({ authorId: guest.id, body: alfaAndBeta });
+    await openPost(page, id);
+    const link = text(page).getByRole("link", { name: "la primera nota" });
+    // Away from the window's edge, where dragging scrolls the page.
+    await text(page).evaluate((element) => element.scrollIntoView());
+    const box = (await link.boundingBox())!;
+
+    await page.mouse.move(box.x + 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 60, box.y + box.height / 2, { steps: 5 });
+    await page.mouse.up();
+
+    await button(page, "Negrita").click();
+    // The bold part and the rest of the link.
+    await expect
+      .poll(async () => JSON.stringify(await savedBlocks(id)))
+      .toMatch(/"format":\s?1/);
+    await expect(linkWindow(page)).toHaveCount(0);
+  });
+
+  test("the same selection opens the same link window, whichever way it was made", async ({
+    context,
+    page,
+  }) => {
+    const guest = await logInBrowser(context, "ida-y-vuelta", "guest");
+    const { id } = await savePost({ authorId: guest.id, body: alfaAndBeta });
+    await openPost(page, id);
+    // Away from the window's edge, where dragging scrolls the page.
+    await text(page).evaluate((element) => element.scrollIntoView());
+    const line = (await text(page).getByRole("paragraph").boundingBox())!;
+    const link = (await text(page)
+      .getByRole("link", { name: "la primera nota" })
+      .boundingBox())!;
+    const y = line.y + 12;
+    const start = line.x + 1;
+    const end = link.x + link.width - 1;
+
+    for (const [from, to] of [
+      [start, end],
+      [end, start],
+    ] as const) {
+      await page.mouse.move(from, y);
+      await page.mouse.down();
+      await page.mouse.move(to, y, { steps: 5 });
+      await page.mouse.up();
+      await page.keyboard.press("ControlOrMeta+k");
+      await expect(linkWindow(page).getByLabel("Texto")).toHaveValue(
+        "Ver la primera nota",
+      );
+      await expect(linkWindow(page).getByLabel("Dirección web")).toHaveValue(
+        "",
+      );
+      await page.keyboard.press("Escape");
+      await expect(linkWindow(page)).toHaveCount(0);
+      await page.keyboard.press("ArrowRight");
+    }
+  });
+
+  test("Escape in the Párrafo menu goes back to its button", async ({
+    context,
+    page,
+  }) => {
+    const guest = await logInBrowser(context, "cerrar-menu", "guest");
+    const { id } = await savePost({ authorId: guest.id });
+    await openPost(page, id);
+
+    await button(page, "Párrafo").click();
+    await expect(page.getByRole("menu")).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    await expect(button(page, "Párrafo")).toBeFocused();
+  });
+
+  test("a text that can't be saved says so under the box", async ({
+    context,
+    page,
+  }) => {
+    const guest = await logInBrowser(context, "texto-malo", "guest");
+    const { id } = await savePost({
+      authorId: guest.id,
+      body: {
+        root: {
+          type: "root",
+          children: [
+            ...textBody("Bien").root.children,
+            // Half a number, which no list the editor writes starts at.
+            { type: "list", listType: "number", start: 1.5, children: [] },
+          ],
+        },
+      },
+    });
+    await openPost(page, id);
+
+    await cursorAt(page, "end");
+    await page.keyboard.type(" escrito");
+
+    await expect(
+      page.getByText(
+        "El texto tiene algo que no se puede guardar. Deshaga lo último que pegó o escribió.",
+      ),
+    ).toBeVisible();
+  });
+
+  test("letters typed faster than the page draws them are all kept", async ({
+    context,
+    page,
+  }) => {
+    const guest = await logInBrowser(context, "muy-rapido", "guest");
+    const { id } = await savePost({ authorId: guest.id });
+    await openPost(page, id);
+    await text(page).click();
+    const alphabet = "abcdefghijklmnopqrstuvwxyz";
+
+    await page.evaluate(async (letters) => {
+      for (const letter of letters) {
+        document.execCommand("insertText", false, letter);
+        await new Promise((done) => setTimeout(done));
+      }
+    }, alphabet);
+
+    await expect(text(page)).toHaveText(alphabet);
+    await expect
+      .poll(() => savedBlocks(id))
+      .toEqual(textBody(alphabet).root.children);
+  });
+
+  test("Deshacer still works on opening the post again after its save", async ({
+    context,
+    page,
+  }) => {
+    const guest = await logInBrowser(context, "volver-y-deshacer", "guest");
+    const { id } = await savePost({ authorId: guest.id, title: "Una nota" });
+    await openPost(page, id);
+    await text(page).click();
+    await page.keyboard.press("ControlOrMeta+b");
+    await page.keyboard.type("Fuerte");
+    await page.keyboard.press("Enter");
+    await expect
+      .poll(async () => (await savedBlocks(id)).length, { timeout: 8000 })
+      .toBe(2);
+    await trail(page).getByRole("link", { name: "Notas" }).click();
+    await expect(page).toHaveURL("/posts");
+
+    await page.getByRole("link", { name: "Una nota" }).click();
+
+    await expect(page).toHaveURL(`/posts/${id}/edit`);
+    await expect(text(page)).toHaveText("Fuerte");
+    await expect(button(page, "Deshacer")).toBeEnabled();
+    await button(page, "Deshacer").click();
+    await expect(text(page).getByRole("paragraph")).toHaveCount(1);
+  });
+
+  test("what is pasted from outside keeps only what the site shows", async ({
+    context,
+    page,
+  }) => {
+    const guest = await logInBrowser(context, "pegar", "guest");
+    const { id } = await savePost({ authorId: guest.id });
+    await openPost(page, id);
+    await text(page).click();
+
+    await paste(
+      page,
+      `<h1 style="text-align: center">El título</h1>
+      <h2><div>En una caja</div></h2>
+      <h2>Con lista<ul><li>Dentro</li></ul></h2>
+      <p style="color: red; margin-left: 40px"><b>Fuerte</b>, <u>subrayado</u> y <i>suave</i></p>
+      <blockquote><p>Una cita</p><p>en dos partes</p></blockquote>
+      <blockquote>uno</blockquote><blockquote>dos</blockquote>
+      <p><a href="https://aguas.test">Aguas</a>, <a href="javascript:alert(1)">truco</a> y <a href="mailto:a@aguas.test">correo</a></p>
+      <p><a href="https://a b.test">roto</a></p>
+      <ul><li>Uno<ul><li>Adentro</li></ul></li></ul>
+      <table><tr><td>Celda</td></tr></table>
+      <img src="https://aguas.test/foto.png" alt="Foto">`,
+    );
+
+    const words = (value: string, format = 0) => ({
+      type: "text",
+      text: value,
+      format,
+    });
+    const plain = (value: string) => ({
+      type: "paragraph",
+      children: [words(value)],
+    });
+    const list = (...items: string[]) => ({
+      type: "list",
+      listType: "bullet",
+      start: 1,
+      children: items.map((item, index) => ({
+        type: "listitem",
+        value: index + 1,
+        children: [words(item)],
+      })),
+    });
+    await expect
+      .poll(() => savedBlocks(id))
+      .toEqual([
+        { type: "heading", tag: "h2", children: [words("El título")] },
+        { type: "heading", tag: "h2", children: [words("En una caja")] },
+        { type: "heading", tag: "h2", children: [words("Con lista")] },
+        list("Dentro"),
+        {
+          type: "paragraph",
+          children: [
+            words("Fuerte", 1),
+            words(", subrayado y "),
+            words("suave", 2),
+          ],
+        },
+        plain("Una cita"),
+        plain("en dos partes"),
+        plain("uno"),
+        plain("dos"),
+        {
+          type: "paragraph",
+          children: [
+            {
+              type: "link",
+              url: "https://aguas.test/",
+              children: [words("Aguas")],
+            },
+            words(", truco y correo"),
+          ],
+        },
+        plain("roto"),
+        list("Uno", "Adentro"),
+        plain("Celda"),
+      ]);
+    await page.reload();
+    await expect(
+      text(page).getByRole("heading", { name: "El título", level: 2 }),
+    ).toBeVisible();
+  });
+
+  test("a save moves neither the cursor nor what Deshacer remembers", async ({
+    context,
+    page,
+  }) => {
+    const guest = await logInBrowser(context, "cursor", "guest");
+    const { id } = await savePost({
+      authorId: guest.id,
+      body: textBody("Agua en La Banda"),
+    });
+    await openPost(page, id);
+    await expect(button(page, "Deshacer")).toBeDisabled();
+    await cursorAt(page, "start");
+    const refreshed = page.waitForResponse(
+      (response) =>
+        response.url().includes(`/posts/${id}/edit`) &&
+        response.request().method() === "GET",
+    );
+    await page.keyboard.type("Sin ");
+    await expect
+      .poll(() => savedBlocks(id))
+      .toEqual(textBody("Sin Agua en La Banda").root.children);
+    await (await refreshed).finished();
+
+    await page.keyboard.type("nada de ");
+    await expect(text(page)).toHaveText("Sin nada de Agua en La Banda");
+    await button(page, "Deshacer").click();
+    await expect(text(page)).toHaveText("Sin Agua en La Banda");
+    await button(page, "Deshacer").click();
+    await expect(text(page)).toHaveText("Agua en La Banda");
+    await button(page, "Rehacer").click();
+    await expect(text(page)).toHaveText("Sin Agua en La Banda");
+  });
+
+  test("a click that only moves the cursor is not a change", async ({
+    context,
+    page,
+  }) => {
+    const admin = await logInBrowser(context, "solo-cursor", "admin");
+    const { id } = await savePost({
+      authorId: admin.id,
+      title: "Publicada",
+      summary: "La bajada",
+      body: textBody("Agua en La Banda"),
+      state: "published",
+    });
+    const saves: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() === "PATCH") saves.push(request.url());
+    });
+    await openPost(page, id);
+
+    await cursorAt(page, "start");
+    await text(page).getByText("Agua en La Banda").dblclick();
+    await expect(button(page, "Descartar")).toBeDisabled();
+    // Leaving the field sends at once what there is to save.
+    await field(page, "Título").click();
+    await expect(field(page, "Título")).toBeFocused();
+    await trail(page).getByRole("link", { name: "Notas" }).click();
+    await expect(page).toHaveURL("/posts");
+    expect(saves).toEqual([]);
+  });
+
+  test("Descartar brings the published text back, and Deshacer can't undo it", async ({
+    context,
+    page,
+  }) => {
+    const admin = await logInBrowser(context, "descartar-texto", "admin");
+    const { id } = await saveComplete(admin.id, {
+      state: "published",
+      body: textBody("Como se publicó"),
+    });
+    await openPost(page, id);
+    await cursorAt(page, "end");
+    await page.keyboard.type(", y algo más");
+    await expect(page.getByText("Con cambios")).toBeVisible();
+
+    await button(page, "Descartar").click();
+
+    await expect(text(page)).toHaveText("Como se publicó");
+    await expect(page.getByText("Publicada", { exact: true })).toBeVisible();
+    await expect(button(page, "Deshacer")).toBeDisabled();
+    await expect(button(page, "Descartar")).toBeDisabled();
+    expect(await savedBlocks(id)).toEqual(
+      textBody("Como se publicó").root.children,
+    );
+    await cursorAt(page, "end");
+    await page.keyboard.type(" ayer");
+    await expect
+      .poll(() => savedBlocks(id))
+      .toEqual(textBody("Como se publicó ayer").root.children);
+  });
+
+  test("Back brings the text back alive: Enter, Deshacer and the shortcuts work", async ({
+    context,
+    page,
+  }) => {
+    const guest = await logInBrowser(context, "volver-texto", "guest");
+    const { id } = await savePost({ authorId: guest.id });
+    await openPost(page, id);
+    await text(page).click();
+    await page.keyboard.type("Antes de salir");
+    await trail(page).getByRole("link", { name: "Notas" }).click();
+    await expect(page).toHaveURL("/posts");
+
+    await page.goBack();
+    await expect(page).toHaveURL(`/posts/${id}/edit`);
+    await expect(text(page)).toHaveText("Antes de salir");
+    await cursorAt(page, "end");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("## Al volver");
+    await expect(
+      text(page).getByRole("heading", { name: "Al volver" }),
+    ).toBeVisible();
+    await expect
+      .poll(async () => (await savedBlocks(id)).length, { timeout: 8000 })
+      .toBe(2);
+    await expect(async () => {
+      await button(page, "Deshacer").click();
+      await expect(text(page)).toHaveText("", { timeout: 100 });
+    }).toPass();
+  });
+
+  test("the link window and the Párrafo menu left open are closed on coming back", async ({
+    context,
+    page,
+  }) => {
+    const guest = await logInBrowser(context, "sin-cerrar", "guest");
+    const { id } = await savePost({ authorId: guest.id, title: "Una nota" });
+    await page.goto("/posts");
+    await page.getByRole("link", { name: "Una nota" }).click();
+    await expect(page).toHaveURL(`/posts/${id}/edit`);
+
+    await button(page, "Enlace (Ctrl+K)").click();
+    await expect(linkWindow(page)).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL("/posts");
+    await page.goForward();
+    await expect(page).toHaveURL(`/posts/${id}/edit`);
+    await expect(button(page, "Párrafo")).toBeVisible();
+    await expect(linkWindow(page)).toHaveCount(0);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    await expect(text(page)).toBeFocused();
+    await button(page, "Enlace (Ctrl+K)").click();
+    await expect(linkWindow(page).getByLabel("Texto")).toBeFocused();
+    await page.keyboard.press("Escape");
+
+    await button(page, "Párrafo").click();
+    await expect(page.getByRole("menu")).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL("/posts");
+    await page.goForward();
+    await expect(page).toHaveURL(`/posts/${id}/edit`);
+    await expect(button(page, "Párrafo")).toBeVisible();
+    await expect(page.getByRole("menu")).toHaveCount(0);
+  });
+
+  test("a text changed somewhere else shows on opening the post again", async ({
+    context,
+    page,
+  }) => {
+    const guest = await logInBrowser(context, "texto-de-otra-parte", "guest");
+    const { id } = await savePost({
+      authorId: guest.id,
+      title: "Una nota",
+      body: textBody("Desde aquí"),
+    });
+    await openPost(page, id);
+    await expect(text(page)).toHaveText("Desde aquí");
+    await trail(page).getByRole("link", { name: "Notas" }).click();
+    await expect(page).toHaveURL("/posts");
+
+    await db.update(posts).set({ body: textBody("Desde otra parte") });
+    await page.getByRole("link", { name: "Una nota" }).click();
+
+    await expect(page).toHaveURL(`/posts/${id}/edit`);
+    await expect(text(page)).toHaveText("Desde otra parte");
+  });
+
+  test("the toolbar stays in view along a long text without covering the cursor, and the arrow keys go through it", async ({
+    context,
+    page,
+  }) => {
+    const guest = await logInBrowser(context, "barra-fija", "guest");
+    const paragraphs = Array.from({ length: 60 }, (_, i) => `Párrafo ${i}.`);
+    const { id } = await savePost({
+      authorId: guest.id,
+      body: textBody(...paragraphs),
+    });
+    await openPost(page, id);
+
+    await text(page).getByText("Párrafo 59.").click();
+    await expect(button(page, "Negrita")).toBeInViewport();
+    await expect(field(page, "Título")).not.toBeInViewport();
+
+    // Going up, the page scrolls before the cursor gets under the toolbar.
+    const toolbar = page.getByRole("toolbar", { name: "Formato del texto" });
+    for (let line = 0; line < 30; line++) {
+      await page.keyboard.press("ArrowUp");
+      const cursor = await page.evaluate(
+        () => getSelection()!.getRangeAt(0).getBoundingClientRect().top,
+      );
+      const { y, height } = (await toolbar.boundingBox())!;
+      expect(cursor).toBeGreaterThanOrEqual(y + height);
+    }
+
+    await field(page, "Epígrafe").click();
+    await page.keyboard.press("Tab");
+    await expect(button(page, "Párrafo")).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(button(page, "Negrita")).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowLeft");
+    await expect(button(page, "Rehacer")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(text(page)).toBeFocused();
+  });
 });

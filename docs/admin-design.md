@@ -101,6 +101,8 @@ Frames (cards, tables) have no shadow: a hairline border only.
 - **Warning line**: danger border and wash, body-sm in danger text, with the alert icon. It never blocks.
 - **Empty cover**: a 16:9 frame with a dashed frame border and the image icon in text 3, where a post has no photo.
 - **Writing field**: the label and its count ("55 / 80", body-sm in text 3) on one line above the control; over the limit the count is in danger text. A long text grows with what is written and never scrolls inside.
+- **Text editor**: a field frame that grows with the text, on a 24px line. Its toolbar is the top of the frame, on the grey frame with a rule under it, and sticks under the page's bars: ghost sm words, 28px ghost icons with a tooltip, 20px rules between groups; a format that is on has the selected fill. On a phone the words become icons and the row scrolls sideways.
+- **Link window**: a popup of 320px, radius md, padding 12px, hung from the start of its link; sm buttons, the danger one at the start.
 - **Category chip**: 24px, radius xs, frame border and fill, label-sm type, with a 12px cross that removes it; "Agregar" is an xs secondary button after the last one.
 - **Picker** (combobox): a popup frame with a 36px search on top and a rule under it, items as in a menu, and an action at the foot after another rule.
 - **Focus**: actions get a 2px outline in the accent, 2px outside (inside for nav items and page links). Fields use the field focus above.

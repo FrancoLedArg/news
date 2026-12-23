@@ -148,7 +148,7 @@ export const getPost = cache(async (id: number) => {
     summary: post.summary,
     cover: post.cover,
     caption: post.caption,
-    body: post.body ?? "",
+    body: post.body,
     categoryIds: post.categories.map((category) => category.id),
     state: postState(post),
   };

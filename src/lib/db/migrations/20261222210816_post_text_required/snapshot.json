@@ -1,0 +1,65 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "91961e47-a1d0-4d46-8ead-8ab96de4c545",
+  "prevIds": [
+    "f06e00ca-79b0-43f3-a4ad-bfcb710bd7f3"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "post_versions",
+        "body"
+      ],
+      "writes": [
+        "s|colprop|public.post_versions.body.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.post_versions",
+        "n|sch|public",
+        "n|col|public.post_versions.body"
+      ],
+      "sqlHash": "77328db66572964b"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "posts",
+        "body"
+      ],
+      "writes": [
+        "s|colprop|public.posts.body.notNull",
+        "s|colprop|public.posts.body.default"
+      ],
+      "reads": [
+        "n|tbl|public.posts",
+        "n|sch|public",
+        "n|col|public.posts.body"
+      ],
+      "sqlHash": "86ff5d6dbcfc747e"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"post_versions\",\"body\"]",
+      "set": {
+        "notNull": true
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"posts\",\"body\"]",
+      "set": {
+        "notNull": true,
+        "default": "'{\"root\":{\"type\":\"root\",\"children\":[{\"type\":\"paragraph\",\"children\":[]}]}}'"
+      }
+    }
+  ]
+}

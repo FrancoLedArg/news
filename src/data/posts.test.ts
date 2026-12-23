@@ -3,11 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/authSchema";
 import { categories, images, posts } from "@/lib/db/schema";
+import { emptyBody } from "@/lib/validation/postBody";
 
 import { saveCategory } from "../../tests/helpers/categories";
 import { saveImage } from "../../tests/helpers/images";
 import { logInToRequest } from "../../tests/helpers/nextRequest";
-import { savePost } from "../../tests/helpers/posts";
+import { savePost, textBody } from "../../tests/helpers/posts";
 import { saveStaff } from "../../tests/helpers/testAuth";
 
 import { getPost, getPostsList, getTrashedPosts } from "./posts";
@@ -130,7 +131,7 @@ describe("getPost", () => {
       authorId: guest.id,
       title: "Llueve",
       summary: "En Loreto",
-      body: "Cayeron 80 milímetros.",
+      body: textBody("Cayeron 80 milímetros."),
       coverImageId: cover.id,
       caption: "La plaza",
       categoryIds: [cultura.id],
@@ -141,7 +142,7 @@ describe("getPost", () => {
       summary: "En Loreto",
       cover,
       caption: "La plaza",
-      body: "Cayeron 80 milímetros.",
+      body: textBody("Cayeron 80 milímetros."),
       categoryIds: [cultura.id],
       state: "draft",
     });
@@ -156,7 +157,7 @@ describe("getPost", () => {
       summary: "",
       cover: null,
       caption: "",
-      body: "",
+      body: emptyBody,
       categoryIds: [],
       state: "draft",
     });

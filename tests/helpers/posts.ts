@@ -7,7 +7,21 @@ import {
   postVersionCategories,
   postVersions,
 } from "@/lib/db/schema";
+import { emptyBody, type PostBody } from "@/lib/validation/postBody";
 import { slugify } from "@/utils/slugify";
+
+// A text as the editor writes it, one paragraph for each string.
+export function textBody(...paragraphs: string[]): PostBody {
+  return {
+    root: {
+      type: "root",
+      children: paragraphs.map((text) => ({
+        type: "paragraph",
+        children: [{ type: "text", text, format: 0 }],
+      })),
+    },
+  };
+}
 
 // A post as staff would leave it: a draft, published, or published with unpublished changes,
 // whose published version holds the same except what `published` says.
@@ -16,7 +30,7 @@ export async function savePost({
   authorId: staffId,
   title = "",
   summary = "",
-  body,
+  body = emptyBody,
   coverImageId,
   caption = "",
   categoryIds = [],
@@ -31,7 +45,7 @@ export async function savePost({
   authorId: number | string;
   title?: string;
   summary?: string;
-  body?: string;
+  body?: PostBody;
   coverImageId?: number;
   caption?: string;
   categoryIds?: number[];
@@ -39,7 +53,7 @@ export async function savePost({
   published?: {
     title?: string;
     summary?: string;
-    body?: string;
+    body?: PostBody;
     coverImageId?: number | null;
     caption?: string;
     categoryIds?: number[];
