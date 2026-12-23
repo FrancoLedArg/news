@@ -8,6 +8,7 @@ import {
 import { LexicalExtensionEditorComposer } from "@lexical/react/LexicalExtensionEditorComposer";
 import { ReactExtension } from "@lexical/react/ReactExtension";
 import { ReactProviderExtension } from "@lexical/react/ReactProviderExtension";
+import { $getRoot } from "lexical";
 import { useId, useState } from "react";
 import { useFormContext } from "react-hook-form";
 
@@ -23,7 +24,10 @@ import { PostTextToolbar } from "./PostTextToolbar";
 
 export function PostText() {
   const id = useId();
-  const { getValues } = useFormContext<PostValues>();
+  const {
+    getValues,
+    formState: { isReady },
+  } = useFormContext<PostValues>();
   const error = useFieldError<PostValues>("body");
   // Not LexicalExtensionComposer: it disposes its editor when Next hides the page, and Back would bring it back dead.
   const [editor] = useState(() =>
@@ -51,10 +55,26 @@ export function PostText() {
           )}
         >
           <PostTextToolbar />
-          <PostTextArea
-            labelId={`${id}-label`}
-            errorId={error ? `${id}-error` : undefined}
-          />
+          {isReady ? (
+            <PostTextArea
+              labelId={`${id}-label`}
+              errorId={error ? `${id}-error` : undefined}
+            />
+          ) : (
+            // Lexical's own server HTML is an empty box that takes letters.
+            <div className="min-h-72 px-3 pt-3 pb-5 type-label leading-6 whitespace-pre-line text-foreground/40 max-md:text-base max-md:leading-6">
+              {editor.getEditorState().read(() =>
+                $getRoot()
+                  .getChildren()
+                  .map((block) => (
+                    <p key={block.getKey()} className="mb-3 min-h-6">
+                      {/* Lexical leaves an empty line between a list's items. */}
+                      {block.getTextContent().replaceAll("\n\n", "\n")}
+                    </p>
+                  )),
+              )}
+            </div>
+          )}
         </div>
       </LexicalExtensionEditorComposer>
       {error ? (
