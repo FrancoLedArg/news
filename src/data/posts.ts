@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { AnyColumn } from "drizzle-orm";
 import { cache } from "react";
 
 import { env } from "@/env";
@@ -27,6 +28,33 @@ function postState({
 }): keyof typeof inPostState {
   if (!publishedVersionId) return "draft";
   return hasChanges ? "changes" : "published";
+}
+
+// What a row of the posts' table reads; withPostState then turns the last two columns into its state.
+export const postRow = {
+  columns: {
+    id: true,
+    title: true,
+    updatedAt: true,
+    publishedVersionId: true,
+    hasChanges: true,
+  },
+  with: {
+    author: { columns: { name: true } },
+    cover: { columns: { filename: true } },
+    categories: {
+      columns: { name: true },
+      orderBy: (table: { name: AnyColumn }) => alphabetical(table.name),
+    },
+  },
+} as const;
+
+export function withPostState<Post extends Parameters<typeof postState>[0]>({
+  publishedVersionId,
+  hasChanges,
+  ...post
+}: Post) {
+  return { ...post, state: postState({ publishedVersionId, hasChanges }) };
 }
 
 // An unpublished post keeps its address, but readers no longer find it there.
@@ -74,21 +102,7 @@ export async function getPostsList({
 
   const [rows, { length: matchCount }, { length: total }] = await Promise.all([
     db.query.posts.findMany({
-      columns: {
-        id: true,
-        title: true,
-        publishedVersionId: true,
-        hasChanges: true,
-        updatedAt: true,
-      },
-      with: {
-        author: { columns: { name: true } },
-        cover: { columns: { filename: true } },
-        categories: {
-          columns: { name: true },
-          orderBy: (table) => alphabetical(table.name),
-        },
-      },
+      ...postRow,
       where: matching,
       orderBy: { createdAt: direction, id: direction },
       limit: perPage,
@@ -99,10 +113,7 @@ export async function getPostsList({
   ]);
 
   return {
-    rows: rows.map(({ publishedVersionId, hasChanges, ...post }) => ({
-      ...post,
-      state: postState({ publishedVersionId, hasChanges }),
-    })),
+    rows: rows.map(withPostState),
     matchCount,
     total,
     pageCount: Math.ceil(matchCount / perPage),

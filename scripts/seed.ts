@@ -81,6 +81,7 @@ const [politica, deportes, interior, cultura, economia] = await db
       slug: "economia",
       description: "Precios, trabajo, campo y comercio.",
     },
+    { name: "Turismo", slug: "turismo" },
   ])
   .returning({ id: categories.id });
 
@@ -197,7 +198,7 @@ const longBody: PostBody = {
   },
 };
 
-// Enough posts for two pages, by three authors, in every state; some more in the Papelera. A few covers are upright photos.
+// Enough posts for two pages, by three authors, in every state, a different number in each category; some more in the Papelera. A few covers are upright photos.
 const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000);
 const seededPosts = [
   {
@@ -252,19 +253,19 @@ const seededPosts = [
   {
     title: "Arrancan las obras de la costanera sur",
     author: admin,
-    categories: [politica, interior],
+    categories: [politica, interior, economia],
     state: "published",
   },
   {
     title: "La inflación de noviembre fue la más baja del año",
     author: admin,
-    categories: [economia],
+    categories: [economia, politica],
     state: "changes",
   },
   {
     title: "Chacarera en la plaza: el festival vuelve en enero",
     author: otherGuest,
-    categories: [cultura],
+    categories: [cultura, interior],
     state: "published",
   },
   {
@@ -306,7 +307,7 @@ const seededPosts = [
   {
     title: "Un vecino recuperó la bicicleta que le habían robado",
     author: guest,
-    categories: [policiales],
+    categories: [interior],
     state: "published",
   },
   {

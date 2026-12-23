@@ -6,6 +6,7 @@ import { FormProvider, useForm } from "react-hook-form";
 import type { SelectOption } from "@/components/form/MultiSelectField";
 import { GrowingTextareaField } from "@/components/form/GrowingTextareaField";
 import { TextField } from "@/components/form/TextField";
+import type { State } from "@/components/PostState";
 import { FieldGroup, FieldSet } from "@/components/ui/field";
 import {
   captionMaxLength,
@@ -14,8 +15,6 @@ import {
   titleMaxLength,
   type PostValues,
 } from "@/lib/validation/posts";
-
-import type { State } from "../../../_components/PostState";
 
 import { CoverField } from "./CoverField";
 import { PostEditor } from "./PostEditor";

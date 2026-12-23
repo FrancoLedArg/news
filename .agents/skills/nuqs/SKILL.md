@@ -20,7 +20,7 @@ The review does the same from the diff: it names the page each part follows, and
 
 ## The example to copy
 
-The posts list. `src/utils/listSearchParams.ts` defines the params every list has, and `posts/_utils/searchParams.ts` adds the posts' filters and the loader the page reads. `SearchInput` (inside `SearchField`) and `OrderMenu` each write their own param; `PostFilters` writes the filters and hands plain values to the controls inside it.
+The posts list. `src/utils/listSearchParams.ts` defines the params every list has, and `posts/_utils/searchParams.ts` adds the posts' filters and the loader the page reads. `SearchInput` (inside `SearchField`) and `OrderMenu` each write their own param; `PostOrder` gives `OrderMenu` the list's `order` definition; `CategoryOrder` gives its own, from `categories/_utils/searchParams.ts`, because that list has one more order. `PostFilters` writes the filters and hands plain values to the controls inside it.
 
 ## Cases
 
