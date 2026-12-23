@@ -33,6 +33,19 @@ describe("shortDate", () => {
     );
   });
 
+  it("can keep the hour of any date", () => {
+    const keepHour = { alwaysHour: true };
+    expect(shortDate(new Date("2026-12-20T14:02:00Z"), now, keepHour)).toBe(
+      "Hoy, 11:02",
+    );
+    expect(shortDate(new Date("2026-12-09T13:40:00Z"), now, keepHour)).toBe(
+      "9 dic, 10:40",
+    );
+    expect(shortDate(new Date("2025-12-09T13:40:00Z"), now, keepHour)).toBe(
+      "9 dic 2025, 10:40",
+    );
+  });
+
   it("calls the last day of the year yesterday on New Year's Day", () => {
     expect(
       shortDate(

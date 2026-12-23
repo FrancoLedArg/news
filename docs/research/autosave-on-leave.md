@@ -110,7 +110,8 @@ What each option fixes: **F** = the forwarded save and its 404; **B** = the stal
 - Next keeps the last 3 pages. A post left with a failed save and opened again after more pages than that shows what the database holds.
 - The `beforeunload` warning works while the page is on screen. Closing the tab right after leaving the page can cut its last save without a warning.
 - A save that timed out in the browser after 30 s and still reaches the server after Descartar brings the discarded edit back. The full fix is a revision number on the post, a new column.
-- An action with no answer after 30 s is told as failed, though the server may still finish it. Only Eliminar still follows a late success, with its toast and the list; Publicar and Descartar just bring the page up to date.
+- An action with no answer after 30 s is told as failed, though the server may still finish it. Eliminar and Despublicar still follow a late success, each with its toast and the page it leads to; Publicar and Descartar just bring the page up to date.
+- A post unpublished on its writing page, gone back to with Back, and published again: the link to its summary goes to the writing page once more, and works the next time. Next keeps the hidden summary with the redirect it answered with while the post was a draft. Despublicar on the summary itself leaves with `router.replace` (`getting-started/mutating-data.md`, "Redirect after a mutation"), so it doesn't happen there.
 - Next runs Server Actions one at a time, so one queued behind another, or behind a navigation, may be posted to the next page. It fails there and says so.
 - Each save sends the whole post, so with the same post open in two tabs the last save wins (#252).
 

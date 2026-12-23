@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
+import { env } from "@/env";
 import { requireAuth } from "@/lib/auth/requireAuth";
 import { db } from "@/lib/db";
 import { maxTrashedPosts } from "@/lib/validation/posts";
@@ -26,6 +27,18 @@ function postState({
 }): keyof typeof inPostState {
   if (!publishedVersionId) return "draft";
   return hasChanges ? "changes" : "published";
+}
+
+// An unpublished post keeps its address, but readers no longer find it there.
+function siteUrl({
+  publishedVersionId,
+  slug,
+}: {
+  publishedVersionId: number | null;
+  slug: string | null;
+}) {
+  if (!publishedVersionId || !slug) return null;
+  return new URL(`/post/${slug}`, env.SITE_URL).href;
 }
 
 export async function getPostsList({
@@ -130,6 +143,7 @@ export const getPost = cache(async (id: number) => {
       body: true,
       publishedVersionId: true,
       hasChanges: true,
+      slug: true,
     },
     with: {
       categories: { columns: { id: true }, orderBy: { id: "asc" } },
@@ -151,5 +165,42 @@ export const getPost = cache(async (id: number) => {
     body: post.body,
     categoryIds: post.categories.map((category) => category.id),
     state: postState(post),
+    siteUrl: siteUrl(post),
+  };
+});
+
+// Cached for the request: a published post's page and its trail both read it.
+export const getPostOverview = cache(async (id: number) => {
+  const { user } = await requireAuth();
+
+  const post = await db.query.posts.findFirst({
+    columns: {
+      title: true,
+      publishedVersionId: true,
+      hasChanges: true,
+      slug: true,
+      firstPublishedAt: true,
+      updatedAt: true,
+    },
+    with: {
+      author: { columns: { name: true } },
+      categories: {
+        columns: { name: true },
+        orderBy: (table) => alphabetical(table.name),
+      },
+    },
+    where: {
+      id,
+      trashedAt: { isNull: true },
+      ...(user.role !== "admin" && { authorId: Number(user.id) }),
+    },
+  });
+  if (!post) return undefined;
+
+  const { publishedVersionId, hasChanges, slug, ...facts } = post;
+  return {
+    ...facts,
+    state: postState({ publishedVersionId, hasChanges }),
+    siteUrl: siteUrl({ publishedVersionId, slug }),
   };
 });

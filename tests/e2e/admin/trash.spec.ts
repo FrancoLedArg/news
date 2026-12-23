@@ -438,7 +438,8 @@ test("an Invitado sends their draft to the Papelera, but not their published pos
 
   await page.goto(`/posts/${published.id}/edit`);
   await expect(page.getByText("Publicada", { exact: true })).toBeVisible();
-  await expect(button(page, "Más acciones")).toHaveCount(0);
+  await button(page, "Más acciones").click();
+  await expect(page.getByRole("menuitem")).toHaveText(["Ver en el sitio"]);
 
   await page.goto(`/posts/${draft.id}/edit`);
   await button(page, "Más acciones").click();

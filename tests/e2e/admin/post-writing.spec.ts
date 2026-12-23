@@ -793,8 +793,7 @@ test("an Administrador publishes a complete post, then its changes", async ({
   expect(await publishedTitles(id)).toEqual(["Llueve en Loreto"]);
   await page.goto("/posts");
   await expect(page.getByRole("row").nth(1)).toContainText("Con cambios");
-  await page.getByRole("link", { name: "Llueve en Añatuya" }).click();
-  await expect(page).toHaveURL(`/posts/${id}/edit`);
+  await openPost(page, id);
 
   await publishChanges.click();
   await expect(page.getByText("Cambios publicados")).toBeVisible();
@@ -1128,6 +1127,10 @@ test("Despublicar makes the post a draft again, with its text", async ({
   await button(page, "Más acciones").focus();
   await page.keyboard.press("Enter");
   await expect(
+    page.getByRole("menuitem", { name: "Ver en el sitio" }),
+  ).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(
     page.getByRole("menuitem", { name: "Despublicar" }),
   ).toBeFocused();
   await page.route(`**/posts/${id}/edit`, async (route) => {
@@ -1157,6 +1160,7 @@ test("on a phone Descartar is in the menu", async ({ context, page }) => {
 
   await button(page, "Más acciones").click();
   await expect(page.getByRole("menuitem")).toHaveText([
+    "Ver en el sitio",
     "Descartar",
     "Despublicar",
     "Eliminar",
@@ -1180,11 +1184,17 @@ test("an Invitado writes on their draft and their published post, with no publis
   await openPost(page, draft.id);
   await expect(page.getByText("Borrador", { exact: true })).toBeVisible();
   await expect(actions).toHaveText([]);
+  await button(page, "Más acciones").click();
+  await expect(page.getByRole("menuitem")).toHaveText(["Eliminar"]);
 
   await openPost(page, id);
   await field(page, "Título").fill("Una corrección");
   await expect(page.getByText("Con cambios")).toBeVisible();
   await expect(actions).toHaveText([]);
+  await button(page, "Más acciones").click();
+  const onSite = page.getByRole("menuitem");
+  await expect(onSite).toHaveText(["Ver en el sitio"]);
+  await expect(onSite).toHaveAttribute("href", /\/post\/llueve-en-loreto-\d+$/);
   expect(await publishedTitles(id)).toEqual(["Llueve en Loreto"]);
 });
 
@@ -1249,14 +1259,14 @@ test("the ··· menu left open is closed on coming back", async ({
 }) => {
   const admin = await logInBrowser(context, "menu-abierto", "admin");
   const { id } = await saveComplete(admin.id, { state: "published" });
-  await page.goto("/posts");
-  await page.getByRole("link", { name: "Llueve en Loreto" }).click();
+  await page.goto(`/posts/${id}`);
+  await page.getByRole("link", { name: "Editar nota" }).click();
   await expect(page).toHaveURL(`/posts/${id}/edit`);
   await button(page, "Más acciones").click();
   await expect(page.getByRole("menu")).toBeVisible();
 
   await page.goBack();
-  await expect(page).toHaveURL("/posts");
+  await expect(page).toHaveURL(`/posts/${id}`);
   await page.goForward();
 
   await expect(page).toHaveURL(`/posts/${id}/edit`);

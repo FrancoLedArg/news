@@ -27,6 +27,7 @@ export function PostForm({
   id,
   staffId,
   state,
+  siteUrl,
   values,
   categoryOptions,
   isAdmin,
@@ -34,6 +35,7 @@ export function PostForm({
   id: number;
   staffId: number;
   state: State;
+  siteUrl: string | null;
   values: PostValues;
   categoryOptions: SelectOption[];
   isAdmin: boolean;
@@ -52,6 +54,7 @@ export function PostForm({
         id={id}
         staffId={staffId}
         state={state}
+        siteUrl={siteUrl}
         values={values}
         canPublish={isAdmin}
       >

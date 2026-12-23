@@ -11,7 +11,12 @@ import { logInToRequest } from "../../tests/helpers/nextRequest";
 import { savePost, textBody } from "../../tests/helpers/posts";
 import { saveStaff } from "../../tests/helpers/testAuth";
 
-import { getPost, getPostsList, getTrashedPosts } from "./posts";
+import {
+  getPost,
+  getPostOverview,
+  getPostsList,
+  getTrashedPosts,
+} from "./posts";
 
 vi.mock("next/headers", () => import("../../tests/helpers/nextRequest"));
 
@@ -145,6 +150,7 @@ describe("getPost", () => {
       body: textBody("Cayeron 80 milímetros."),
       categoryIds: [cultura.id],
       state: "draft",
+      siteUrl: null,
     });
   });
 
@@ -160,6 +166,7 @@ describe("getPost", () => {
       body: emptyBody,
       categoryIds: [],
       state: "draft",
+      siteUrl: null,
     });
   });
 
@@ -182,5 +189,68 @@ describe("getPost", () => {
     });
 
     expect(await getPost(id)).toBeUndefined();
+  });
+});
+
+describe("getPostOverview", () => {
+  it("gives a published post's facts, its text as staff last wrote it, and where readers find it", async () => {
+    const guest = await logInToRequest("invitado@botica.test", "guest");
+    const cultura = await saveCategory({ name: "Cultura", slug: "cultura" });
+    const agro = await saveCategory({ name: "Ágro", slug: "agro" });
+    const { id } = await savePost({
+      authorId: guest.id,
+      title: "Llueve en Añatuya",
+      categoryIds: [cultura.id, agro.id],
+      state: "changes",
+      published: { title: "Llueve en Loreto", categoryIds: [cultura.id] },
+      slug: "llueve-en-loreto",
+      firstPublishedAt: new Date("2026-03-01T12:00:00Z"),
+      updatedAt: new Date("2026-03-02T12:00:00Z"),
+    });
+
+    const { siteUrl, ...facts } = (await getPostOverview(id))!;
+
+    expect(facts).toEqual({
+      title: "Llueve en Añatuya",
+      state: "changes",
+      categories: [{ name: "Ágro" }, { name: "Cultura" }],
+      author: { name: "invitado" },
+      firstPublishedAt: new Date("2026-03-01T12:00:00Z"),
+      updatedAt: new Date("2026-03-02T12:00:00Z"),
+    });
+    expect(siteUrl).toMatch(/^http.+\/post\/llueve-en-loreto$/);
+  });
+
+  it("gives no address on the site to a post that was unpublished, though it keeps its own", async () => {
+    const admin = await logInToRequest("admin@botica.test", "admin");
+    const { id } = await savePost({ authorId: admin.id, slug: "llueve" });
+
+    expect(await getPostOverview(id)).toMatchObject({
+      state: "draft",
+      siteUrl: null,
+    });
+    expect(await getPost(id)).toMatchObject({ siteUrl: null });
+  });
+
+  it("gives an Administrador anyone's post, but an Invitado nothing of another writer's", async () => {
+    const ana = await saveStaff("ana@botica.test", "guest");
+    const { id } = await savePost({ authorId: ana.id, state: "published" });
+
+    await logInToRequest("admin@botica.test", "admin");
+    expect(await getPostOverview(id)).toMatchObject({ state: "published" });
+
+    await logInToRequest("invitado@botica.test", "guest");
+    expect(await getPostOverview(id)).toBeUndefined();
+  });
+
+  it("gives nobody a post in the Papelera", async () => {
+    const admin = await logInToRequest("admin@botica.test", "admin");
+    const { id } = await savePost({
+      authorId: admin.id,
+      state: "published",
+      trashedAt: new Date(),
+    });
+
+    expect(await getPostOverview(id)).toBeUndefined();
   });
 });

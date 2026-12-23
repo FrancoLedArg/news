@@ -414,7 +414,7 @@ test("the page marked is the one on screen while a search is on its way", async 
   );
 });
 
-test("a whole row opens the post where it is written", async ({
+test("a whole row opens a draft where it is written, and a published post on its summary", async ({
   context,
   page,
 }) => {
@@ -445,7 +445,7 @@ test("a whole row opens the post where it is written", async ({
     .getByRole("row")
     .nth(2)
     .click({ position: { x: 10, y: 10 } });
-  await expect(page).toHaveURL(`/posts/${published.id}/edit`);
+  await expect(page).toHaveURL(`/posts/${published.id}`);
 });
 
 test("on a phone the rows are cards with the author's first name", async ({
