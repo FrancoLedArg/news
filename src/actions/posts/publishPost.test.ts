@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/authSchema";
 import { categories, images, posts, postVersions } from "@/lib/db/schema";
-import { emptyBody } from "@/lib/validation/postBody";
+import { emptyBody, type PostBody } from "@/lib/validation/postBody";
 
 import { saveCategory } from "../../../tests/helpers/categories";
 import { saveImage } from "../../../tests/helpers/images";
@@ -129,6 +129,90 @@ describe("publishPost", () => {
       expect(updateTag).not.toHaveBeenCalled();
     },
   );
+
+  describe("with cards in its text", () => {
+    type Block = PostBody["root"]["children"][number];
+
+    async function publishWith(card: Block) {
+      const { id } = await savePost({
+        authorId: admin.id,
+        title: "Llueve",
+        summary: "En Loreto",
+        coverImageId: cover.id,
+        categoryIds: [cultura.id],
+        body: {
+          root: {
+            type: "root",
+            children: [...textBody("Antes").root.children, card],
+          },
+        },
+      });
+      const result = await publishPost(id);
+      return { result, versions: (await readPost(id)).versions };
+    }
+
+    const quote = {
+      type: "quote-card",
+      text: "Es viejo.",
+      author: "Un vecino",
+    };
+
+    it.each([
+      { ...quote, text: "" },
+      { ...quote, author: "" },
+      { ...quote, text: " \n ", author: "  " },
+      { type: "question", text: "" },
+      { type: "question", text: "   " },
+      { type: "embed", url: "" },
+      { type: "embed", url: "Un video" },
+      { type: "embed", url: "https://www.tiktok.com/@municipio/video/731" },
+      { type: "embed", url: "https://youtu.be/Xb3c8kQ https://youtu.be/a" },
+      { type: "embed", url: "youtube.com.evil.test/watch?v=Xb3c8kQ" },
+      { type: "embed", url: "ftp://www.youtube.com/watch?v=Xb3c8kQ" },
+      { type: "embed", url: "https://a-b.facebook.com/posts/731" },
+      { type: "embed", url: "javascript:alert('https://youtu.be/')" },
+      { type: "embed", url: "https://youtube.com.evil.test/watch?v=Xb3c8kQ" },
+      { type: "embed", url: "https://evil-youtube.com/watch?v=Xb3c8kQ" },
+      { type: "embed", url: "https://evil.test/https://youtu.be/Xb3c8kQ" },
+      { type: "embed", url: "https://youtube.com@evil.test/watch" },
+      { type: "embed", url: "https://ana@youtube.com/watch?v=Xb3c8kQ" },
+      { type: "embed", url: "https://youtube.com:8443/watch?v=Xb3c8kQ" },
+      // Their own ways out to any other site.
+      { type: "embed", url: "https://l.facebook.com/l.php?u=evil.test" },
+      { type: "embed", url: "https://www.facebook.com/l.php?u=evil.test" },
+      { type: "embed", url: "https://www.facebook.com//L.PHP?u=evil.test" },
+      { type: "embed", url: "https://www.facebook.com/l%2Ephp?u=evil.test" },
+      { type: "embed", url: "https://www.youtube.com/redirect?q=evil.test" },
+      { type: "embed", url: "youtube.com/%72edirect/?q=evil.test" },
+    ] as Block[])("refuses the incomplete card %j", async (card) => {
+      const { result, versions } = await publishWith(card);
+
+      expect(result).toEqual({
+        serverError:
+          "No se puede publicar. Falta: Fotos y citas del texto completas.",
+      });
+      expect(versions).toEqual([]);
+    });
+
+    it.each([
+      quote,
+      { type: "question", text: "¿Cuándo vuelve el agua?" },
+      { type: "embed", url: "https://www.youtube.com/watch?v=Xb3c8kQ" },
+      { type: "embed", url: "https://youtu.be/Xb3c8kQ?si=abc" },
+      { type: "embed", url: "https://m.youtube.com/shorts/Xb3c8kQ" },
+      { type: "embed", url: "https://www.instagram.com/reel/C1a2b3/" },
+      { type: "embed", url: "https://x.com/municipio/status/731" },
+      { type: "embed", url: "https://twitter.com/municipio/status/731" },
+      { type: "embed", url: "https://www.facebook.com/municipio/posts/731" },
+      { type: "embed", url: "https://es-la.facebook.com/l.phpianos/posts/1" },
+      { type: "embed", url: "https://fb.watch/aBc1/" },
+    ] as Block[])("publishes the complete card %j", async (card) => {
+      const { result, versions } = await publishWith(card);
+
+      expect(result).toEqual({});
+      expect(versions[0]?.body.root.children[1]).toEqual(card);
+    });
+  });
 
   it("numbers a taken address from the second post on", async () => {
     const publishLluvia = async (title: string) => {

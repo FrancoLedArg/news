@@ -81,6 +81,7 @@ const [politica, deportes, interior, cultura, economia] = await db
       slug: "economia",
       description: "Precios, trabajo, campo y comercio.",
     },
+    { name: "Turismo", slug: "turismo" },
   ])
   .returning({ id: categories.id });
 
@@ -112,6 +113,11 @@ const longBody: PostBody = {
           words("el servicio volverá de a poco a partir del jueves", 1),
           words("."),
         ],
+      },
+      {
+        type: "quote-card",
+        text: "El caño tiene más de cuarenta años y la rotura es grande.",
+        author: "Jefe de obra de Aguas de Santiago",
       },
       {
         type: "paragraph",
@@ -154,6 +160,10 @@ const longBody: PostBody = {
         ],
       },
       {
+        type: "question",
+        text: "¿Cuándo vuelve el agua?",
+      },
+      {
         type: "heading",
         tag: "h2",
         children: [words("Cómo sigue la obra")],
@@ -175,11 +185,20 @@ const longBody: PostBody = {
           },
         ],
       },
+      { type: "embed", url: "https://www.youtube.com/watch?v=aqz-KE-bpKQ" },
+      {
+        type: "paragraph",
+        children: [
+          words(
+            "Este diario seguirá la obra y actualizará esta nota cuando el servicio vuelva en cada barrio.",
+          ),
+        ],
+      },
     ],
   },
 };
 
-// Enough posts for two pages, by three authors, in every state; some more in the Papelera. A few covers are upright photos.
+// Enough posts for two pages, by three authors, in every state, a different number in each category; some more in the Papelera. A few covers are upright photos.
 const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000);
 const seededPosts = [
   {
@@ -234,19 +253,19 @@ const seededPosts = [
   {
     title: "Arrancan las obras de la costanera sur",
     author: admin,
-    categories: [politica, interior],
+    categories: [politica, interior, economia],
     state: "published",
   },
   {
     title: "La inflación de noviembre fue la más baja del año",
     author: admin,
-    categories: [economia],
+    categories: [economia, politica],
     state: "changes",
   },
   {
     title: "Chacarera en la plaza: el festival vuelve en enero",
     author: otherGuest,
-    categories: [cultura],
+    categories: [cultura, interior],
     state: "published",
   },
   {
@@ -288,7 +307,7 @@ const seededPosts = [
   {
     title: "Un vecino recuperó la bicicleta que le habían robado",
     author: guest,
-    categories: [policiales],
+    categories: [interior],
     state: "published",
   },
   {

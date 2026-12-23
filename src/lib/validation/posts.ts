@@ -3,7 +3,7 @@ import * as z from "zod";
 import { slugify } from "@/utils/slugify";
 
 import { imageSchema } from "./images";
-import { postBodySchema } from "./postBody";
+import { findCardErrors, postBodySchema } from "./postBody";
 import { text } from "./text";
 
 // Plain digits only: a post has one address, and its actions are sent only from there.
@@ -62,6 +62,7 @@ export const publishParts = {
   summary: "Bajada",
   categoryIds: "Una categoría",
   cover: "Foto de portada",
+  body: "Fotos y citas del texto completas",
 };
 
 export type PublishPart = keyof typeof publishParts;
@@ -71,6 +72,7 @@ export function missingToPublish({
   summary,
   categoryIds,
   cover,
+  body,
 }: PostValues) {
   const missing: PublishPart[] = [];
   // The address is made from the title, so signs alone are not enough.
@@ -78,5 +80,9 @@ export function missingToPublish({
   if (summary.trim() === "") missing.push("summary");
   if (categoryIds.length === 0) missing.push("categoryIds");
   if (!cover) missing.push("cover");
+  const isComplete = body.root.children.every(
+    (block) => Object.keys(findCardErrors(block)).length === 0,
+  );
+  if (!isComplete) missing.push("body");
   return missing;
 }

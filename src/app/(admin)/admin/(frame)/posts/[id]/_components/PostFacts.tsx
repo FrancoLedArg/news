@@ -1,7 +1,6 @@
+import { PostState } from "@/components/PostState";
 import type { getPostOverview } from "@/data/posts";
-
-import { PostState } from "../../_components/PostState";
-import { shortDate } from "../../_utils/shortDate";
+import { shortDate } from "@/utils/shortDate";
 
 type Overview = NonNullable<Awaited<ReturnType<typeof getPostOverview>>>;
 

@@ -2,12 +2,10 @@ import { Add01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { createLoader } from "nuqs/server";
 
 import { ListHeader } from "@/components/ListHeader";
 import { ListPagination } from "@/components/ListPagination";
 import { NewCategoryDialog } from "@/components/NewCategoryDialog";
-import { OrderMenu } from "@/components/OrderMenu";
 import { SearchField } from "@/components/SearchField";
 import { Button } from "@/components/ui/button";
 import { DialogTrigger } from "@/components/ui/dialog";
@@ -27,16 +25,16 @@ import {
 } from "@/components/ui/table";
 import { getCategoriesList } from "@/data/categories";
 import { requireAuth } from "@/lib/auth/requireAuth";
-import { listSearchParams } from "@/utils/listSearchParams";
 
-const loadSearchParams = createLoader(listSearchParams);
+import { CategoryOrder } from "./_components/CategoryOrder";
+import { loadCategoriesSearchParams } from "./_utils/searchParams";
 
 export default async function CategoriesPage({
   searchParams,
 }: PageProps<"/admin/categories">) {
   await requireAuth("admin");
 
-  const { q, order, page } = await loadSearchParams(searchParams);
+  const { q, order, page } = await loadCategoriesSearchParams(searchParams);
 
   const { rows, matchCount, total, pageCount } = await getCategoriesList({
     q,
@@ -67,12 +65,7 @@ export default async function CategoriesPage({
             placeholder="Buscar por nombre"
             className="max-sm:w-full sm:flex-1"
           />
-          <OrderMenu
-            orders={[
-              { value: "newest", label: "Más recientes" },
-              { value: "oldest", label: "Más antiguas" },
-            ]}
-          />
+          <CategoryOrder />
         </div>
         {total === 0 ? (
           <Empty className="border">
@@ -97,10 +90,11 @@ export default async function CategoriesPage({
                   <TableRow>
                     <TableHead className="w-full">Nombre</TableHead>
                     <TableHead className="max-sm:hidden">Dirección</TableHead>
+                    <TableHead className="text-right">Notas</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {rows.map(({ id, name, slug }) => (
+                  {rows.map(({ id, name, slug, postCount }) => (
                     <TableRow key={id}>
                       <TableCell className="type-label">
                         <Link
@@ -112,6 +106,9 @@ export default async function CategoriesPage({
                       </TableCell>
                       <TableCell className="text-muted-foreground max-sm:hidden">
                         /category/{slug}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {postCount}
                       </TableCell>
                     </TableRow>
                   ))}

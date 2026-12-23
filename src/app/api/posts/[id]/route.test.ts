@@ -260,6 +260,14 @@ describe("PATCH /api/posts/[id]", () => {
       "a link that hides its site behind a user",
       linkTo("https://clarin.com@evil.com"),
     ],
+    [
+      "a card inside a paragraph",
+      bodyOf({ type: "paragraph", children: [{ type: "question" }] }),
+    ],
+    [
+      "a card whose field is not a text",
+      bodyOf({ type: "question", text: { a: 1 } }),
+    ],
     ["a text with not even a paragraph", bodyOf()],
     ["a plain string", "Un texto"],
     ["no text at all", null],
@@ -289,6 +297,63 @@ describe("PATCH /api/posts/[id]", () => {
     expect(await save(id, { ...empty, body: linkTo(url) })).toBe(204);
 
     expect((await savedPost(id)).body).toMatchObject(linkTo(stored));
+  });
+
+  it("saves the cards flat, and an incomplete one too", async () => {
+    const guest = await logInToRequest("invitado@botica.test", "guest");
+    const { id } = await savePost({ authorId: guest.id });
+
+    // As the editor writes them: what is empty is left out.
+    const written = bodyOf(
+      { type: "quote-card", text: "El caño es viejo.", author: "Jefe de obra" },
+      { type: "question", text: "¿Cuándo vuelve el agua?" },
+      { type: "embed", url: "https://youtu.be/Xb3c8kQ" },
+      { type: "quote-card", text: "Sin autor" },
+      { type: "question" },
+      { type: "embed" },
+      { type: "embed", url: "https://www.tiktok.com/@municipio/video/731" },
+      { type: "embed", url: "javascript:alert(1)", $: { more: 1 } },
+    );
+    expect(await save(id, { ...empty, body: written })).toBe(204);
+
+    expect((await savedPost(id)).body).toEqual(
+      bodyOf(
+        {
+          type: "quote-card",
+          text: "El caño es viejo.",
+          author: "Jefe de obra",
+        },
+        { type: "question", text: "¿Cuándo vuelve el agua?" },
+        { type: "embed", url: "https://youtu.be/Xb3c8kQ" },
+        { type: "quote-card", text: "Sin autor", author: "" },
+        { type: "question", text: "" },
+        { type: "embed", url: "" },
+        { type: "embed", url: "https://www.tiktok.com/@municipio/video/731" },
+        { type: "embed", url: "javascript:alert(1)" },
+      ),
+    );
+  });
+
+  it("stores a video's link as every browser reads it, without what the database refuses", async () => {
+    const guest = await logInToRequest("invitado@botica.test", "guest");
+    const { id } = await savePost({ authorId: guest.id });
+
+    const written = bodyOf(
+      { type: "embed", url: " HTTPS://WWW.YouTube.com/watch?v=ñ\u0000 " },
+      { type: "embed", url: "http://youtu.be/Xb3c8kQ" },
+      { type: "embed", url: "facebook.com/municipio/posts/731" },
+      { type: "question", text: "¿Llueve\u0000 \ud83d?" },
+    );
+    expect(await save(id, { ...empty, body: written })).toBe(204);
+
+    expect((await savedPost(id)).body).toEqual(
+      bodyOf(
+        { type: "embed", url: "https://www.youtube.com/watch?v=%C3%B1" },
+        { type: "embed", url: "https://youtu.be/Xb3c8kQ" },
+        { type: "embed", url: "https://facebook.com/municipio/posts/731" },
+        { type: "question", text: "¿Llueve ?" },
+      ),
+    );
   });
 
   it("refuses a huge text of unknown nodes at once", async () => {
@@ -329,6 +394,24 @@ describe("PATCH /api/posts/[id]", () => {
     expect(await save(id, { ...empty, body: atLimit })).toBe(204);
     const overLimit = bodyOf(paragraph, list(50_001));
     expect(await save(id, { ...empty, body: overLimit })).toBe(400);
+  });
+
+  it("counts the fields of the cards too", async () => {
+    const guest = await logInToRequest("invitado@botica.test", "guest");
+    const { id } = await savePost({ authorId: guest.id });
+    const cards = (length: number) =>
+      bodyOf(
+        {
+          type: "quote-card",
+          text: "a".repeat(25_000),
+          author: "a".repeat(25_000),
+        },
+        { type: "question", text: "a".repeat(25_000) },
+        { type: "embed", url: "a".repeat(length) },
+      );
+
+    expect(await save(id, { ...empty, body: cards(25_000) })).toBe(204);
+    expect(await save(id, { ...empty, body: cards(25_001) })).toBe(400);
   });
 
   it("refuses a text whose JSON is over a million characters", async () => {

@@ -5,6 +5,8 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { restorePosts } from "@/actions/posts/restorePosts";
+import { CategoryNames } from "@/components/CategoryNames";
+import { PostCover } from "@/components/PostCover";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -23,9 +25,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-
-import { CategoryNames } from "../../_components/CategoryNames";
-import { PostCover } from "../../_components/PostCover";
 
 import { useTrashAction } from "../_hooks/useTrashAction";
 

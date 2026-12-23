@@ -6,6 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { db } from "@/lib/db";
 import { categories, posts } from "@/lib/db/schema";
 import { sharp } from "@/lib/sharp";
+import type { PostBody } from "@/lib/validation/postBody";
 import { mediaDir } from "@/utils/mediaDir";
 
 import { saveCategory } from "../../helpers/categories";
@@ -602,6 +603,7 @@ test("the panel lists what is missing to publish, and each item leads to its fie
     "Bajada (falta)",
     "Una categoría (falta)",
     "Foto de portada (falta)",
+    "Fotos y citas del texto completas (listo)",
   ]);
 
   await items.nth(1).click();
@@ -3298,5 +3300,675 @@ test.describe("the text", () => {
     await expect(button(page, "Rehacer")).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(text(page)).toBeFocused();
+  });
+
+  // By Insertar, whose menu gives the focus to the new card's first field.
+  async function insertCard(page: Page, name: string) {
+    await button(page, "Insertar").click();
+    await page.getByRole("menuitem", { name, exact: true }).click();
+    await expect(page.getByRole("menu")).toHaveCount(0);
+  }
+
+  function card(page: Page, name: string) {
+    return text(page).getByRole("group", { name, exact: true });
+  }
+
+  const quote = (words = "", author = "") => ({
+    type: "quote-card" as const,
+    text: words,
+    author,
+  });
+  const question = (words = "") => ({ type: "question" as const, text: words });
+  const embed = (url = "") => ({ type: "embed" as const, url });
+  const paragraph = (...words: string[]) => ({
+    type: "paragraph" as const,
+    children: words.map((value) => ({
+      type: "text" as const,
+      text: value,
+      format: 0,
+    })),
+  });
+  const bodyWith = (...children: PostBody["root"]["children"]): PostBody => ({
+    root: { type: "root", children },
+  });
+
+  test("the three cards are inserted and filled in, and a reload keeps them", async ({
+    context,
+    page,
+  }) => {
+    const guest = await logInBrowser(context, "tarjetas", "guest");
+    const { id } = await savePost({
+      authorId: guest.id,
+      body: textBody("Antes después"),
+    });
+    await openPost(page, id);
+    await cursorAt(page, "start");
+    for (let letter = 0; letter < 5; letter++) {
+      await page.keyboard.press("ArrowRight");
+    }
+
+    await insertCard(page, "Cita");
+    await expect(field(page, "Frase")).toBeFocused();
+    await page.keyboard.type("El caño es viejo.");
+    await page.keyboard.press("Tab");
+    await expect(field(page, "Quién lo dijo")).toBeFocused();
+    await page.keyboard.type("Jefe de obra");
+    // The next one goes after the card someone is in.
+    await insertCard(page, "Pregunta");
+    await expect(field(page, "Pregunta")).toBeFocused();
+    await page.keyboard.type("¿Cuándo vuelve el agua?");
+    await insertCard(page, "Video o red social");
+    await expect(field(page, "Enlace")).toBeFocused();
+    await page.keyboard.type("https://www.youtube.com/watch?v=Xb3c8kQ");
+
+    const video = card(page, "Video o red social");
+    await expect(video.getByText("YouTube", { exact: true })).toBeVisible();
+    const link = video.getByRole("link", { name: "Ver" });
+    await expect(link).toHaveAttribute(
+      "href",
+      "https://www.youtube.com/watch?v=Xb3c8kQ",
+    );
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect
+      .poll(() => savedBlocks(id))
+      .toEqual([
+        paragraph("Antes"),
+        quote("El caño es viejo.", "Jefe de obra"),
+        question("¿Cuándo vuelve el agua?"),
+        embed("https://www.youtube.com/watch?v=Xb3c8kQ"),
+        paragraph(" después"),
+      ]);
+
+    await page.reload();
+    await expect(field(page, "Frase")).toHaveValue("El caño es viejo.");
+    await expect(field(page, "Quién lo dijo")).toHaveValue("Jefe de obra");
+    await expect(field(page, "Pregunta")).toHaveValue(
+      "¿Cuándo vuelve el agua?",
+    );
+    await expect(field(page, "Enlace")).toHaveValue(
+      "https://www.youtube.com/watch?v=Xb3c8kQ",
+    );
+
+    await button(page, "Quitar pregunta").click();
+    await expect(card(page, "Pregunta")).toHaveCount(0);
+    await expect(text(page)).toBeFocused();
+    await expect.poll(async () => (await savedBlocks(id)).length).toBe(4);
+  });
+
+  test("an incomplete card is saved, says what is missing and blocks Publicar", async ({
+    context,
+    page,
+  }) => {
+    const admin = await logInBrowser(context, "incompletas", "admin");
+    const { id } = await saveComplete(admin.id, { body: textBody("Uno") });
+    await openPost(page, id);
+    const publish = button(page, "Publicar");
+    const item = page
+      .getByRole("complementary")
+      .getByRole("button", { name: /^Fotos y citas del texto completas/ });
+    await expect(publish).toBeEnabled();
+    await expect(item).toContainText("(listo)");
+    await cursorAt(page, "end");
+
+    await insertCard(page, "Cita");
+    await expect(publish).toBeDisabled();
+    await expect(item).toContainText("(falta)");
+    // Nothing is said before the field is left.
+    await expect(field(page, "Frase")).toBeFocused();
+    await expect(page.getByText("Falta la frase.")).toHaveCount(0);
+    await page.keyboard.press("Tab");
+    await expect(page.getByText("Falta la frase.")).toBeVisible();
+    await expect(field(page, "Frase")).toHaveAccessibleDescription(
+      "Falta la frase.",
+    );
+    await expect(page.getByText("Falta quién lo dijo.")).toHaveCount(0);
+    await insertCard(page, "Pregunta");
+    await expect(page.getByText("Falta quién lo dijo.")).toBeVisible();
+    await insertCard(page, "Video o red social");
+    await expect(page.getByText("Falta la pregunta.")).toBeVisible();
+    await field(page, "Enlace").fill("https://www.tiktok.com/@a/video/731");
+    await field(page, "Título").click();
+    await expect(
+      page.getByText("Pegue un enlace de YouTube, Instagram, X o Facebook."),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Ver", exact: true }),
+    ).toHaveCount(0);
+    await expect
+      .poll(() => savedBlocks(id))
+      .toEqual([
+        paragraph("Uno"),
+        quote(),
+        question(),
+        embed("https://www.tiktok.com/@a/video/731"),
+        paragraph(),
+      ]);
+
+    // The panel leads to what the first one misses, one after another.
+    await item.click();
+    await expect(field(page, "Frase")).toBeFocused();
+    await page.keyboard.type("Es viejo.");
+    await expect(page.getByText("Falta la frase.")).toHaveCount(0);
+    await item.click();
+    await expect(field(page, "Quién lo dijo")).toBeFocused();
+    await page.keyboard.type("Un vecino");
+    await item.click();
+    await expect(field(page, "Pregunta")).toBeFocused();
+    await page.keyboard.type("¿Y el agua?");
+    await item.click();
+    await expect(field(page, "Enlace")).toBeFocused();
+    await field(page, "Enlace").fill("https://x.com/municipio/status/731");
+    await expect(item).toContainText("(listo)");
+    await item.click();
+    await expect(text(page)).toBeFocused();
+
+    await publish.click();
+    await expect(page.getByText("Publicada", { exact: true })).toBeVisible();
+    expect(await publishedTitles(id)).toHaveLength(1);
+  });
+
+  test("on a phone the panel leads to the card that is not complete", async ({
+    context,
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const guest = await logInBrowser(context, "tarjeta-telefono", "guest");
+    const { id } = await savePost({
+      authorId: guest.id,
+      body: bodyWith(
+        quote("Es viejo.", "Un vecino"),
+        quote("Sin autor"),
+        paragraph(),
+      ),
+    });
+    await page.goto(`/posts/${id}/edit`);
+
+    await page.getByRole("button", { name: "Sin categorías Faltan 5" }).click();
+    const panel = page.getByRole("dialog", { name: "Detalles de la nota" });
+    await panel
+      .getByRole("button", { name: /^Fotos y citas del texto completas/ })
+      .click();
+
+    await expect(panel).toHaveCount(0);
+    await expect(field(page, "Quién lo dijo").nth(1)).toBeFocused();
+  });
+
+  test("a card is moved by cutting and pasting it, and never lands inside a line or a list", async ({
+    context,
+    page,
+  }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    const guest = await logInBrowser(context, "mover-tarjeta", "guest");
+    const words = (value: string) => paragraph(value).children;
+    const list = (...items: string[]) => ({
+      type: "list" as const,
+      listType: "bullet" as const,
+      start: 1,
+      children: items.map((item, index) => ({
+        type: "listitem" as const,
+        value: index + 1,
+        children: words(item),
+      })),
+    });
+    const heading = (value: string) => ({
+      type: "heading" as const,
+      tag: "h2" as const,
+      children: words(value),
+    });
+    const { id } = await savePost({
+      authorId: guest.id,
+      body: bodyWith(
+        question("¿Y el agua?"),
+        paragraph("Agua"),
+        heading("Barrio"),
+        list("Uno", "Dos"),
+      ),
+    });
+    await openPost(page, id);
+
+    // Its name is not a control: a click there selects the card.
+    await card(page, "Pregunta").getByText("Pregunta").click();
+    await page.keyboard.press("ControlOrMeta+x");
+    await expect(card(page, "Pregunta")).toHaveCount(0);
+    for (const line of ["Agua", "Barrio", "Uno"]) {
+      await text(page)
+        .getByText(line, { exact: true })
+        .click({ position: { x: 1, y: 12 } });
+      await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("ControlOrMeta+v");
+    }
+
+    await expect(card(page, "Pregunta")).toHaveCount(3);
+    await expect
+      .poll(() => savedBlocks(id))
+      .toEqual([
+        paragraph("A"),
+        question("¿Y el agua?"),
+        paragraph("gua"),
+        heading("B"),
+        question("¿Y el agua?"),
+        heading("arrio"),
+        list("U"),
+        question("¿Y el agua?"),
+        list("no", "Dos"),
+      ]);
+  });
+
+  test("the keyboard goes in and out of a card", async ({ context, page }) => {
+    const guest = await logInBrowser(context, "teclado", "guest");
+    const { id } = await savePost({
+      authorId: guest.id,
+      body: bodyWith(
+        paragraph("Antes"),
+        quote("Una frase", "Un vecino"),
+        paragraph("Después"),
+      ),
+    });
+    await openPost(page, id);
+    await cursorAt(page, "end");
+
+    await page.keyboard.press("ArrowDown");
+    await expect(card(page, "Cita")).toHaveAttribute("data-selected");
+    await page.keyboard.press("Enter");
+    await expect(field(page, "Frase")).toBeFocused();
+    // Keys that mean something in the text belong to the field here.
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("ControlOrMeta+b");
+    await page.keyboard.press("Backspace");
+    await expect(field(page, "Frase")).toHaveValue("");
+    await page.keyboard.type("Otra");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("## más");
+    await expect(field(page, "Frase")).toHaveValue("Otra\n## más");
+
+    await page.keyboard.press("Escape");
+    await expect(text(page)).toBeFocused();
+    await expect(card(page, "Cita")).toHaveAttribute("data-selected");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.type("Y ");
+    await expect
+      .poll(() => savedBlocks(id))
+      .toEqual([
+        paragraph("Antes"),
+        quote("Otra\n## más", "Un vecino"),
+        paragraph("Y Después"),
+      ]);
+
+    // On a button too: Tab goes through the card, and Enter takes it away.
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Shift+Tab");
+    await expect(button(page, "Quitar cita")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(card(page, "Cita")).toHaveCount(0);
+    await expect
+      .poll(() => savedBlocks(id))
+      .toEqual([paragraph("Antes"), paragraph("Y Después")]);
+  });
+
+  test("Deshacer undoes the words of a card, its insertion and its removal", async ({
+    context,
+    page,
+  }) => {
+    const guest = await logInBrowser(context, "deshacer-tarjeta", "guest");
+    const { id } = await savePost({
+      authorId: guest.id,
+      body: textBody("Uno"),
+    });
+    await openPost(page, id);
+    await cursorAt(page, "end");
+    await insertCard(page, "Pregunta");
+    await page.keyboard.type("¿Llueve?");
+    await expect(field(page, "Pregunta")).toHaveValue("¿Llueve?");
+
+    // Typed in one go, undone in one go.
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(field(page, "Pregunta")).toHaveValue("");
+    await expect(field(page, "Pregunta")).toBeFocused();
+    await page.keyboard.press("ControlOrMeta+Shift+z");
+    await expect(field(page, "Pregunta")).toHaveValue("¿Llueve?");
+    await expect
+      .poll(() => savedBlocks(id))
+      .toEqual([paragraph("Uno"), question("¿Llueve?"), paragraph()]);
+    // In the middle too, the cursor stays where it is.
+    for (let letter = 0; letter < 8; letter++) {
+      await page.keyboard.press("ArrowLeft");
+    }
+    await page.keyboard.type("Hoy ");
+    await expect(field(page, "Pregunta")).toHaveValue("Hoy ¿Llueve?");
+
+    await button(page, "Quitar pregunta").click();
+    await expect(card(page, "Pregunta")).toHaveCount(0);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(field(page, "Pregunta")).toHaveValue("Hoy ¿Llueve?");
+    for (let step = 0; step < 3; step++) {
+      await button(page, "Deshacer").click();
+    }
+    await expect(card(page, "Pregunta")).toHaveCount(0);
+    await expect(text(page)).toHaveText("Uno");
+    await expect(button(page, "Deshacer")).toBeDisabled();
+
+    // With the card goes the field that had the focus, and the text gets it.
+    await insertCard(page, "Pregunta");
+    await expect(field(page, "Pregunta")).toBeFocused();
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(card(page, "Pregunta")).toHaveCount(0);
+    await expect(text(page)).toBeFocused();
+    await page.keyboard.press("ControlOrMeta+Shift+z");
+    await expect(card(page, "Pregunta")).toHaveCount(1);
+  });
+
+  test("a text that was only a card can still be written and saved", async ({
+    context,
+    page,
+  }) => {
+    const guest = await logInBrowser(context, "solo-tarjeta", "guest");
+    const { id } = await savePost({
+      authorId: guest.id,
+      body: bodyWith(question("¿Llueve?")),
+    });
+    await openPost(page, id);
+
+    // Under a last card a click opens a line.
+    const { width, height } = (await text(page).boundingBox())!;
+    await text(page).click({ position: { x: width / 2, y: height - 8 } });
+    await page.keyboard.type("Debajo");
+    await expect
+      .poll(() => savedBlocks(id))
+      .toEqual([question("¿Llueve?"), paragraph("Debajo")]);
+    // Over a first one, the arrow keys do.
+    await card(page, "Pregunta").getByText("Pregunta").click();
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.type("Encima");
+    await expect
+      .poll(() => savedBlocks(id))
+      .toEqual([
+        paragraph("Encima"),
+        question("¿Llueve?"),
+        paragraph("Debajo"),
+      ]);
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("Backspace");
+    await expect.poll(() => savedBlocks(id)).toEqual([paragraph()]);
+    await page.keyboard.type("De nuevo");
+    await expect.poll(() => savedBlocks(id)).toEqual([paragraph("De nuevo")]);
+  });
+
+  test("the cards copied to another program keep their words apart", async ({
+    context,
+    page,
+  }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    const guest = await logInBrowser(context, "copiar-tarjeta", "guest");
+    const { id } = await savePost({
+      authorId: guest.id,
+      body: bodyWith(
+        paragraph("Antes"),
+        quote("Una frase", "Un vecino"),
+        question("¿Llueve?"),
+        paragraph("Después"),
+      ),
+    });
+    await openPost(page, id);
+    await cursorAt(page, "end");
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("ControlOrMeta+c");
+
+    const copied = await page.evaluate(async () => {
+      const [item] = await navigator.clipboard.read();
+      const read = async (type: string) => (await item!.getType(type)).text();
+      return { plain: await read("text/plain"), html: await read("text/html") };
+    });
+    expect(copied.plain.split(/\n+/)).toEqual([
+      "Antes",
+      "Una frase",
+      "Un vecino",
+      "¿Llueve?",
+      "Después",
+    ]);
+    // Without the editor's own format, as another program gives it back.
+    await page.keyboard.press("Backspace");
+    await paste(page, copied.html);
+    await expect(text(page).getByRole("paragraph")).toHaveText([
+      "Antes",
+      "Una frase",
+      "Un vecino",
+      "¿Llueve?",
+      "Después",
+    ]);
+  });
+
+  test("the cards are alive on coming back, and Deshacer with them", async ({
+    context,
+    page,
+  }) => {
+    const guest = await logInBrowser(context, "volver-tarjeta", "guest");
+    const { id } = await savePost({ authorId: guest.id, title: "Una nota" });
+    await openPost(page, id);
+    await text(page).click();
+    await insertCard(page, "Cita");
+    await page.keyboard.type("Una frase");
+    await expect
+      .poll(() => savedBlocks(id), { timeout: 8000 })
+      .toEqual([quote("Una frase"), paragraph()]);
+    await trail(page).getByRole("link", { name: "Notas" }).click();
+    await expect(page).toHaveURL("/posts");
+
+    await page.getByRole("link", { name: "Una nota" }).click();
+
+    await expect(page).toHaveURL(`/posts/${id}/edit`);
+    await expect(button(page, "Deshacer")).toBeEnabled();
+    await field(page, "Quién lo dijo").fill("Un vecino");
+    await expect
+      .poll(() => savedBlocks(id), { timeout: 8000 })
+      .toEqual([quote("Una frase", "Un vecino"), paragraph()]);
+    await button(page, "Deshacer").click();
+    await expect(field(page, "Quién lo dijo")).toHaveValue("");
+    await button(page, "Deshacer").click();
+    await expect(field(page, "Frase")).toHaveValue("");
+  });
+
+  test("one key never deletes a card with its words: the first selects it", async ({
+    context,
+    page,
+  }) => {
+    const guest = await logInBrowser(context, "borrar-tarjeta", "guest");
+    const { id } = await savePost({
+      authorId: guest.id,
+      body: bodyWith(
+        paragraph("Antes"),
+        question("¿Llueve?"),
+        paragraph("Después"),
+      ),
+    });
+    await openPost(page, id);
+    const line = (words: string) =>
+      text(page).getByRole("paragraph").filter({ hasText: words });
+
+    for (const [words, x, key] of [
+      ["Después", 0, "Backspace"],
+      ["Después", 0, "Alt+Backspace"],
+      ["Después", 0, "ControlOrMeta+Backspace"],
+      ["Antes", 300, "Delete"],
+    ] as const) {
+      await line(words).click({ position: { x, y: 12 } });
+      await expect(card(page, "Pregunta")).not.toHaveAttribute("data-selected");
+      await page.keyboard.press(key);
+      await expect(card(page, "Pregunta")).toHaveAttribute("data-selected");
+      await expect(field(page, "Pregunta")).toHaveValue("¿Llueve?");
+    }
+    await expect(
+      page.getByText(
+        "Tarjeta seleccionada: Pregunta. Enter para editarla, Suprimir para quitarla.",
+      ),
+    ).toBeAttached();
+    // Away from the card, the keys delete words as always.
+    await line("Después").click({ position: { x: 300, y: 12 } });
+    await page.keyboard.press("Backspace");
+    await expect(line("Despué")).toHaveText("Despué");
+
+    await card(page, "Pregunta").getByText("Pregunta").click();
+    await page.keyboard.press("Backspace");
+    await expect(card(page, "Pregunta")).toHaveCount(0);
+    await expect
+      .poll(() => savedBlocks(id))
+      .toEqual([paragraph("Antes"), paragraph("Despué")]);
+  });
+
+  test("the words of a field can't be dragged out of their card", async ({
+    context,
+    page,
+  }) => {
+    const guest = await logInBrowser(context, "arrastrar", "guest");
+    const { id } = await savePost({
+      authorId: guest.id,
+      body: bodyWith(question("Llueve"), paragraph("Después")),
+    });
+    await openPost(page, id);
+    await field(page, "Pregunta").click();
+    await page.keyboard.press("ControlOrMeta+a");
+
+    const from = (await field(page, "Pregunta").boundingBox())!;
+    const to = (await text(page).getByText("Después").boundingBox())!;
+    await page.mouse.move(from.x + 30, from.y + 16);
+    await page.mouse.down();
+    // On a Mac, moving at once selects words instead of dragging them.
+    await page.waitForTimeout(200);
+    await page.mouse.move(from.x + 40, from.y + 20, { steps: 5 });
+    await page.mouse.move(to.x + 20, to.y + 12, { steps: 10 });
+    await page.mouse.up();
+
+    await expect(field(page, "Pregunta")).toHaveValue("Llueve");
+    await expect(text(page).getByText("Después")).toHaveText("Después");
+  });
+
+  test("what is pasted with a card selected goes under it", async ({
+    context,
+    page,
+  }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    const guest = await logInBrowser(context, "pegar-en-tarjeta", "guest");
+    const { id } = await savePost({
+      authorId: guest.id,
+      body: bodyWith(question("¿Llueve?"), paragraph("Después")),
+    });
+    await openPost(page, id);
+
+    await page.evaluate(() => navigator.clipboard.writeText("pegado"));
+    await card(page, "Pregunta").getByText("Pregunta").click();
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect
+      .poll(() => savedBlocks(id))
+      .toEqual([
+        question("¿Llueve?"),
+        paragraph("pegado"),
+        paragraph("Después"),
+      ]);
+
+    // Reached with the arrows, and a card pasted on a card.
+    await text(page).getByText("pegado").click();
+    await page.keyboard.press("ArrowUp");
+    await expect(card(page, "Pregunta")).toHaveAttribute("data-selected");
+    await page.keyboard.press("ControlOrMeta+c");
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect
+      .poll(() => savedBlocks(id))
+      .toEqual([
+        question("¿Llueve?"),
+        question("¿Llueve?"),
+        paragraph("pegado"),
+        paragraph("Después"),
+      ]);
+  });
+
+  test("a card that comes back still says what it misses, and a window left says nothing", async ({
+    context,
+    page,
+  }) => {
+    const guest = await logInBrowser(context, "linea-roja", "guest");
+    const { id } = await savePost({ authorId: guest.id });
+    await openPost(page, id);
+    await text(page).click();
+    await insertCard(page, "Pregunta");
+    const missing = page.getByText("Falta la pregunta.");
+
+    // Going to another window: the field loses the focus and is still the active one.
+    await field(page, "Pregunta").evaluate((input) =>
+      input.dispatchEvent(new FocusEvent("focusout", { bubbles: true })),
+    );
+    await page.keyboard.type("a");
+    await page.keyboard.press("Backspace");
+    await expect(field(page, "Pregunta")).toHaveValue("");
+    await expect(missing).toHaveCount(0);
+    await field(page, "Título").click();
+    await expect(missing).toBeVisible();
+
+    await button(page, "Quitar pregunta").click();
+    await expect(missing).toHaveCount(0);
+    await button(page, "Deshacer").click();
+    await expect(missing).toBeVisible();
+    await expect
+      .poll(() => savedBlocks(id), { timeout: 8000 })
+      .toEqual([question(), paragraph()]);
+    await trail(page).getByRole("link", { name: "Notas" }).click();
+    await expect(page).toHaveURL("/posts");
+    await page.goBack();
+    await expect(missing).toBeVisible();
+    await page.reload();
+    await expect(missing).toBeVisible();
+  });
+
+  test("with a card selected, what formats the text is off", async ({
+    context,
+    page,
+  }) => {
+    const guest = await logInBrowser(context, "barra-tarjeta", "guest");
+    const { id } = await savePost({
+      authorId: guest.id,
+      body: bodyWith(question("¿Llueve?"), paragraph("Después")),
+    });
+    await openPost(page, id);
+    const names = [
+      "Párrafo",
+      "Negrita",
+      "Cursiva",
+      "Enlace (Ctrl+K)",
+      "Lista",
+      "Lista numerada",
+    ];
+
+    await field(page, "Pregunta").click();
+    for (const name of names) {
+      await expect(button(page, name)).toBeDisabled();
+    }
+    await expect(button(page, "Insertar")).toBeEnabled();
+    await text(page).getByText("Después").click();
+    for (const name of names) {
+      await expect(button(page, name)).toBeEnabled();
+    }
+  });
+
+  test("while the page starts a card shows its words, one under the other", async ({
+    context,
+    page,
+  }) => {
+    const guest = await logInBrowser(context, "tarjeta-al-abrir", "guest");
+    const { id } = await savePost({
+      authorId: guest.id,
+      body: bodyWith(
+        quote("El caño es viejo.", "Jefe de obra"),
+        question(),
+        paragraph("Después"),
+      ),
+    });
+    await page.route("**/_next/static/**/*.js", (route) => route.abort());
+
+    await page.goto(`/posts/${id}/edit`);
+
+    await expect(page.getByText("Jefe de obra")).toHaveText(
+      "El caño es viejo.\nJefe de obra",
+      { useInnerText: true },
+    );
+    await expect(page.getByText("Después")).toBeVisible();
   });
 });

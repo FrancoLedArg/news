@@ -7,6 +7,12 @@ export const relations = defineRelations({ ...schema, ...authSchema }, (r) => ({
   categories: {
     oldSlugs: r.many.categoryOldSlugs(),
     posts: r.many.posts(),
+    // What readers see: published in the category and outside the Papelera.
+    publishedPosts: r.many.posts({
+      from: r.categories.id.through(r.postVersionCategories.categoryId),
+      to: r.posts.publishedVersionId.through(r.postVersionCategories.versionId),
+      where: { trashedAt: { isNull: true } },
+    }),
     versions: r.many.postVersions(),
   },
   categoryOldSlugs: {

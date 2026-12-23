@@ -42,6 +42,7 @@ import {
   $findMatchingParent,
   $getSelection,
   $isElementNode,
+  $isNodeSelection,
   $isParagraphNode,
   $isRangeSelection,
   configExtension,
@@ -57,6 +58,8 @@ import {
 } from "lexical";
 
 import { webAddressSchema } from "@/lib/validation/postBody";
+
+import { CardNodesExtension } from "./cardNodes";
 
 export const openLinkCommand = createCommand<KeyboardEvent>("OPEN_LINK");
 
@@ -181,7 +184,12 @@ export const ToolbarStateExtension = defineExtension({
         () => {
           const selection = $getSelection();
           if (!$isRangeSelection(selection)) {
-            return { block: "paragraph", isBold: false, isItalic: false };
+            return {
+              block: "paragraph",
+              isBold: false,
+              isItalic: false,
+              isCard: $isNodeSelection(selection),
+            };
           }
           const block = $findMatchingParent(
             selection.anchor.getNode(),
@@ -195,6 +203,7 @@ export const ToolbarStateExtension = defineExtension({
                 : "paragraph",
             isBold: selection.hasFormat("bold"),
             isItalic: selection.hasFormat("italic"),
+            isCard: false,
           };
         },
         { editor },
@@ -204,6 +213,8 @@ export const ToolbarStateExtension = defineExtension({
       block: computed(() => selection.value.block),
       isBold: computed(() => selection.value.isBold),
       isItalic: computed(() => selection.value.isItalic),
+      // A card selected, or someone in one of its fields.
+      isCard: computed(() => selection.value.isCard),
     };
   },
 });
@@ -218,6 +229,9 @@ export const PostTextExtension = defineExtension({
     },
     list: { ul: "mb-3 list-disc ps-5", ol: "mb-3 list-decimal ps-5" },
     link: "underline underline-offset-2",
+    // The cursor's place before a first card or after a last one, where there is no line yet.
+    blockCursor:
+      "pointer-events-none -mb-px h-px w-5 animate-pulse bg-foreground",
   },
   dependencies: [
     RichTextExtension,
@@ -225,6 +239,7 @@ export const PostTextExtension = defineExtension({
     OnlyWhatTheSiteShowsExtension,
     ShortcutsExtension,
     ToolbarStateExtension,
+    CardNodesExtension,
     RovingTabIndexExtension,
     configExtension(HeadingAnnounceExtension, {
       created: "Subtítulo",
