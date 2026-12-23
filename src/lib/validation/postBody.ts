@@ -14,6 +14,32 @@ export const webAddressSchema = z
   // No user or password, which can pass one site off as another: https://known.com@other.com.
   .regex(/^https?:\/\/[^/@]+\//, { error: webAddressError });
 
+// Each network's own hosts in full: its other ones, such as l.facebook.com, can lead anywhere.
+const networks = {
+  YouTube: /^(?:(?:www|m)\.)?youtube\.com$|^youtu\.be$/,
+  Instagram: /^(?:www\.)?instagram\.com$/,
+  X: /^(?:www\.)?x\.com$|^(?:(?:www|mobile)\.)?twitter\.com$/,
+  // A language can stand for the www, as in es-la.facebook.com.
+  Facebook: /^(?:(?:www|m|web|[a-z]{2}-[a-z]{2})\.)?facebook\.com$|^fb\.watch$/,
+};
+
+// Pages of theirs that send whoever opens them to any other site, also when written with codes for letters.
+const wayOut = /^\/+(?:l\.php|redirect)(?![\w.-])|%(?:2e|[4-7][0-9a-f])/i;
+
+// The network a video's or a post's link belongs to, and the link as every browser reads it: over https, which can be left out.
+export function findEmbed(typed: string) {
+  const address = typed.trim().replace(/^(?:https?:\/\/)?/i, "https://");
+  // Two links pasted one after the other.
+  if (/\s/.test(address)) return null;
+  const { data: url } = webAddressSchema.safeParse(address);
+  if (!url) return null;
+  const { host, pathname } = new URL(url);
+  const network = (Object.keys(networks) as (keyof typeof networks)[]).find(
+    (name) => networks[name].test(host),
+  );
+  return network && !wayOut.test(pathname) ? { url, network } : null;
+}
+
 const textNode = z.object({
   type: z.literal("text"),
   text: text.default(""),
@@ -58,7 +84,49 @@ const blockNode = z.discriminatedUnion("type", [
       )
       .default([]),
   }),
+  // The cards. They are saved as staff left them: only publishing asks for complete ones.
+  z.object({
+    // Lexical has a "quote" of its own.
+    type: z.literal("quote-card"),
+    text: text.default(""),
+    author: text.default(""),
+  }),
+  z.object({ type: z.literal("question"), text: text.default("") }),
+  z.object({
+    type: z.literal("embed"),
+    url: text
+      .overwrite((address) => findEmbed(address)?.url ?? address)
+      .default(""),
+  }),
 ]);
+
+type Block = z.infer<typeof blockNode>;
+
+export type CardType = Exclude<Block["type"], "paragraph" | "heading" | "list">;
+
+// What staff see: a link's address stays out, and a card's fields count.
+function countCharacters(block: Block) {
+  switch (block.type) {
+    case "quote-card":
+      return block.text.length + block.author.length;
+    case "question":
+      return block.text.length;
+    case "embed":
+      return block.url.length;
+    default:
+      return (
+        block.type === "list"
+          ? block.children.flatMap((item) => item.children)
+          : block.children
+      )
+        .flatMap((node) => (node.type === "link" ? node.children : node))
+        .reduce(
+          (length, node) =>
+            node.type === "text" ? length + node.text.length : length,
+          0,
+        );
+  }
+}
 
 // A post's text as Lexical writes it, with only what the site shows. What Lexical leaves out because it is the default is filled in, so the same text is always stored the same way.
 export const postBodySchema = z
@@ -71,18 +139,10 @@ export const postBodySchema = z
   })
   .refine(
     ({ root }) =>
-      root.children
-        .flatMap((block) =>
-          block.type === "list"
-            ? block.children.flatMap((item) => item.children)
-            : block.children,
-        )
-        .flatMap((node) => (node.type === "link" ? node.children : node))
-        .reduce(
-          (length, node) =>
-            node.type === "text" ? length + node.text.length : length,
-          0,
-        ) <= maxLength,
+      root.children.reduce(
+        (length, block) => length + countCharacters(block),
+        0,
+      ) <= maxLength,
     { error: "El texto puede tener hasta 100.000 caracteres." },
   )
   .refine((body) => JSON.stringify(body).length <= maxSize, {
@@ -94,3 +154,29 @@ export type PostBody = z.infer<typeof postBodySchema>;
 export const emptyBody: PostBody = {
   root: { type: "root", children: [{ type: "paragraph", children: [] }] },
 };
+
+const filled = (error: string) => text.regex(/\S/, { error }).prefault("");
+
+type CardFields = { text?: string; author?: string; url?: string };
+
+const completeCards: Record<CardType, z.ZodType<CardFields>> = {
+  "quote-card": z.object({
+    text: filled("Falta la frase."),
+    author: filled("Falta quién lo dijo."),
+  }),
+  question: z.object({ text: filled("Falta la pregunta.") }),
+  embed: z.object({
+    url: text
+      .refine((address) => findEmbed(address), {
+        error: "Pegue un enlace de YouTube, Instagram, X o Facebook.",
+      })
+      .prefault(""),
+  }),
+};
+
+// What a card still misses to be published, field by field. Nothing for the other blocks.
+export function findCardErrors(block: { type: string } & CardFields) {
+  const schemas: Partial<Record<string, z.ZodType<CardFields>>> = completeCards;
+  const error = schemas[block.type]?.safeParse(block).error;
+  return error ? z.flattenError(error).fieldErrors : {};
+}

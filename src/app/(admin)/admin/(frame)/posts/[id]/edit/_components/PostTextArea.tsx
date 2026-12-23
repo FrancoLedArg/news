@@ -2,11 +2,11 @@
 
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { ContentEditable } from "@lexical/react/LexicalContentEditable";
-import { CLEAR_HISTORY_COMMAND, type LexicalEditor } from "lexical";
-import { useEffect } from "react";
+import { $getRoot, CLEAR_HISTORY_COMMAND, type LexicalEditor } from "lexical";
+import { useEffect, useImperativeHandle } from "react";
 import { useController, useFormContext } from "react-hook-form";
 
-import { postBodySchema } from "@/lib/validation/postBody";
+import { findCardErrors, postBodySchema } from "@/lib/validation/postBody";
 import type { PostValues } from "@/lib/validation/posts";
 
 const placeholder = "Escriba el texto de la nota";
@@ -58,10 +58,29 @@ export function PostTextArea({
     editor.dispatchCommand(CLEAR_HISTORY_COMMAND, undefined);
   }, [editor, getValues, value]);
 
+  // What setFocus("body") calls: a card that is not complete goes first.
+  useImperativeHandle(
+    ref,
+    () => ({
+      focus() {
+        const field = editor.read(() => {
+          for (const block of $getRoot().getChildren()) {
+            const [name] = Object.keys(findCardErrors(block.exportJSON()));
+            if (!name) continue;
+            return editor
+              .getElementByKey(block.getKey())
+              ?.querySelector<HTMLElement>(`[name="${name}"]`);
+          }
+        });
+        (field ?? editor.getRootElement())?.focus();
+      },
+    }),
+    [editor],
+  );
+
   return (
     <div className="relative type-label leading-6 max-md:text-base max-md:leading-6">
       <ContentEditable
-        ref={ref}
         onBlur={onBlur}
         aria-labelledby={labelId}
         aria-describedby={errorId}

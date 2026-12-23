@@ -115,6 +115,11 @@ const longBody: PostBody = {
         ],
       },
       {
+        type: "quote-card",
+        text: "El caño tiene más de cuarenta años y la rotura es grande.",
+        author: "Jefe de obra de Aguas de Santiago",
+      },
+      {
         type: "paragraph",
         children: [
           words(
@@ -155,6 +160,10 @@ const longBody: PostBody = {
         ],
       },
       {
+        type: "question",
+        text: "¿Cuándo vuelve el agua?",
+      },
+      {
         type: "heading",
         tag: "h2",
         children: [words("Cómo sigue la obra")],
@@ -174,6 +183,15 @@ const longBody: PostBody = {
             value: 2,
             children: [words("Probar la presión en cada barrio.")],
           },
+        ],
+      },
+      { type: "embed", url: "https://www.youtube.com/watch?v=aqz-KE-bpKQ" },
+      {
+        type: "paragraph",
+        children: [
+          words(
+            "Este diario seguirá la obra y actualizará esta nota cuando el servicio vuelva en cada barrio.",
+          ),
         ],
       },
     ],

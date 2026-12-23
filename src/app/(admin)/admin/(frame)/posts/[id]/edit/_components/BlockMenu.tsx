@@ -16,7 +16,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-export function BlockMenu({ isSubtitle }: { isSubtitle: boolean }) {
+export function BlockMenu({
+  isSubtitle,
+  disabled,
+}: {
+  isSubtitle: boolean;
+  disabled: boolean;
+}) {
   const [editor] = useLexicalComposerContext();
   const [isOpen, setIsOpen] = useState(false);
 
@@ -31,7 +37,10 @@ export function BlockMenu({ isSubtitle }: { isSubtitle: boolean }) {
 
   return (
     <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="sm" />}>
+      <DropdownMenuTrigger
+        disabled={disabled}
+        render={<Button variant="ghost" size="sm" focusableWhenDisabled />}
+      >
         <HugeiconsIcon
           icon={ParagraphIcon}
           strokeWidth={2}
