@@ -16,19 +16,23 @@ import {
 } from "@/components/ui/dialog";
 import {
   imageSchema,
-  type PhotoValues,
   type SavedImage,
+  type Size,
 } from "@/lib/validation/images";
+
+import type { CropPixels } from "../_utils/cropBox";
 
 import { PhotoForm, type Refusal } from "./PhotoForm";
 
 export function PhotoDialog({
   title,
+  shape,
   onSaved,
   finalFocus,
   children,
 }: {
   title: string;
+  shape: Size;
   onSaved: (image: SavedImage) => void;
   children: ReactNode;
 } & Pick<ComponentProps<typeof DialogContent>, "finalFocus">) {
@@ -46,16 +50,23 @@ export function PhotoDialog({
 
   async function save(
     file: File,
-    { alt }: PhotoValues,
+    alt: string,
+    crop: CropPixels | null,
   ): Promise<Refusal | undefined> {
     const { signal } = (upload.current = new AbortController());
+    const query = new URLSearchParams({ alt });
+    for (const [name, pixels] of Object.entries(crop ?? {})) {
+      query.set(name, String(pixels));
+    }
     try {
-      const response = await fetch(
-        `/api/images?${new URLSearchParams({ alt })}`,
-        { method: "POST", body: file, signal },
-      );
+      const response = await fetch(`/api/images?${query}`, {
+        method: "POST",
+        body: file,
+        signal,
+      });
       if (response.status === 401) return "signedOut";
       if (response.status === 413) return "tooBig";
+      if (response.status === 415) return "notCroppable";
       if (response.status === 422) return "notAPhoto";
       if (!response.ok) return "failed";
       onSaved(imageSchema.parse(await response.json()));
@@ -77,12 +88,13 @@ export function PhotoDialog({
       {children}
       <DialogContent
         finalFocus={finalFocus}
-        className="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-2xl"
+        // With a photo it hangs from its top, so what comes and goes under the zoom never moves the buttons.
+        className="max-h-[calc(100svh-2rem)] overflow-y-auto [--top:max(1rem,calc(50svh-18rem))] has-data-picked:top-(--top) has-data-picked:max-h-[calc(100svh-var(--top)-1rem)] has-data-picked:translate-y-0 sm:max-w-2xl sm:[--top:max(1rem,calc(50svh-21.5rem))]"
       >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
-        <PhotoForm onSave={save} />
+        <PhotoForm shape={shape} onSave={save} />
       </DialogContent>
     </Dialog>
   );
