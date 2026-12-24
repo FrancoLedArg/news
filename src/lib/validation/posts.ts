@@ -2,16 +2,9 @@ import * as z from "zod";
 
 import { slugify } from "@/utils/slugify";
 
-import { imageSchema } from "./images";
+import { captionMaxLength, imageSchema } from "./images";
 import { findCardErrors, postBodySchema } from "./postBody";
 import { text } from "./text";
-
-// Plain digits only: a post has one address, and its actions are sent only from there.
-export const postIdSchema = z.coerce
-  .string()
-  .regex(/^[1-9]\d*$/)
-  .transform(Number)
-  .pipe(z.int32());
 
 // As many as the Papelera shows at once, so one request can act on all of them.
 export const maxTrashedPosts = 1000;
@@ -23,7 +16,6 @@ export const postIdsSchema = z
 
 export const titleMaxLength = 80;
 export const summaryMaxLength = 200;
-export const captionMaxLength = 300;
 export const maxCategories = 20;
 
 // A draft may leave everything empty; only publishing asks for more.
@@ -56,6 +48,15 @@ export const autosaveSchema = postSchema.extend({
 
 export type AutosaveValues = z.input<typeof autosaveSchema>;
 
+// What a save answers when it could not keep all it was sent: the photos it left out of the text, and the categories or the cover the post has now instead.
+export const saveAnswerSchema = z.object({
+  refusedPhotos: z.array(z.int32()).optional(),
+  categoryIds: postSchema.shape.categoryIds.optional(),
+  cover: imageSchema.nullable().optional(),
+});
+
+export type SaveAnswer = z.infer<typeof saveAnswerSchema>;
+
 // What a post needs to be published, in the order of the form.
 export const publishParts = {
   title: "Título",
@@ -76,8 +77,13 @@ export function missingToPublish({
 }: PostValues) {
   const missing: PublishPart[] = [];
   // The address is made from the title, so signs alone are not enough.
-  if (slugify(title) === "") missing.push("title");
-  if (summary.trim() === "") missing.push("summary");
+  if (slugify(title) === "" || !postSchema.shape.title.safeParse(title).success)
+    missing.push("title");
+  if (
+    summary.trim() === "" ||
+    !postSchema.shape.summary.safeParse(summary).success
+  )
+    missing.push("summary");
   if (categoryIds.length === 0) missing.push("categoryIds");
   if (!cover) missing.push("cover");
   const isComplete = body.root.children.every(

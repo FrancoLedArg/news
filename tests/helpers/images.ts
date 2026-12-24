@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, utimes, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { db } from "@/lib/db";
@@ -57,17 +57,26 @@ export async function middleOf(picture: Buffer) {
 // A photo as the upload leaves it: its file in the media folder and its row.
 export async function saveImage({
   alt = "Una foto",
+  createdAt = new Date(),
   ...size
-}: { alt?: string } & Parameters<typeof photo>[0] = {}) {
+}: { alt?: string; createdAt?: Date } & Parameters<typeof photo>[0] = {}) {
   const { data, info } = await photo(size)
     .webp()
     .toBuffer({ resolveWithObject: true });
   const filename = `${randomUUID()}.webp`;
   await mkdir(mediaDir, { recursive: true });
-  await writeFile(path.join(mediaDir, filename), data);
+  const file = path.join(mediaDir, filename);
+  await writeFile(file, data);
+  await utimes(file, createdAt, createdAt);
   const [saved] = await db
     .insert(images)
-    .values({ filename, alt, width: info.width, height: info.height })
+    .values({
+      filename,
+      alt,
+      width: info.width,
+      height: info.height,
+      createdAt,
+    })
     .returning({ id: images.id, filename: images.filename, alt: images.alt });
   return saved!;
 }

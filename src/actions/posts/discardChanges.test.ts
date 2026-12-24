@@ -8,7 +8,12 @@ import { categories, images, posts } from "@/lib/db/schema";
 import { saveCategory } from "../../../tests/helpers/categories";
 import { saveImage } from "../../../tests/helpers/images";
 import { logInToRequest } from "../../../tests/helpers/nextRequest";
-import { readPost, savePost, textBody } from "../../../tests/helpers/posts";
+import {
+  photoBody,
+  readPost,
+  savePost,
+  textBody,
+} from "../../../tests/helpers/posts";
 
 import { discardChanges } from "./discardChanges";
 
@@ -69,6 +74,26 @@ describe("discardChanges", () => {
     });
     expect(post.versions).toHaveLength(1);
     expect(vi.mocked(updateTag).mock.calls).toEqual([["posts"]]);
+  });
+
+  it("returns the published text with its photos whole", async () => {
+    const admin = await logInToRequest("admin@botica.test", "admin");
+    const cultura = await saveCategory({ name: "Cultura", slug: "cultura" });
+    const image = await saveImage({ alt: "La zanja" });
+    const { id } = await savePost({
+      authorId: admin.id,
+      categoryIds: [cultura.id],
+      body: textBody("Sin la foto"),
+      state: "changes",
+      published: { body: photoBody(image.id, "El martes") },
+    });
+
+    const result = await discardChanges(id);
+
+    expect(result.data?.body.root.children).toEqual([
+      { type: "photo", image, caption: "El martes" },
+    ]);
+    expect((await readPost(id)).body).toEqual(photoBody(image.id, "El martes"));
   });
 
   it("leaves alone the categories both have, so deleting one meanwhile never locks", async () => {

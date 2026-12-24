@@ -4,13 +4,14 @@ import { and, eq, isNull, notInArray } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { returnServerError } from "next-safe-action";
 
+import { withPhotos } from "@/data/images";
 import { db } from "@/lib/db";
 import { postCategories, posts } from "@/lib/db/schema";
 import { adminActionClient } from "@/lib/safeAction";
-import { postIdSchema } from "@/lib/validation/posts";
+import { idSchema } from "@/lib/validation/id";
 
 export const discardChanges = adminActionClient
-  .bindArgsSchemas([postIdSchema])
+  .bindArgsSchemas([idSchema])
   .action(async ({ bindArgsParsedInputs: [id] }) => {
     const values = await db.transaction(async (tx) => {
       const [post] = await tx
@@ -52,7 +53,12 @@ export const discardChanges = adminActionClient
         .values(categoryIds.map((categoryId) => ({ postId: id, categoryId })))
         .onConflictDoNothing();
 
-      return { ...content, cover, categoryIds };
+      return {
+        ...content,
+        body: await withPhotos(tx, content.body),
+        cover,
+        categoryIds,
+      };
     });
 
     updateTag("posts");

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getCategoryOptions } from "@/data/categories";
 import { getPost } from "@/data/posts";
 import { requireAuth } from "@/lib/auth/requireAuth";
-import { postIdSchema } from "@/lib/validation/posts";
+import { idSchema } from "@/lib/validation/id";
 
 import { PostForm } from "./_components/PostForm";
 
@@ -12,7 +12,7 @@ export default async function EditPostPage({
 }: PageProps<"/admin/posts/[id]/edit">) {
   const session = await requireAuth();
 
-  const { data: id } = postIdSchema.safeParse((await params).id);
+  const { data: id } = idSchema.safeParse((await params).id);
   if (!id) notFound();
 
   const [post, categoryOptions] = await Promise.all([

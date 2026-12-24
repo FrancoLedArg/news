@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormContext, useWatch } from "react-hook-form";
+import { useFormContext, useFormState, useWatch } from "react-hook-form";
 
 import { discardChanges } from "@/actions/posts/discardChanges";
 import { publishPost } from "@/actions/posts/publishPost";
@@ -40,6 +40,9 @@ export function PostActions({
     control,
     compute: (values: PostValues) => missingToPublish(values).length > 0,
   });
+  const { errors } = useFormState({ control });
+  // A part that can't be saved can't be published either. "root" is a save that failed.
+  const hasFieldError = Object.keys(errors).some((name) => name !== "root");
   const isDraft = state === "draft";
   const isWaiting = waitingFor !== null;
   const hasChanges = state === "changes" || hasNewText;
@@ -111,7 +114,12 @@ export function PostActions({
       {canPublish ? (
         <Button
           focusableWhenDisabled
-          disabled={isWaiting || isIncomplete || (!isDraft && !hasChanges)}
+          disabled={
+            isWaiting ||
+            isIncomplete ||
+            hasFieldError ||
+            (!isDraft && !hasChanges)
+          }
           onClick={publish}
         >
           {waitingFor === "publish" ? (

@@ -47,7 +47,7 @@ export function CardFrame({
           if (card) $selectCard(card);
         })
       }
-      className="flex flex-col gap-3 rounded-md border bg-muted p-3 type-body select-none has-aria-invalid:border-destructive-edge in-[[contenteditable=true]:focus]:data-selected:border-ring in-[[contenteditable=true]:focus]:data-selected:ring-3 in-[[contenteditable=true]:focus]:data-selected:ring-foreground/8"
+      className="flex flex-col gap-3 rounded-md border bg-muted p-3 type-body select-none has-aria-invalid:border-destructive-edge has-data-missing:border-destructive-edge in-[[contenteditable=true]:focus]:data-selected:border-ring in-[[contenteditable=true]:focus]:data-selected:ring-3 in-[[contenteditable=true]:focus]:data-selected:ring-foreground/8"
     >
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 type-label-sm text-muted-foreground">

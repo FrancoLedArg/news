@@ -7,7 +7,7 @@ import { categories, posts } from "@/lib/db/schema";
 
 import { saveCategory } from "../../helpers/categories";
 import { logInBrowser } from "../../helpers/logInBrowser";
-import { savePost } from "../../helpers/posts";
+import { readPost, savePost } from "../../helpers/posts";
 
 function menuLink(page: Page) {
   return page
@@ -944,6 +944,21 @@ for (const id of ["999999", "turismo", "new", "99999999999"]) {
   });
 }
 
+test("a category opens only at its own address, not at another spelling of its number", async ({
+  context,
+  page,
+}) => {
+  await logInBrowser(context, "otra-escritura", "admin");
+  const { id } = await saveCategory({ name: "Turismo", slug: "turismo" });
+
+  for (const spelling of [`${id}.0`, `0x${id.toString(16)}`, `0${id}`]) {
+    await page.goto(`/categories/${spelling}`);
+    await expect(
+      page.getByRole("heading", { name: "Página no encontrada" }),
+    ).toBeVisible();
+  }
+});
+
 test("an Invitado can't open a category", async ({ context, page }) => {
   const [saved] = await db
     .insert(categories)
@@ -1101,4 +1116,160 @@ test("deleting a category someone else deleted says so and leads back to the lis
   await expect(confirmation).toHaveCount(0);
   await expect(page).toHaveURL("/categories");
   await expect(page.getByText("Todavía no hay categorías.")).toBeVisible();
+});
+
+test("deleting a category with posts passes them to the chosen one, and goes back to the list", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "pasar", "admin");
+  const futbol = await saveCategory({ name: "Fútbol", slug: "futbol" });
+  const deportes = await saveCategory({ name: "Deportes", slug: "deportes" });
+  await saveCategory({ name: "Cultura", slug: "cultura" });
+  const post = {
+    authorId: admin.id,
+    title: "La final",
+    state: "published" as const,
+  };
+  await savePost({ ...post, categoryIds: [futbol.id] });
+  await savePost({ ...post, categoryIds: [futbol.id, deportes.id] });
+  await savePost({ authorId: admin.id, categoryIds: [futbol.id] });
+  await page.goto(`/categories/${futbol.id}`);
+  await page.getByRole("tab", { name: "Configuración" }).click();
+  await page.getByRole("button", { name: "Eliminar" }).click();
+
+  const box = page.getByRole("alertdialog", { name: "¿Eliminar Fútbol?" });
+  await expect(box).toContainText("Tiene 3 notas");
+  // Always there, so what appears in it is read out.
+  await expect(box.getByRole("status")).toHaveText("");
+  const confirm = box.getByRole("button", { name: "Pasar y eliminar" });
+  await confirm.click();
+  await expect(
+    box.getByText("Elija a qué categoría pasar las notas."),
+  ).toBeVisible();
+  const select = box.getByRole("combobox", { name: "Pasar las notas a" });
+  await expect(select).toBeFocused();
+
+  await select.click();
+  await expect(page.getByRole("option")).toHaveText(["Cultura", "Deportes"]);
+  await page
+    .getByRole("combobox", { name: "Buscar una categoría" })
+    .fill("dep");
+  await page.keyboard.press("Enter");
+  await expect(select).toHaveText("Deportes");
+  await expect(box.getByText("2 notas pasan a Deportes.")).toBeVisible();
+  await expect(
+    box.getByText("1 ya está en Deportes: solo pierde Fútbol."),
+  ).toBeVisible();
+  await expect(
+    box.getByRole("status").filter({ hasText: "2 notas pasan" }),
+  ).toContainText("La dirección /category/futbol pasa a llevar a Deportes.");
+
+  // Held, to look at the box while the delete runs.
+  let answer: (() => void) | undefined;
+  const held = new Promise<void>((done) => (answer = done));
+  await page.route(`**/categories/${futbol.id}`, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await confirm.click();
+  await expect(select).toBeDisabled();
+  await expect(confirm).toBeFocused();
+  answer!();
+
+  await expect(page).toHaveURL("/categories");
+  await expect(
+    page.getByRole("dialog", { name: "Categoría eliminada" }),
+  ).toBeVisible();
+  await expect(box).toHaveCount(0);
+  await expect(page.getByRole("row")).toHaveText([
+    "NombreDirecciónNotas",
+    "Cultura/category/cultura0",
+    "Deportes/category/deportes2",
+  ]);
+});
+
+test("a category that got its first post while its box was open asks where to pass it", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "nota-nueva", "admin");
+  const futbol = await saveCategory({ name: "Fútbol", slug: "futbol" });
+  const deportes = await saveCategory({ name: "Deportes", slug: "deportes" });
+  await page.goto(`/categories/${futbol.id}`);
+  await page.getByRole("tab", { name: "Configuración" }).click();
+  await page.getByRole("button", { name: "Eliminar" }).click();
+  const box = page.getByRole("alertdialog", { name: "¿Eliminar Fútbol?" });
+  await expect(box).toContainText("Deja de verse en el menú.");
+
+  const { id } = await savePost({
+    authorId: admin.id,
+    categoryIds: [futbol.id],
+  });
+  await box.getByRole("button", { name: "Eliminar" }).click();
+
+  await expect(box).toContainText("Tiene 1 nota,");
+  await expect(
+    box.getByRole("button", { name: "Pasar y eliminar" }),
+  ).toBeFocused();
+  await expect(
+    box.getByText("Elija a qué categoría pasar las notas."),
+  ).toBeVisible();
+  await box.getByRole("combobox", { name: "Pasar las notas a" }).click();
+  await page.getByRole("option", { name: "Deportes" }).click();
+  await box.getByRole("button", { name: "Pasar y eliminar" }).click();
+
+  await expect(page).toHaveURL("/categories");
+  expect((await readPost(id)).categoryIds).toEqual([deportes.id]);
+});
+
+test("a chosen category someone else deleted is said under the field, and leaves the list", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "elegida-borrada", "admin");
+  const futbol = await saveCategory({ name: "Fútbol", slug: "futbol" });
+  const deportes = await saveCategory({ name: "Deportes", slug: "deportes" });
+  await saveCategory({ name: "Cultura", slug: "cultura" });
+  await savePost({ authorId: admin.id, categoryIds: [futbol.id] });
+  await page.goto(`/categories/${futbol.id}`);
+  await page.getByRole("tab", { name: "Configuración" }).click();
+  await page.getByRole("button", { name: "Eliminar" }).click();
+  const box = page.getByRole("alertdialog", { name: "¿Eliminar Fútbol?" });
+  const select = box.getByRole("combobox", { name: "Pasar las notas a" });
+  await select.click();
+  await page.getByRole("option", { name: "Deportes" }).click();
+
+  await db.delete(categories).where(eq(categories.id, deportes.id));
+  await box.getByRole("button", { name: "Pasar y eliminar" }).click();
+
+  await expect(
+    box.getByText("Esa categoría ya no existe. Elija otra."),
+  ).toBeVisible();
+  await expect(select).toHaveText("Elija una categoría");
+  // The deleted one is no longer picked underneath.
+  await box.getByRole("button", { name: "Pasar y eliminar" }).click();
+  await expect(
+    box.getByText("Elija a qué categoría pasar las notas."),
+  ).toBeVisible();
+  await select.click();
+  await expect(page.getByRole("option")).toHaveText(["Cultura"]);
+});
+
+test("the only category left can't be deleted while it has posts", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "unica", "admin");
+  const futbol = await saveCategory({ name: "Fútbol", slug: "futbol" });
+  await savePost({ authorId: admin.id, categoryIds: [futbol.id] });
+  await page.goto(`/categories/${futbol.id}`);
+  await page.getByRole("tab", { name: "Configuración" }).click();
+  await page.getByRole("button", { name: "Eliminar" }).click();
+
+  const box = page.getByRole("alertdialog", { name: "¿Eliminar Fútbol?" });
+  await expect(
+    box.getByText("No hay otra categoría a la que pasarlas. Cree una primero."),
+  ).toBeVisible();
+  await expect(box.getByRole("button")).toHaveText(["Cancelar"]);
 });

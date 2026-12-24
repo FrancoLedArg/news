@@ -7,10 +7,10 @@ import { returnServerError } from "next-safe-action";
 import { db } from "@/lib/db";
 import { posts } from "@/lib/db/schema";
 import { authActionClient } from "@/lib/safeAction";
-import { postIdSchema } from "@/lib/validation/posts";
+import { idSchema } from "@/lib/validation/id";
 
 export const trashPost = authActionClient
-  .bindArgsSchemas([postIdSchema])
+  .bindArgsSchemas([idSchema])
   .action(async ({ bindArgsParsedInputs: [id], ctx }) => {
     const { user } = ctx.auth;
     const isAdmin = user.role === "admin";

@@ -111,6 +111,7 @@ Frames (cards, tables) have no shadow: a hairline border only.
 - **Link window**: a popup of 320px, radius md, padding 12px, hung from the start of its link; sm buttons, the danger one at the start.
 - **Category chip**: 24px, radius xs, frame border and fill, label-sm type, with a 12px cross that removes it; "Agregar" is an xs secondary button after the last one.
 - **Picker** (combobox): a popup frame with a 36px search on top and a rule under it, items as in a menu, and an action at the foot after another rule.
+- **Select field**: a field with the chosen name and a chevron at its end; it opens the picker, as wide as the field. Nothing chosen: a hint in text 3.
 - **Focus**: actions get a 2px outline in the accent, 2px outside (inside for nav items and page links). Fields use the field focus above.
 - **Motion**: 120ms, `cubic-bezier(0.2, 0, 0, 1)`; buttons shrink to 98% when pressed (60ms), and not at all with reduced motion.
 

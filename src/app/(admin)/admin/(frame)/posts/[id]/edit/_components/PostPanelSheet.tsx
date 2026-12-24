@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 
-import type { SelectOption } from "@/components/form/MultiSelectField";
+import type { SelectOption } from "@/components/form/SelectPopup";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,

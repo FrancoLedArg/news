@@ -4,7 +4,13 @@ import { useFormContext, useFormState } from "react-hook-form";
 import { useDebouncedCallback } from "use-debounce";
 
 import { toast } from "@/components/ui/toast";
-import type { AutosaveValues, PostValues } from "@/lib/validation/posts";
+import {
+  saveAnswerSchema,
+  type AutosaveValues,
+  type PostValues,
+  type SaveAnswer,
+} from "@/lib/validation/posts";
+import { showErrorToast } from "@/utils/showErrorToast";
 
 import { requestTimeout } from "../../../_hooks/usePostActions";
 
@@ -12,6 +18,7 @@ const toastId = "autosave";
 
 const failureTitles = {
   failed: "No se pudo guardar. Se reintentará.",
+  invalid: "No se guardó: corrija los errores de la nota.",
   signedOut:
     "Su sesión terminó. Entre de nuevo en otra pestaña para guardar la nota.",
   gone: "La nota ya no existe.",
@@ -26,20 +33,50 @@ function showFailure(outcome: keyof typeof failureTitles) {
   });
 }
 
-async function sendSave(id: number, values: AutosaveValues) {
+// The photos the server refused leave their cards.
+function takeOutPhotos(
+  { root }: PostValues["body"],
+  refused: number[],
+): PostValues["body"] {
+  const refusedIds = new Set(refused);
+  return {
+    root: {
+      ...root,
+      children: root.children.map((block) =>
+        block.type === "photo" && block.image && refusedIds.has(block.image.id)
+          ? // Left out, not null: so Lexical writes it, and the two texts are compared as written.
+            { ...block, image: undefined }
+          : block,
+      ),
+    },
+  };
+}
+
+async function sendSave(
+  id: number,
+  values: AutosaveValues,
+): Promise<{
+  outcome: "saved" | keyof typeof failureTitles;
+  answer?: SaveAnswer;
+}> {
   try {
-    const { ok, status } = await fetch(`/api/posts/${id}`, {
+    const response = await fetch(`/api/posts/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(values),
       // The next saves wait for this one, so a connection that hangs must end as a failure.
       signal: AbortSignal.timeout(requestTimeout),
     });
-    if (ok) return "saved";
-    if (status === 404) return "gone";
-    return status === 401 ? "signedOut" : "failed";
+    const { ok, status } = response;
+    if (status === 200) {
+      const answer = saveAnswerSchema.parse(await response.json());
+      return { outcome: "saved", answer };
+    }
+    if (ok) return { outcome: "saved" };
+    if (status === 404) return { outcome: "gone" };
+    return { outcome: status === 401 ? "signedOut" : "failed" };
   } catch {
-    return "failed";
+    return { outcome: "failed" };
   }
 }
 
@@ -52,6 +89,7 @@ export function useAutosave(id: number, writerId: RefObject<number>) {
     handleSubmit,
     resetDefaultValues,
     setError,
+    setValue,
     subscribe,
   } = useFormContext<PostValues>();
   const { isDirty, isSubmitting, errors } = useFormState({ control });
@@ -75,13 +113,52 @@ export function useAutosave(id: number, writerId: RefObject<number>) {
         async (parsed) => {
           // Not the trimmed values: a space just typed would count as unsaved.
           const typed = getValues();
-          const outcome = await sendSave(id, {
+          const { outcome, answer } = await sendSave(id, {
             ...parsed,
             staffId: writerId.current,
           });
 
           if (outcome === "saved") {
-            resetDefaultValues(typed);
+            const saved = { ...typed };
+            if (answer?.refusedPhotos) {
+              const { refusedPhotos } = answer;
+              setValue("body", takeOutPhotos(getValues("body"), refusedPhotos));
+              saved.body = takeOutPhotos(typed.body, refusedPhotos);
+              showErrorToast(
+                "Una foto del texto ya no existe. Agréguela de nuevo.",
+              );
+            }
+            // Unless another was picked while the save was on its way.
+            if (answer?.cover !== undefined) {
+              if (getValues("cover")?.id === typed.cover?.id) {
+                setValue("cover", answer.cover);
+              }
+              saved.cover = answer.cover;
+              showErrorToast("La foto de portada ya no existe. Revísela.");
+            }
+            // A category was deleted meanwhile: the form takes what the post has now, over what was sent.
+            if (answer?.categoryIds) {
+              const { categoryIds } = answer;
+              const before = typed.categoryIds;
+              const current = getValues("categoryIds");
+              // Who took the deleted one out while the save was on its way doesn't get the one in its place.
+              const isDeletedKept = current.some(
+                (item) => before.includes(item) && !categoryIds.includes(item),
+              );
+              const added = isDeletedKept
+                ? categoryIds.filter((item) => !before.includes(item))
+                : [];
+              const kept = current.filter(
+                (item) => !before.includes(item) || categoryIds.includes(item),
+              );
+              // Each once and in the answer's order, so the same categories are not saved again.
+              setValue(
+                "categoryIds",
+                [...new Set([...kept, ...added])].sort((a, b) => a - b),
+              );
+              saved.categoryIds = categoryIds;
+            }
+            resetDefaultValues(saved);
             toast.close(toastId);
             startRefreshing(() => router.refresh());
             return true;
@@ -94,7 +171,7 @@ export function useAutosave(id: number, writerId: RefObject<number>) {
           return false;
         },
         () => {
-          if (!isTrashed.current) showFailure("failed");
+          if (!isTrashed.current) showFailure("invalid");
         },
       );
       lastSave.current = lastSave.current.then(

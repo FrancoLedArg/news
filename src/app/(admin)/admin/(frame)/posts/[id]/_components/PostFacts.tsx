@@ -24,7 +24,7 @@ export function PostFacts({ post }: { post: Overview }) {
   ];
 
   return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-lg border px-5 py-4 md:grid-cols-5">
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-lg border px-5 py-4 md:grid-cols-3 lg:grid-cols-5">
       {facts.map(({ name, value }) => (
         <div key={name} className="flex min-w-0 flex-col gap-1">
           <dt className="type-caption text-muted-foreground">{name}</dt>

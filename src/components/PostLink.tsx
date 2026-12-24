@@ -3,6 +3,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 import type { State } from "./PostState";
+import { PostTitle } from "./PostTitle";
 
 // The link covers its whole row. A draft opens where it is written, a published post on its own page.
 export function PostLink({
@@ -22,7 +23,7 @@ export function PostLink({
         className,
       )}
     >
-      {post.title || <span className="text-muted-foreground">Sin título</span>}
+      <PostTitle title={post.title} />
     </Link>
   );
 }

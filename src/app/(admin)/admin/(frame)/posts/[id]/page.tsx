@@ -3,10 +3,11 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
+import { PostTitle } from "@/components/PostTitle";
 import { buttonVariants } from "@/components/ui/button";
 import { getPostOverview } from "@/data/posts";
 import { requireAuth } from "@/lib/auth/requireAuth";
-import { postIdSchema } from "@/lib/validation/posts";
+import { idSchema } from "@/lib/validation/id";
 
 import { OverviewMenu } from "./_components/OverviewMenu";
 import { PostFacts } from "./_components/PostFacts";
@@ -17,7 +18,7 @@ export default async function PostPage({
 }: PageProps<"/admin/posts/[id]">) {
   const session = await requireAuth();
 
-  const { data: id } = postIdSchema.safeParse((await params).id);
+  const { data: id } = idSchema.safeParse((await params).id);
   if (!id) notFound();
 
   const post = await getPostOverview(id);
@@ -29,9 +30,7 @@ export default async function PostPage({
       <header className="flex flex-col gap-4">
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
           <h1 className="min-w-0 flex-1 basis-80 type-title text-balance wrap-break-word">
-            {post.title || (
-              <span className="text-muted-foreground">Sin título</span>
-            )}
+            <PostTitle title={post.title} />
           </h1>
           <div className="flex items-center gap-2">
             <OverviewMenu

@@ -3,7 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { publishPost } from "@/actions/posts/publishPost";
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/authSchema";
-import { categories, posts } from "@/lib/db/schema";
+import {
+  categories,
+  posts,
+  postVersionCategories,
+  postVersions,
+} from "@/lib/db/schema";
 
 import { saveCategory } from "../../tests/helpers/categories";
 import { saveImage } from "../../tests/helpers/images";
@@ -15,6 +20,7 @@ import {
   getCategory,
   getCategoryOptions,
   getCategoryPosts,
+  getCategoryUse,
 } from "./categories";
 
 vi.mock("next/headers", () => import("../../tests/helpers/nextRequest"));
@@ -43,6 +49,12 @@ describe("an Invitado", () => {
     await expect(getCategoryPosts({ id, page: 1 })).rejects.toThrow(
       /forbidden/,
     );
+  });
+
+  it("is refused what deleting a category would touch", async () => {
+    const { id } = await saveCategory({ name: "Cine", slug: "cine" });
+
+    await expect(getCategoryUse(id)).rejects.toThrow(/forbidden/);
   });
 
   it("gets no category", async () => {
@@ -230,5 +242,57 @@ describe("the posts readers see in a category", () => {
     expect(rows.slice(0, 3).map(({ postCount }) => postCount)).toEqual([
       3, 1, 0,
     ]);
+  });
+});
+
+describe("the posts that use a category", () => {
+  it("count drafts, versions and the Papelera, each post once, and those already in another category wherever they are in this one", async () => {
+    const { id: authorId } = await logInToRequest("admin@botica.test", "admin");
+    const futbol = await saveCategory({ name: "Fútbol", slug: "futbol" });
+    const deportes = await saveCategory({ name: "Deportes", slug: "deportes" });
+    const cultura = await saveCategory({ name: "Cultura", slug: "cultura" });
+    const cine = await saveCategory({ name: "Cine", slug: "cine" });
+    await savePost({ authorId, categoryIds: [futbol.id, cultura.id] });
+    await savePost({
+      authorId,
+      categoryIds: [futbol.id],
+      trashedAt: new Date(),
+    });
+    await savePost({
+      authorId,
+      title: "En las dos, siempre",
+      categoryIds: [futbol.id, deportes.id],
+      state: "published",
+    });
+    const onlyVersions = await savePost({
+      authorId,
+      title: "Solo en sus versiones",
+      categoryIds: [cultura.id],
+      state: "changes",
+      published: { categoryIds: [futbol.id, deportes.id] },
+    });
+    const [older] = await db
+      .insert(postVersions)
+      .values({
+        postId: onlyVersions.id,
+        title: "Antes",
+        summary: "",
+        body: onlyVersions.body,
+        createdById: Number(authorId),
+      })
+      .returning();
+    await db
+      .insert(postVersionCategories)
+      .values({ versionId: older!.id, categoryId: futbol.id });
+    await savePost({ authorId, categoryIds: [cultura.id] });
+
+    expect(await getCategoryUse(futbol.id)).toEqual({
+      postCount: 4,
+      alreadyIn: { [deportes.id]: 1, [cultura.id]: 1 },
+    });
+    expect(await getCategoryUse(cine.id)).toEqual({
+      postCount: 0,
+      alreadyIn: {},
+    });
   });
 });

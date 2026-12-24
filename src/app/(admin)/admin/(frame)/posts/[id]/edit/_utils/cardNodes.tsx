@@ -1,10 +1,16 @@
 import { $getState, defineExtension } from "lexical";
 
 import { EmbedCard } from "../_components/EmbedCard";
+import { PhotoCard } from "../_components/PhotoCard";
 import { QuestionCard } from "../_components/QuestionCard";
 import { QuoteCard } from "../_components/QuoteCard";
 
-import { CardNode, CardsExtension, cardStates } from "./cardsExtension";
+import {
+  CardNode,
+  CardsExtension,
+  cardStates,
+  photoState,
+} from "./cardsExtension";
 
 // Lexical has a "quote" of its own, which a pasted one becomes.
 export class QuoteCardNode extends CardNode {
@@ -80,8 +86,34 @@ export class EmbedNode extends CardNode {
   }
 }
 
+export class PhotoNode extends CardNode {
+  $config() {
+    return this.config("photo", {
+      extends: CardNode,
+      stateConfigs: [
+        { flat: true, stateConfig: photoState },
+        { flat: true, stateConfig: cardStates.caption },
+      ],
+    });
+  }
+
+  getWords() {
+    return [$getState(this, cardStates.caption)];
+  }
+
+  decorate() {
+    return (
+      <PhotoCard
+        nodeKey={this.getKey()}
+        photo={$getState(this, photoState)}
+        caption={$getState(this, cardStates.caption)}
+      />
+    );
+  }
+}
+
 export const CardNodesExtension = defineExtension({
   name: "botica/card-nodes",
-  nodes: () => [QuoteCardNode, QuestionNode, EmbedNode],
+  nodes: () => [QuoteCardNode, QuestionNode, EmbedNode, PhotoNode],
   dependencies: [CardsExtension],
 });

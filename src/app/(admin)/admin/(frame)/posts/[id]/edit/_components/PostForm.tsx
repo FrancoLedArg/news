@@ -3,13 +3,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormProvider, useForm } from "react-hook-form";
 
-import type { SelectOption } from "@/components/form/MultiSelectField";
+import type { SelectOption } from "@/components/form/SelectPopup";
 import { GrowingTextareaField } from "@/components/form/GrowingTextareaField";
 import { TextField } from "@/components/form/TextField";
 import type { State } from "@/components/PostState";
 import { FieldGroup, FieldSet } from "@/components/ui/field";
+import { captionMaxLength } from "@/lib/validation/images";
 import {
-  captionMaxLength,
   postSchema,
   summaryMaxLength,
   titleMaxLength,

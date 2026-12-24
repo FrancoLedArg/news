@@ -2,13 +2,13 @@
 
 import { MinusSignIcon, PlusSignIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { cn } from "cn";
 import Image from "next/image";
 import { useId, useRef } from "react";
 import { useController, useFormContext } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
+import { cn } from "@/lib/utils";
 import type { PhotoValues, Size } from "@/lib/validation/images";
 
 import { clamp, cropBox } from "../_utils/cropBox";

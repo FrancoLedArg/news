@@ -4,8 +4,8 @@ import { Add01Icon, ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { useExtensionDependency } from "@lexical/react/useExtensionComponent";
-import type { Klass } from "lexical";
-import { useLayoutEffect, useState } from "react";
+import { $create, type Klass, type LexicalEditor } from "lexical";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -21,25 +21,43 @@ import { EmbedNode, QuestionNode, QuoteCardNode } from "../_utils/cardNodes";
 import {
   CardsExtension,
   insertCardCommand,
+  openPhotoCommand,
   type CardNode,
 } from "../_utils/cardsExtension";
 
-const kinds: { type: CardType; node: Klass<CardNode> }[] = [
-  { type: "embed", node: EmbedNode },
-  { type: "quote-card", node: QuoteCardNode },
-  { type: "question", node: QuestionNode },
+function insert(node: Klass<CardNode>) {
+  return (editor: LexicalEditor) =>
+    editor.dispatchCommand(insertCardCommand, () => $create(node));
+}
+
+const kinds: { type: CardType; pick: (editor: LexicalEditor) => void }[] = [
+  {
+    type: "photo",
+    pick: (editor) => editor.dispatchCommand(openPhotoCommand, null),
+  },
+  { type: "embed", pick: insert(EmbedNode) },
+  { type: "quote-card", pick: insert(QuoteCardNode) },
+  { type: "question", pick: insert(QuestionNode) },
 ];
 
 export function InsertMenu() {
   const [editor] = useLexicalComposerContext();
   const { takeNewField } = useExtensionDependency(CardsExtension).output;
   const [isOpen, setIsOpen] = useState(false);
+  // The Foto window has the focus by the time the menu closes, and `true` would take it back.
+  const opensWindow = useRef(false);
 
   // Next hides a page instead of unmounting it, so without this Back brings the menu back open.
   useLayoutEffect(() => () => setIsOpen(false), []);
 
   return (
-    <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
+    <DropdownMenu
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (open) opensWindow.current = false;
+        setIsOpen(open);
+      }}
+    >
       <DropdownMenuTrigger render={<Button variant="ghost" size="sm" />}>
         <HugeiconsIcon
           icon={Add01Icon}
@@ -58,12 +76,15 @@ export function InsertMenu() {
       </DropdownMenuTrigger>
       <DropdownMenuContent
         className="w-52"
-        finalFocus={() => takeNewField() || true}
+        finalFocus={() => takeNewField() || !opensWindow.current}
       >
-        {kinds.map(({ type, node }) => (
+        {kinds.map(({ type, pick }) => (
           <DropdownMenuItem
             key={type}
-            onClick={() => editor.dispatchCommand(insertCardCommand, node)}
+            onClick={() => {
+              opensWindow.current = type === "photo";
+              pick(editor);
+            }}
           >
             <HugeiconsIcon
               icon={cardKinds[type].icon}

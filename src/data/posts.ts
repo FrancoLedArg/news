@@ -10,6 +10,8 @@ import { maxTrashedPosts } from "@/lib/validation/posts";
 import { alphabetical } from "@/utils/alphabetical";
 import { slugify } from "@/utils/slugify";
 
+import { withPhotos } from "./images";
+
 const perPage = 20;
 
 // One state per post: a draft has no published version; a published one may have unpublished changes.
@@ -125,14 +127,7 @@ export async function getTrashedPosts() {
 
   return db.query.posts.findMany({
     columns: { id: true, title: true, trashedAt: true },
-    with: {
-      author: { columns: { name: true } },
-      cover: { columns: { filename: true } },
-      categories: {
-        columns: { name: true },
-        orderBy: (table) => alphabetical(table.name),
-      },
-    },
+    with: postRow.with,
     where: {
       ...(user.role !== "admin" && { authorId: Number(user.id) }),
       trashedAt: { isNotNull: true },
@@ -173,7 +168,7 @@ export const getPost = cache(async (id: number) => {
     summary: post.summary,
     cover: post.cover,
     caption: post.caption,
-    body: post.body,
+    body: await withPhotos(db, post.body),
     categoryIds: post.categories.map((category) => category.id),
     state: postState(post),
     siteUrl: siteUrl(post),
@@ -194,11 +189,8 @@ export const getPostOverview = cache(async (id: number) => {
       updatedAt: true,
     },
     with: {
-      author: { columns: { name: true } },
-      categories: {
-        columns: { name: true },
-        orderBy: (table) => alphabetical(table.name),
-      },
+      author: postRow.with.author,
+      categories: postRow.with.categories,
     },
     where: {
       id,

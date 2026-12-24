@@ -212,6 +212,34 @@ describe("publishPost", () => {
       expect(result).toEqual({});
       expect(versions[0]?.body.root.children[1]).toEqual(card);
     });
+
+    it("publishes a photo with or without a caption, but no card without its photo", async () => {
+      const image = await saveImage();
+      const missing = {
+        result: {
+          serverError:
+            "No se puede publicar. Falta: Fotos y citas del texto completas.",
+        },
+        versions: [],
+      };
+
+      expect(
+        await publishWith({ type: "photo", imageId: null, caption: "Uno" }),
+      ).toEqual(missing);
+      expect(
+        await publishWith({
+          type: "photo",
+          imageId: image.id + 1,
+          caption: "",
+        }),
+      ).toEqual(missing);
+      for (const caption of ["", "La zanja"]) {
+        const card = { type: "photo" as const, imageId: image.id, caption };
+        const { result, versions } = await publishWith(card);
+        expect(result).toEqual({});
+        expect(versions[0]?.body.root.children[1]).toEqual(card);
+      }
+    });
   });
 
   it("numbers a taken address from the second post on", async () => {

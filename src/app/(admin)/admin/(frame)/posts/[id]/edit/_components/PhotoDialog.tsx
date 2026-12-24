@@ -3,9 +3,10 @@
 import {
   useLayoutEffect,
   useRef,
-  useState,
   type ComponentProps,
+  type Dispatch,
   type ReactNode,
+  type SetStateAction,
 } from "react";
 
 import {
@@ -25,18 +26,21 @@ import type { CropPixels } from "../_utils/cropBox";
 import { PhotoForm, type Refusal } from "./PhotoForm";
 
 export function PhotoDialog({
+  isOpen,
+  setIsOpen,
   title,
   shape,
   onSaved,
   finalFocus,
   children,
 }: {
+  isOpen: boolean;
+  setIsOpen: Dispatch<SetStateAction<boolean>>;
   title: string;
   shape: Size;
   onSaved: (image: SavedImage) => void;
-  children: ReactNode;
+  children?: ReactNode;
 } & Pick<ComponentProps<typeof DialogContent>, "finalFocus">) {
-  const [isOpen, setIsOpen] = useState(false);
   const upload = useRef<AbortController>(null);
 
   // Next hides a page instead of unmounting it, so without this Back brings the window back open, and its upload still ends.
@@ -45,7 +49,7 @@ export function PhotoDialog({
       upload.current?.abort();
       setIsOpen(false);
     },
-    [],
+    [setIsOpen],
   );
 
   async function save(

@@ -16,6 +16,7 @@
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
+    "images:clean": "tsx scripts/cleanImages.ts",
     "seed": "tsx scripts/seed.ts",
     "prepare": "git config core.hooksPath .githooks",
     "auth:generate": "pnpm dlx auth@1.7.30 generate --config src/lib/auth/index.ts --output src/lib/db/authSchema.ts --yes && prettier --write src/lib/db/authSchema.ts"

@@ -1,5 +1,6 @@
 import {
   HelpCircleIcon,
+  Image01Icon,
   QuoteDownIcon,
   Video01Icon,
 } from "@hugeicons/core-free-icons";
@@ -11,6 +12,7 @@ export const cardKinds: Record<
   CardType,
   { label: string; icon: IconSvgElement }
 > = {
+  photo: { label: "Foto", icon: Image01Icon },
   embed: { label: "Video o red social", icon: Video01Icon },
   "quote-card": { label: "Cita", icon: QuoteDownIcon },
   question: { label: "Pregunta", icon: HelpCircleIcon },

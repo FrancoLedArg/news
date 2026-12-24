@@ -1,9 +1,12 @@
 import * as z from "zod";
 
+import { captionMaxLength, imageSchema, type SavedImage } from "./images";
 import { text } from "./text";
 
 const maxLength = 100_000;
 const maxSize = 1_000_000;
+
+const captionError = `El epígrafe de una foto puede tener hasta ${captionMaxLength} caracteres.`;
 
 const webAddressError =
   "Escriba una dirección que empiece con http:// o https://.";
@@ -98,6 +101,12 @@ const blockNode = z.discriminatedUnion("type", [
       .overwrite((address) => findEmbed(address)?.url ?? address)
       .default(""),
   }),
+  z.object({
+    type: z.literal("photo"),
+    // Whole, as the cover, so a card that is pasted or undone brings its photo along.
+    image: imageSchema.nullable().default(null),
+    caption: text.default(""),
+  }),
 ]);
 
 type Block = z.infer<typeof blockNode>;
@@ -113,6 +122,8 @@ function countCharacters(block: Block) {
       return block.text.length;
     case "embed":
       return block.url.length;
+    case "photo":
+      return block.caption.length;
     default:
       return (
         block.type === "list"
@@ -145,11 +156,30 @@ export const postBodySchema = z
       ) <= maxLength,
     { error: "El texto puede tener hasta 100.000 caracteres." },
   )
+  .refine(
+    ({ root }) =>
+      root.children.every(
+        (block) =>
+          block.type !== "photo" || block.caption.length <= captionMaxLength,
+      ),
+    { error: captionError },
+  )
   .refine((body) => JSON.stringify(body).length <= maxSize, {
     error: "El texto tiene demasiados párrafos, enlaces o formatos.",
   });
 
-export type PostBody = z.infer<typeof postBodySchema>;
+type PhotoBlock = Extract<Block, { type: "photo" }>;
+
+// As the database holds it: each photo by its ID only.
+export type PostBody = {
+  root: {
+    type: "root";
+    children: (
+      | Exclude<Block, PhotoBlock>
+      | { type: "photo"; imageId: number | null; caption: string }
+    )[];
+  };
+};
 
 export const emptyBody: PostBody = {
   root: { type: "root", children: [{ type: "paragraph", children: [] }] },
@@ -157,7 +187,13 @@ export const emptyBody: PostBody = {
 
 const filled = (error: string) => text.regex(/\S/, { error }).prefault("");
 
-type CardFields = { text?: string; author?: string; url?: string };
+type CardFields = {
+  text?: string;
+  author?: string;
+  url?: string;
+  image?: SavedImage | null;
+  caption?: string;
+};
 
 const completeCards: Record<CardType, z.ZodType<CardFields>> = {
   "quote-card": z.object({
@@ -171,6 +207,13 @@ const completeCards: Record<CardType, z.ZodType<CardFields>> = {
         error: "Pegue un enlace de YouTube, Instagram, X o Facebook.",
       })
       .prefault(""),
+  }),
+  photo: z.object({
+    image: imageSchema
+      .nullable()
+      .refine((image) => image, { error: "Falta la foto." })
+      .prefault(null),
+    caption: text.max(captionMaxLength, { error: captionError }).optional(),
   }),
 };
 

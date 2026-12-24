@@ -4,10 +4,8 @@ import { Add01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useFormContext } from "react-hook-form";
 
-import {
-  MultiSelectField,
-  type SelectOption,
-} from "@/components/form/MultiSelectField";
+import { MultiSelectField } from "@/components/form/MultiSelectField";
+import type { SelectOption } from "@/components/form/SelectPopup";
 import { NewCategoryDialog } from "@/components/NewCategoryDialog";
 import { Button } from "@/components/ui/button";
 import { DialogTrigger } from "@/components/ui/dialog";

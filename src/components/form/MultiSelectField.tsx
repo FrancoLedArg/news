@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  Add01Icon,
-  Cancel01Icon,
-  Search01Icon,
-} from "@hugeicons/core-free-icons";
+import { Add01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useId, type ReactNode } from "react";
 import {
@@ -14,21 +10,11 @@ import {
 } from "react-hook-form";
 
 import { LimitCount } from "@/components/form/LimitCount";
+import { SelectPopup, type SelectOption } from "@/components/form/SelectPopup";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Combobox,
-  ComboboxContent,
-  ComboboxEmpty,
-  ComboboxInput,
-  ComboboxItem,
-  ComboboxList,
-  ComboboxTrigger,
-} from "@/components/ui/combobox";
+import { Combobox, ComboboxTrigger } from "@/components/ui/combobox";
 import { Field, FieldError, FieldTitle } from "@/components/ui/field";
-import { InputGroupAddon } from "@/components/ui/input-group";
-
-export type SelectOption = { value: number; label: string };
 
 export function MultiSelectField<T extends FieldValues>({
   name,
@@ -116,30 +102,9 @@ export function MultiSelectField<T extends FieldValues>({
             />
             Agregar
           </ComboboxTrigger>
-          <ComboboxContent className="w-64">
-            <ComboboxInput
-              showTrigger={false}
-              aria-label={searchLabel}
-              placeholder={searchLabel}
-            >
-              <InputGroupAddon>
-                <HugeiconsIcon
-                  icon={Search01Icon}
-                  strokeWidth={2}
-                  aria-hidden
-                />
-              </InputGroupAddon>
-            </ComboboxInput>
-            <ComboboxEmpty>Ninguna coincide.</ComboboxEmpty>
-            <ComboboxList>
-              {(option: SelectOption) => (
-                <ComboboxItem key={option.value} value={option}>
-                  {option.label}
-                </ComboboxItem>
-              )}
-            </ComboboxList>
+          <SelectPopup searchLabel={searchLabel} className="w-64">
             {footer ? <div className="border-t p-1">{footer}</div> : null}
-          </ComboboxContent>
+          </SelectPopup>
         </Combobox>
       </div>
       {error ? <FieldError id={`${id}-error`} errors={[error]} /> : null}

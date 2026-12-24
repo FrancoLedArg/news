@@ -99,6 +99,11 @@ const words = (text: string, format = 0) => ({
   format,
 });
 
+const cisterna = await saveImage({
+  alt: "Un camión cisterna reparte agua en una calle de tierra",
+  background: "#b08968",
+});
+
 // One of each thing a text can hold.
 const longBody: PostBody = {
   root: {
@@ -132,6 +137,12 @@ const longBody: PostBody = {
           },
           words(" el año que viene."),
         ],
+      },
+      {
+        type: "photo",
+        imageId: cisterna.id,
+        caption:
+          "Uno de los camiones cisterna, el martes en el barrio Juramento.",
       },
       {
         type: "heading",

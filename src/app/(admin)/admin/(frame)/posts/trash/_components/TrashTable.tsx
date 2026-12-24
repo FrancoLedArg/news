@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { restorePosts } from "@/actions/posts/restorePosts";
 import { CategoryNames } from "@/components/CategoryNames";
 import { PostCover } from "@/components/PostCover";
+import { PostTitle } from "@/components/PostTitle";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -210,7 +211,9 @@ export function TrashTable({
                     <PostCover cover={row.cover} />
                   </TableCell>
                   <TableCell>
-                    <PostTitle title={row.title} className="block truncate" />
+                    <span className="block truncate type-label">
+                      <PostTitle title={row.title} />
+                    </span>
                     <CategoryNames categories={row.categories} />
                   </TableCell>
                   {isAdmin ? (
@@ -241,7 +244,9 @@ export function TrashTable({
                   className={cn("mt-1", rowCheckbox)}
                 />
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <PostTitle title={row.title} className="line-clamp-2" />
+                  <span className="line-clamp-2 type-label">
+                    <PostTitle title={row.title} />
+                  </span>
                   <span className="type-body-sm text-muted-foreground">
                     {isAdmin ? `${row.author.split(" ")[0]} · ` : null}
                     Eliminada {row.trashed.toLowerCase()}
@@ -257,13 +262,5 @@ export function TrashTable({
         </p>
       </div>
     </div>
-  );
-}
-
-function PostTitle({ title, className }: { title: string; className: string }) {
-  return (
-    <span className={cn("type-label", className)}>
-      {title || <span className="text-muted-foreground">Sin título</span>}
-    </span>
   );
 }

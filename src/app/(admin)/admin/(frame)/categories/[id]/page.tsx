@@ -10,9 +10,14 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { getCategory, getCategoryPosts } from "@/data/categories";
+import {
+  getCategory,
+  getCategoryOptions,
+  getCategoryPosts,
+  getCategoryUse,
+} from "@/data/categories";
 import { requireAuth } from "@/lib/auth/requireAuth";
-import { categoryIdSchema } from "@/lib/validation/categories";
+import { idSchema } from "@/lib/validation/id";
 import { listSearchParams } from "@/utils/listSearchParams";
 
 import { CategoryTabs } from "./_components/CategoryTabs";
@@ -32,14 +37,16 @@ export default async function CategoryPage({
 }: PageProps<"/admin/categories/[id]">) {
   await requireAuth("admin");
 
-  const { data: id } = categoryIdSchema.safeParse((await params).id);
+  const { data: id } = idSchema.safeParse((await params).id);
   if (!id) notFound();
 
   const { page } = await loadSearchParams(searchParams);
 
-  const [category, posts] = await Promise.all([
+  const [category, posts, use, options] = await Promise.all([
     getCategory(id),
     getCategoryPosts({ id, page }),
+    getCategoryUse(id),
+    getCategoryOptions(),
   ]);
   if (!category || !posts) notFound();
   if (page > 1 && page > posts.pageCount) notFound();
@@ -93,7 +100,13 @@ export default async function CategoryPage({
               description: category.description ?? "",
             }}
           />
-          <DeleteCategoryCard id={id} name={category.name} />
+          <DeleteCategoryCard
+            id={id}
+            name={category.name}
+            slug={category.slug}
+            use={use}
+            others={options.filter((option) => option.value !== id)}
+          />
         </TabsContent>
       </CategoryTabs>
     </div>

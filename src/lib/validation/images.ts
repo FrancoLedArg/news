@@ -6,6 +6,7 @@ export const imageTypes = ["image/jpeg", "image/png", "image/webp"];
 export const maxImageBytes = 15 * 1024 * 1024;
 
 const altMaxLength = 300;
+export const captionMaxLength = 300;
 
 const alt = text
   .trim()
@@ -59,7 +60,11 @@ export const uploadSchema = z.union([
 // A saved photo, as the upload answers and as a form holds it.
 export const imageSchema = z.object({
   id: z.int32().positive(),
-  filename: z.string().max(50),
+  // Only the names the upload makes, so no address leads out of the media folder.
+  filename: z
+    .string()
+    .max(50)
+    .regex(/^[\da-f-]{36}\.webp$/),
   alt: z.string().max(altMaxLength),
 });
 

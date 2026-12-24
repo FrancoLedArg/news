@@ -1,6 +1,6 @@
 "use client";
 
-import type { SelectOption } from "@/components/form/MultiSelectField";
+import type { SelectOption } from "@/components/form/SelectPopup";
 import type { PublishPart } from "@/lib/validation/posts";
 
 import { PostCategories } from "./PostCategories";

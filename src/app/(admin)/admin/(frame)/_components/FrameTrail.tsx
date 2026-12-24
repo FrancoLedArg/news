@@ -22,7 +22,12 @@ export function FrameTrail({
         {steps.map((step, index) => (
           <Fragment key={step.href ?? step.label}>
             {index > 0 ? <BreadcrumbSeparator /> : null}
-            <BreadcrumbItem className="max-w-96 min-w-0 max-sm:max-w-44">
+            {/* Only a second step can be a name staff typed: the others are short words. */}
+            <BreadcrumbItem
+              className={
+                index === 1 ? "max-w-96 min-w-0 max-sm:max-w-44" : "shrink-0"
+              }
+            >
               {step.href ? (
                 <BreadcrumbLink
                   render={<Link href={step.href} />}

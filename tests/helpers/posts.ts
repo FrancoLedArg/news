@@ -23,6 +23,13 @@ export function textBody(...paragraphs: string[]): PostBody {
   };
 }
 
+// A text of one Foto card, as the database holds it.
+export function photoBody(imageId: number | null, caption = ""): PostBody {
+  return {
+    root: { type: "root", children: [{ type: "photo", imageId, caption }] },
+  };
+}
+
 // A post as staff would leave it: a draft, published, or published with unpublished changes,
 // whose published version holds the same except what `published` says.
 // Better Auth gives a staff member's numeric ID as a string, as its docs on numeric IDs say.

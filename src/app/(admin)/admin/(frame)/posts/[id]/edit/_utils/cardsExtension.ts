@@ -3,7 +3,6 @@ import { ClickAfterLastBlockExtension, signal } from "@lexical/extension";
 import { $handleListInsertParagraph } from "@lexical/list";
 import {
   $caretFromPoint,
-  $create,
   $createNodeSelection,
   $createParagraphNode,
   $flushSyncAfterUpdate,
@@ -45,7 +44,6 @@ import {
   registerEventListener,
   RootNode,
   stringValue,
-  type Klass,
   type LexicalEditor,
   type LexicalNode,
   type NodeCaret,
@@ -54,6 +52,7 @@ import {
 } from "lexical";
 import type { ReactNode } from "react";
 
+import { imageSchema } from "@/lib/validation/images";
 import type { CardType } from "@/lib/validation/postBody";
 
 import { cardKinds } from "./cardKinds";
@@ -62,7 +61,12 @@ export const cardStates = {
   text: createState("text", { parse: stringValue() }),
   author: createState("author", { parse: stringValue() }),
   url: createState("url", { parse: stringValue() }),
+  caption: createState("caption", { parse: stringValue() }),
 };
+
+export const photoState = createState("image", {
+  parse: (value) => imageSchema.nullable().catch(null).parse(value),
+});
 
 // Splits the block the caret is in, without leaving an empty half.
 function $putBetweenBlocks(card: CardNode, caret: PointCaret<"next">) {
@@ -169,7 +173,10 @@ function $findCardBeside(isBackward: boolean) {
   return $isCardNode(node) ? node : null;
 }
 
-export const insertCardCommand = createCommand<Klass<CardNode>>("INSERT_CARD");
+export const insertCardCommand = createCommand<() => CardNode>("INSERT_CARD");
+
+// For the card with this key, or for a new one, which goes in the text with its photo.
+export const openPhotoCommand = createCommand<NodeKey | null>("OPEN_PHOTO");
 
 export const CardsExtension = defineExtension({
   name: "botica/cards",
@@ -182,7 +189,10 @@ export const CardsExtension = defineExtension({
       takeNewField() {
         const card = newCard.peek();
         newCard.value = null;
-        return card && findFirstField(editor, card);
+        const field = card ? findFirstField(editor, card) : null;
+        // Base UI focuses it without scrolling, and it can be below the screen.
+        field?.scrollIntoView({ block: "nearest" });
+        return field;
       },
     };
   },
@@ -202,8 +212,8 @@ export const CardsExtension = defineExtension({
       // At the cursor, with a line under it to go on writing.
       editor.registerCommand(
         insertCardCommand,
-        (kind) => {
-          const card = $create(kind);
+        ($createCard) => {
+          const card = $createCard();
           // As Enter does: an empty item of a list becomes a line of its own.
           $handleListInsertParagraph();
           const selection = $getSelection() ?? $getRoot().selectEnd();

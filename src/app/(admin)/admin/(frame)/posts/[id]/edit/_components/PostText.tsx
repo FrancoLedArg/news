@@ -19,6 +19,7 @@ import type { PostValues } from "@/lib/validation/posts";
 
 import { PostTextExtension } from "../_utils/postTextExtension";
 
+import { PhotoCardWindow } from "./PhotoCardWindow";
 import { PostTextArea } from "./PostTextArea";
 import { PostTextToolbar } from "./PostTextToolbar";
 
@@ -76,6 +77,7 @@ export function PostText() {
             </div>
           )}
         </div>
+        <PhotoCardWindow />
       </LexicalExtensionEditorComposer>
       {error ? (
         <FieldError id={`${id}-error`}>

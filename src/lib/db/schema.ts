@@ -39,6 +39,19 @@ export const categoryOldSlugs = snakeCase.table("category_old_slugs", {
     .notNull(),
 });
 
+// Where the posts of a deleted category went, for a form that still holds it.
+export const deletedCategories = snakeCase.table("deleted_categories", {
+  id: integer().primaryKey(),
+  movedToId: integer()
+    .notNull()
+    .references(() => categories.id, { onDelete: "cascade" }),
+  createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp({ withTimezone: true })
+    .defaultNow()
+    .$onUpdate(() => new Date())
+    .notNull(),
+});
+
 // One file each in the media folder, already in its final size.
 export const images = snakeCase.table("images", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),

@@ -24,6 +24,7 @@ describe("loadPostsSearchParams", () => {
     "?state=trashed",
     "?category=abc&author=-1",
     "?category=1.5&author=2147483648",
+    "?category=03&author=2.0",
     "?order=title",
     "?order=most-posts",
     "?page=0",

@@ -8,7 +8,7 @@ import { emptyBody } from "@/lib/validation/postBody";
 import { saveCategory } from "../../tests/helpers/categories";
 import { saveImage } from "../../tests/helpers/images";
 import { logInToRequest } from "../../tests/helpers/nextRequest";
-import { savePost, textBody } from "../../tests/helpers/posts";
+import { photoBody, savePost, textBody } from "../../tests/helpers/posts";
 import { saveStaff } from "../../tests/helpers/testAuth";
 
 import {
@@ -152,6 +152,34 @@ describe("getPost", () => {
       state: "draft",
       siteUrl: null,
     });
+  });
+
+  it("gives each photo of the text whole, and a card whose photo is gone without one", async () => {
+    const guest = await logInToRequest("invitado@botica.test", "guest");
+    const zanja = await saveImage({ alt: "La zanja" });
+    const plaza = await saveImage({ alt: "La plaza" });
+    const { root } = photoBody(zanja.id, "El martes");
+    const { id } = await savePost({
+      authorId: guest.id,
+      body: {
+        root: {
+          ...root,
+          children: [
+            ...root.children,
+            ...photoBody(plaza.id).root.children,
+            ...photoBody(plaza.id + 1).root.children,
+            ...textBody("Un párrafo").root.children,
+          ],
+        },
+      },
+    });
+
+    expect((await getPost(id))?.body.root.children).toEqual([
+      { type: "photo", image: zanja, caption: "El martes" },
+      { type: "photo", image: plaza, caption: "" },
+      { type: "photo", image: null, caption: "" },
+      ...textBody("Un párrafo").root.children,
+    ]);
   });
 
   it("gives an empty draft as empty fields", async () => {

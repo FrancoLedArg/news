@@ -6,19 +6,17 @@ import { eq, sql } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { returnServerError } from "next-safe-action";
 
+import { withPhotos } from "@/data/images";
 import { db } from "@/lib/db";
 import { posts, postVersionCategories, postVersions } from "@/lib/db/schema";
 import { adminActionClient } from "@/lib/safeAction";
-import {
-  missingToPublish,
-  postIdSchema,
-  publishParts,
-} from "@/lib/validation/posts";
+import { idSchema } from "@/lib/validation/id";
+import { missingToPublish, publishParts } from "@/lib/validation/posts";
 import { slugify } from "@/utils/slugify";
 
 // Publicar and Publicar cambios: both freeze what is stored in a new version.
 export const publishPost = adminActionClient
-  .bindArgsSchemas([postIdSchema])
+  .bindArgsSchemas([idSchema])
   .action(async ({ bindArgsParsedInputs: [id], ctx }) => {
     const { categoriesChanged } = await db.transaction(async (tx) => {
       // A save on its way waits for this, so the version is never half of one text and half of another.
@@ -58,7 +56,7 @@ export const publishPost = adminActionClient
         summary,
         cover: post.cover,
         caption,
-        body,
+        body: await withPhotos(tx, body),
         categoryIds,
       });
       if (missing.length > 0) {

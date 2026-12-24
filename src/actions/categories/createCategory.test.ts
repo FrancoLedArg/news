@@ -38,6 +38,17 @@ describe("createCategory", () => {
     expect(vi.mocked(updateTag).mock.calls).toEqual([["categories"]]);
   });
 
+  it("drops the NUL characters a pasted text can carry, which the database refuses", async () => {
+    await createCategory({
+      name: "Depor\u0000tes",
+      description: "Todo\u0000 el fútbol",
+    });
+
+    expect(await db.query.categories.findMany()).toMatchObject([
+      { name: "Deportes", description: "Todo el fútbol" },
+    ]);
+  });
+
   it("stores an empty description as empty", async () => {
     await createCategory({ name: "Deportes", description: "   " });
 
