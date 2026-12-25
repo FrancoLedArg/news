@@ -8,7 +8,7 @@ function Spinner({ className, ...props }: React.ComponentProps<"span">) {
     <span
       data-slot="spinner"
       role="status"
-      aria-label="Loading"
+      aria-label="Espere"
       className={cn("inline-flex size-4 animate-spin", className)}
       {...props}
     >

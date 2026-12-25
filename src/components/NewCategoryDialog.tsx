@@ -25,8 +25,10 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { categorySchema } from "@/lib/validation/categories";
+import { requestFailedMessage } from "@/utils/requestFailedMessage";
+import { showErrorToast } from "@/utils/showErrorToast";
 
-import { CategoryFields } from "./CategoryFields";
+import { CategoryFields } from "./form/CategoryFields";
 
 const emptyCategory = { name: "", description: "" };
 
@@ -39,9 +41,15 @@ export function NewCategoryDialog({
 }) {
   const formId = useId();
   const [isOpen, setIsOpen] = useState(false);
-  const { form, action, handleSubmitWithAction, resetFormAndAction } =
-    useHookFormAction(createCategory, zodResolver(categorySchema), {
-      formProps: { values: emptyCategory },
+  const { form, action, resetFormAndAction } = useHookFormAction(
+    createCategory,
+    zodResolver(categorySchema),
+    {
+      formProps: {
+        values: emptyCategory,
+        // Its own focus comes back on a timer, and takes it from someone already typing.
+        shouldFocusError: false,
+      },
       actionProps: {
         onSuccess: ({ data }) => {
           onCreated?.(data.id);
@@ -49,17 +57,15 @@ export function NewCategoryDialog({
           toast.add({ type: "success", title: "Categoría creada" });
         },
         onError: ({ error }) => {
-          if (error.validationErrors) return;
-          toast.add({
-            type: "error",
-            title:
-              error.serverError ??
-              "No se pudo completar el pedido. Inténtelo de nuevo.",
-            priority: "high",
-          });
+          if (error.validationErrors) {
+            form.setFocus("name");
+            return;
+          }
+          showErrorToast(error.serverError ?? requestFailedMessage);
         },
       },
-    });
+    },
+  );
 
   // Next hides a page instead of unmounting it, so without this the dialog opens again with what was typed.
   useLayoutEffect(
@@ -89,7 +95,13 @@ export function NewCategoryDialog({
           </DialogDescription>
         </DialogHeader>
         <FormProvider {...form}>
-          <form id={formId} noValidate onSubmit={handleSubmitWithAction}>
+          <form
+            id={formId}
+            noValidate
+            onSubmit={form.handleSubmit(action.executeAsync, () =>
+              form.trigger(undefined, { shouldFocus: true }),
+            )}
+          >
             <CategoryFields />
           </form>
         </FormProvider>
@@ -101,9 +113,7 @@ export function NewCategoryDialog({
             Cancelar
           </DialogClose>
           <Button type="submit" form={formId} disabled={action.isPending}>
-            {action.isPending ? (
-              <Spinner data-icon="inline-start" aria-label="Espere" />
-            ) : null}
+            {action.isPending ? <Spinner data-icon="inline-start" /> : null}
             Crear
           </Button>
         </DialogFooter>

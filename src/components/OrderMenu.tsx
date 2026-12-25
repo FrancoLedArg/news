@@ -2,7 +2,7 @@
 
 import { Sorting05Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useQueryStates, type inferParserType } from "nuqs";
+import { type SingleParserBuilder, useQueryStates } from "nuqs";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -16,18 +16,18 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { listSearchParams } from "@/utils/listSearchParams";
 
-type Order = inferParserType<typeof listSearchParams.order>;
-
-export function OrderMenu({
+export function OrderMenu<Order extends string>({
+  param,
   orders,
 }: {
+  param: ReturnType<SingleParserBuilder<Order>["withDefault"]>;
   orders: { value: Order; label: string }[];
 }) {
   const [{ order }, setParams] = useQueryStates({
-    order: listSearchParams.order,
+    order: param,
     page: listSearchParams.page,
   });
-  const defaultOrder = listSearchParams.order.defaultValue;
+  const defaultOrder = param.defaultValue;
 
   return (
     <DropdownMenu>

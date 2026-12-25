@@ -7,7 +7,7 @@ import { useId, useLayoutEffect, useTransition } from "react";
 import { FormProvider } from "react-hook-form";
 
 import { updateCategory } from "@/actions/categories/updateCategory";
-import { CategoryFields } from "@/components/CategoryFields";
+import { CategoryFields } from "@/components/form/CategoryFields";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -23,6 +23,8 @@ import {
   categorySchema,
   type CategoryValues,
 } from "@/lib/validation/categories";
+import { requestFailedMessage } from "@/utils/requestFailedMessage";
+import { showErrorToast } from "@/utils/showErrorToast";
 
 export function EditCategoryCard({
   id,
@@ -34,38 +36,34 @@ export function EditCategoryCard({
   const formId = useId();
   const router = useRouter();
   const [isLeaving, startLeaving] = useTransition();
-  const { form, action, handleSubmitWithAction, resetFormAndAction } =
-    useHookFormAction(
-      updateCategory.bind(null, id),
-      zodResolver(categorySchema),
-      {
-        formProps: { values },
-        actionProps: {
-          onSuccess: () => {
-            toast.add({ type: "success", title: "Cambios guardados" });
-          },
-          onError: ({ error }) => {
-            if (error.validationErrors) return;
-            toast.add({
-              type: "error",
-              title:
-                error.serverError ??
-                "No se pudo completar el pedido. Inténtelo de nuevo.",
-              priority: "high",
-            });
-          },
-          onNavigation: ({ navigationKind }) => {
-            if (navigationKind !== "notFound") return;
-            toast.add({
-              type: "error",
-              title: "La categoría ya no existe.",
-              priority: "high",
-            });
-            startLeaving(() => router.push("/categories"));
-          },
+  const { form, action, resetFormAndAction } = useHookFormAction(
+    updateCategory.bind(null, id),
+    zodResolver(categorySchema),
+    {
+      formProps: {
+        values,
+        // Its own focus comes back on a timer, and takes it from someone already typing.
+        shouldFocusError: false,
+      },
+      actionProps: {
+        onSuccess: () => {
+          toast.add({ type: "success", title: "Cambios guardados" });
+        },
+        onError: ({ error }) => {
+          if (error.validationErrors) {
+            form.setFocus("name");
+            return;
+          }
+          showErrorToast(error.serverError ?? requestFailedMessage);
+        },
+        onNavigation: ({ navigationKind }) => {
+          if (navigationKind !== "notFound") return;
+          showErrorToast("La categoría ya no existe.");
+          startLeaving(() => router.push("/categories"));
         },
       },
-    );
+    },
+  );
 
   // Next hides a page instead of unmounting it, so without this it opens again with what was typed.
   useLayoutEffect(() => () => resetFormAndAction(), [resetFormAndAction]);
@@ -82,15 +80,19 @@ export function EditCategoryCard({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form id={formId} noValidate onSubmit={handleSubmitWithAction}>
+          <form
+            id={formId}
+            noValidate
+            onSubmit={form.handleSubmit(action.executeAsync, () =>
+              form.trigger(undefined, { shouldFocus: true }),
+            )}
+          >
             <CategoryFields />
           </form>
         </CardContent>
         <CardFooter className="justify-end">
           <Button type="submit" form={formId} disabled={isWaiting}>
-            {isWaiting ? (
-              <Spinner data-icon="inline-start" aria-label="Espere" />
-            ) : null}
+            {isWaiting ? <Spinner data-icon="inline-start" /> : null}
             Guardar
           </Button>
         </CardFooter>

@@ -41,6 +41,7 @@ No family of its own: the system sans (`system-ui`). Sizes are px; weight 450 is
 | Token      | Size / line | Weight | Tracking | Used for                                        |
 | ---------- | ----------- | ------ | -------- | ----------------------------------------------- |
 | heading-lg | 32 / 40     | 500    | -0.025em | A list page's title (ours, from the posts list) |
+| title      | 28 / 34     | 500    | -0.02em  | A post's title on its summary, and its figures  |
 | heading-md | 24 / 32     | 500    | -0.02em  | Page title (ours; App UI blocks stop at sm)     |
 | heading-sm | 20 / 24     | 450    | -0.015em | Section title                                   |
 | heading-xs | 16 / 20     | 450    | -0.015em | Card, dialog and empty-state titles             |
@@ -93,12 +94,24 @@ Frames (cards, tables) have no shadow: a hairline border only.
 - **Checkbox**: 16px, radius xs, control border and shadow on the frame fill; checked: accent fill with its text colour and a tick.
 - **Badge**: 20px tall, radius xs, label-sm type with tabular figures, accent fill.
 - **Choice list** (toggle group, one pick): rows 32px, radius sm, label type in text 2; hover fill and ink on hover; the chosen one has the selected fill, ink, and a tick at its end.
+- **Segmented choice** (toggle group, `segmented`): a 32px strip of 5% ink with 2px inside; the chosen one is a frame-filled 28px piece with the control shadow (`neutral-700` in dark). Switched off, its texts are the disabled ones.
+- **Facts box**: a frame with a border and no fill, five equal columns (two on a phone), each a name in caption type, text 3, over its value in label type, cut with "…".
+- **Statistics card**: a grey frame with 4px inside, holding a canvas card with a rule border: the figures side by side on top, a rule, and the chart filling the rest. Without numbers, a dash in text 3 for each figure and one line in the chart's place.
+- **Slider**: a 4px track of 10% ink, filled with the accent up to a 14px round handle in the frame fill, with the control border and shadow.
 - **Filters panel**: a popover frame (radius lg, popup shadow) split into columns by rules, each column headed by a group label in caption type, text 3; on a phone the columns stack and the panel takes the screen's width. Footer 44px on the grey frame: a ghost sm button at the start, a body-sm hint in text 3 at the end. While a filter is on, the button that opens it has the selected fill, a 32% border and a badge with the count.
 - **Post state**: an 8px dot before the word, in body type: a ring at 50% ink for Borrador, filled ink for Publicada, half filled with an ink ring for Con cambios.
+- **Photo**: whole in a 16:9 frame on the `muted` fill, radius sm in a list (64px wide, 80px on a phone) and md with a frame border in a form, where its sm secondary buttons sit 12px from the bottom right corner.
+- **Photo button**: where a form has no photo, a 160px dashed frame, its border at 20% and at 40% on hover, with the image icon over a label in text 3.
+- **Photo window**: a dialog 672px wide. Empty: a 16:9 dashed drop area. With a file: its name and size, a 16:10 stage in `neutral-900` with the space's 16:9 frame outlined 2px in it (near-black, white in dark), its shape written in a corner. Cropping, the photo moves under that frame, and what is cut off is under a haze (60% white, 60% black in dark); under the stage, the zoom's slider between − and +. Whole, 8px checkers where the photo leaves the frame empty. With a file it hangs from its top, so what appears under the zoom never moves its buttons.
+- **Warning line**: danger border and wash, body-sm in danger text, with the alert icon. It never blocks.
 - **Empty cover**: a 16:9 frame with a dashed frame border and the image icon in text 3, where a post has no photo.
 - **Writing field**: the label and its count ("55 / 80", body-sm in text 3) on one line above the control; over the limit the count is in danger text. A long text grows with what is written and never scrolls inside.
+- **Text editor**: a field frame that grows with the text, on a 24px line. Its toolbar is the top of the frame, on the grey frame with a rule under it, and sticks under the page's bars: ghost sm words, 28px ghost icons with a tooltip, 20px rules between groups; a format that is on has the selected fill. On a phone the words become icons and the row scrolls sideways.
+- **Card in the text**: a block on the grey frame with a rule border (radius md, 12px inside, 16px above and below): its icon and name in label-sm, text 3, a ghost button to remove it at the end, then its fields, with no visible labels. A field left empty or wrong gets its line, and the whole card the danger border. Selected as a whole, it has the field focus.
+- **Link window**: a popup of 320px, radius md, padding 12px, hung from the start of its link; sm buttons, the danger one at the start.
 - **Category chip**: 24px, radius xs, frame border and fill, label-sm type, with a 12px cross that removes it; "Agregar" is an xs secondary button after the last one.
 - **Picker** (combobox): a popup frame with a 36px search on top and a rule under it, items as in a menu, and an action at the foot after another rule.
+- **Select field**: a field with the chosen name and a chevron at its end; it opens the picker, as wide as the field. Nothing chosen: a hint in text 3.
 - **Focus**: actions get a 2px outline in the accent, 2px outside (inside for nav items and page links). Fields use the field focus above.
 - **Motion**: 120ms, `cubic-bezier(0.2, 0, 0, 1)`; buttons shrink to 98% when pressed (60ms), and not at all with reduced motion.
 

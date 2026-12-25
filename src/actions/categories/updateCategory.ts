@@ -8,11 +8,12 @@ import { returnValidationErrors } from "next-safe-action";
 import { db } from "@/lib/db";
 import { categories, categoryOldSlugs } from "@/lib/db/schema";
 import { adminActionClient } from "@/lib/safeAction";
-import { categoryIdSchema, categorySchema } from "@/lib/validation/categories";
+import { categorySchema } from "@/lib/validation/categories";
+import { idSchema } from "@/lib/validation/id";
 import { slugify } from "@/utils/slugify";
 
 export const updateCategory = adminActionClient
-  .bindArgsSchemas([categoryIdSchema])
+  .bindArgsSchemas([idSchema])
   .inputSchema(categorySchema)
   .action(
     async ({

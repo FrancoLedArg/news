@@ -11,7 +11,7 @@ import {
 function Breadcrumb({ className, ...props }: React.ComponentProps<"nav">) {
   return (
     <nav
-      aria-label="breadcrumb"
+      aria-label="Ruta"
       data-slot="breadcrumb"
       className={cn(className)}
       {...props}
@@ -112,7 +112,7 @@ function BreadcrumbEllipsis({
       {...props}
     >
       <HugeiconsIcon icon={MoreHorizontalCircle01Icon} strokeWidth={2} />
-      <span className="sr-only">More</span>
+      <span className="sr-only">Más</span>
     </span>
   );
 }

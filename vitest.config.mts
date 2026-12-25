@@ -4,8 +4,9 @@ import { defineConfig } from "vitest/config";
 
 import { testDatabaseUrl } from "./tests/helpers/testDatabase";
 
-// Before the global setup and the workers start, so they all use the test database.
+// Before the global setup and the workers start, so they all use the test database and photos folder.
 process.env.DATABASE_URL = testDatabaseUrl(process.env.DATABASE_URL!, "_test");
+process.env.MEDIA_DIR = "tests/.media_test";
 
 export default defineConfig({
   plugins: [tsconfigPaths()],
@@ -13,10 +14,17 @@ export default defineConfig({
     environment: "node",
     // Next.js resolves server-only by itself; outside it, this is the same empty module.
     alias: { "server-only": "next/dist/compiled/server-only/empty.js" },
-    include: ["src/**/*.test.{ts,tsx}", "tests/**/*.test.ts"],
+    include: [
+      "src/**/*.test.{ts,tsx}",
+      "tests/**/*.test.ts",
+      "scripts/**/*.test.ts",
+    ],
     // Every test file shares the one test database.
     fileParallelism: false,
-    globalSetup: ["./tests/helpers/testDatabase.ts"],
+    globalSetup: [
+      "./tests/helpers/testDatabase.ts",
+      "./tests/helpers/emptyTestMedia.ts",
+    ],
     setupFiles: ["./tests/helpers/emptyTablesAfterFile.ts"],
     env: {
       ADMIN_URL: "http://admin.localhost:3000",

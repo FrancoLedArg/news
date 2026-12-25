@@ -9,7 +9,8 @@ import { useTransition } from "react";
 import { createPost } from "@/actions/posts/createPost";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { toast } from "@/components/ui/toast";
+import { requestFailedMessage } from "@/utils/requestFailedMessage";
+import { showErrorToast } from "@/utils/showErrorToast";
 
 export function NewPostButton() {
   const router = useRouter();
@@ -19,13 +20,7 @@ export function NewPostButton() {
       startLeaving(() => router.push(`/posts/${data.id}/edit`));
     },
     onError: ({ error }) => {
-      toast.add({
-        type: "error",
-        title:
-          error.serverError ??
-          "No se pudo completar el pedido. Inténtelo de nuevo.",
-        priority: "high",
-      });
+      showErrorToast(error.serverError ?? requestFailedMessage);
     },
   });
   const isWaiting = isPending || isLeaving;
@@ -33,7 +28,7 @@ export function NewPostButton() {
   return (
     <Button disabled={isWaiting} onClick={() => execute()}>
       {isWaiting ? (
-        <Spinner data-icon="inline-start" aria-label="Espere" />
+        <Spinner data-icon="inline-start" />
       ) : (
         <HugeiconsIcon
           icon={Add01Icon}

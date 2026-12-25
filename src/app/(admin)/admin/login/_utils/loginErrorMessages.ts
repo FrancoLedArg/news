@@ -1,3 +1,5 @@
+import { requestFailedMessage } from "@/utils/requestFailedMessage";
+
 type AuthError = { code?: string | undefined; status: number };
 
 const codeMessages: Record<string, string> = {
@@ -16,5 +18,5 @@ export function generalErrorMessage(error?: AuthError) {
   if (error?.status === 429) {
     return "Demasiados intentos. Espere un minuto y vuelva a intentarlo.";
   }
-  return "No se pudo completar el pedido. Inténtelo de nuevo.";
+  return requestFailedMessage;
 }

@@ -3,9 +3,11 @@ import { eq } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/authSchema";
-import { categories } from "@/lib/db/schema";
+import { categories, posts } from "@/lib/db/schema";
 
+import { saveCategory } from "../../helpers/categories";
 import { logInBrowser } from "../../helpers/logInBrowser";
+import { readPost, savePost } from "../../helpers/posts";
 
 function menuLink(page: Page) {
   return page
@@ -13,7 +15,26 @@ function menuLink(page: Page) {
     .getByRole("link", { name: "Categorías" });
 }
 
+// Leaves both fields wrong, then types a name with the page's timers held, as a busy computer does.
+async function typeNameAfterRefusal(page: Page, submit: string) {
+  const name = page.getByRole("textbox", { name: "Nombre" });
+  const description = page.getByRole("textbox", { name: "Descripción" });
+  await name.fill("");
+  await description.fill("a".repeat(161));
+
+  await page.clock.pauseAt(Date.now() + 1000);
+  await page.getByRole("button", { name: submit }).click();
+  await expect(name).toHaveAccessibleDescription("Escriba el nombre.");
+  await page.keyboard.type("Cam");
+  await page.clock.runFor(1000);
+  await page.keyboard.type("po");
+
+  await expect(name).toHaveValue("Campo");
+  await expect(description).toHaveValue("a".repeat(161));
+}
+
 test.beforeEach(async () => {
+  await db.delete(posts);
   await db.delete(categories);
 });
 
@@ -37,11 +58,11 @@ test("an Administrador sees every category, newest first, with its address and h
 
   await expect(page.getByRole("heading", { name: "Categorías" })).toBeVisible();
   await expect(page.getByRole("row")).toHaveText([
-    "NombreDirección",
-    "Deportes/category/deportes",
-    "Ámbito rural/category/ambito-rural",
-    "cultura/category/cultura",
-    "Turismo/category/turismo",
+    "NombreDirecciónNotas",
+    "Deportes/category/deportes0",
+    "Ámbito rural/category/ambito-rural0",
+    "cultura/category/cultura0",
+    "Turismo/category/turismo0",
   ]);
   await expect(page.getByText("4 categorías")).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Páginas" })).toHaveCount(
@@ -86,17 +107,17 @@ test("search finds names without minding accents or capitals, and stays in the a
   await search.pressSequentially("POLI");
   await expect(page).toHaveURL("/categories?q=POLI");
   await expect(page.getByRole("row")).toHaveText([
-    "NombreDirección",
-    "Policiales/category/policiales",
-    "Política/category/politica",
+    "NombreDirecciónNotas",
+    "Policiales/category/policiales0",
+    "Política/category/politica0",
   ]);
   await expect(page.getByText("2 de 4 categorías")).toBeVisible();
   await expect(search).toBeFocused();
 
   await search.fill("politica");
   await expect(page.getByRole("row")).toHaveText([
-    "NombreDirección",
-    "Política/category/politica",
+    "NombreDirecciónNotas",
+    "Política/category/politica0",
   ]);
   await search.clear();
   await search.pressSequentially("interior cam");
@@ -106,8 +127,8 @@ test("search finds names without minding accents or capitals, and stays in the a
   await search.fill("campaña");
   await expect(page).toHaveURL("/categories?q=campa%C3%B1a");
   await expect(page.getByRole("row")).toHaveText([
-    "NombreDirección",
-    "Interior Campaña/category/interior-campana",
+    "NombreDirecciónNotas",
+    "Interior Campaña/category/interior-campana0",
   ]);
   await expect(page.getByText("1 de 4 categorías")).toBeVisible();
 
@@ -160,6 +181,7 @@ test("Ordenar sorts by creation date, and looks active away from Más recientes"
   await expect(page.getByRole("menuitemradio")).toHaveText([
     "Más recientes",
     "Más antiguas",
+    "Más notas",
   ]);
   await expect(
     page.getByRole("menuitemradio", { name: "Más recientes" }),
@@ -173,6 +195,48 @@ test("Ordenar sorts by creation date, and looks active away from Más recientes"
   await page.getByRole("menuitemradio", { name: "Más recientes" }).click();
   await expect(page).toHaveURL("/categories");
   await expect(sort).not.toHaveAttribute("data-active");
+});
+
+test("Notas counts the published posts of each category, and Más notas puts the biggest first over every page", async ({
+  context,
+  page,
+}) => {
+  const staff = await logInBrowser(context, "mas-notas", "admin");
+  const grande = await saveCategory({ name: "Grande", slug: "grande" });
+  const mediana = await saveCategory({ name: "Mediana", slug: "mediana" });
+  await db.insert(categories).values(
+    Array.from({ length: 20 }, (_, i) => ({
+      name: `Tema ${i + 1}`,
+      slug: `tema-${i + 1}`,
+    })),
+  );
+  for (const categoryIds of [[grande.id], [grande.id, mediana.id]]) {
+    await savePost({ authorId: staff.id, categoryIds, state: "published" });
+  }
+  await savePost({ authorId: staff.id, categoryIds: [mediana.id] });
+  await page.goto("/categories");
+  const rows = page.getByRole("row");
+
+  await expect(rows.nth(1)).toHaveText("Tema 20/category/tema-200");
+  await expect(rows.filter({ hasText: "Grande" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Ordenar", exact: true }).click();
+  await page.getByRole("menuitemradio", { name: "Más notas" }).click();
+  await expect(page).toHaveURL("/categories?order=most-posts");
+  await expect(rows.nth(1)).toHaveText("Grande/category/grande2");
+  await expect(rows.nth(2)).toHaveText("Mediana/category/mediana1");
+  await expect(rows.nth(3)).toHaveText("Tema 20/category/tema-200");
+
+  await page
+    .getByRole("navigation", { name: "Páginas" })
+    .getByRole("link", { name: "2" })
+    .click();
+  await expect(page).toHaveURL("/categories?order=most-posts&page=2");
+  await expect(rows).toHaveText([
+    "NombreDirecciónNotas",
+    "Tema 2/category/tema-20",
+    "Tema 1/category/tema-10",
+  ]);
 });
 
 test("20 categories fit on a page, and the pages keep the search", async ({
@@ -350,7 +414,10 @@ test("on a phone, tapping Categorías closes the menu and shows the list", async
   await expect(page.getByRole("heading", { name: "Categorías" })).toBeVisible();
 });
 
-test("on a phone the list shows the name only", async ({ context, page }) => {
+test("on a phone the list shows the name and the posts' count only", async ({
+  context,
+  page,
+}) => {
   await db.insert(categories).values({ name: "Cultura", slug: "cultura" });
   await logInBrowser(context, "angosta", "admin");
   await page.setViewportSize({ width: 390, height: 844 });
@@ -358,7 +425,7 @@ test("on a phone the list shows the name only", async ({ context, page }) => {
 
   await expect(
     page.getByRole("columnheader").filter({ visible: true }),
-  ).toHaveText(["Nombre"]);
+  ).toHaveText(["Nombre", "Notas"]);
   await expect(page.getByRole("table")).toBeInViewport({ ratio: 1 });
 });
 
@@ -395,9 +462,9 @@ test("an Administrador creates a category in a dialog over the list", async ({
   ).toBeVisible();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole("row")).toHaveText([
-    "NombreDirección",
-    "¡Interior Campaña!/category/interior-campana",
-    "Turismo/category/turismo",
+    "NombreDirecciónNotas",
+    "¡Interior Campaña!/category/interior-campana0",
+    "Turismo/category/turismo0",
   ]);
   await expect(page.getByText("2 categorías")).toBeVisible();
 
@@ -439,6 +506,7 @@ test("a mistake shows under its field and keeps what was typed", async ({
   await expect(name).toHaveAccessibleDescription(
     "Ya existe una categoría con ese nombre.",
   );
+  await expect(name).toBeFocused();
   await expect(name).toHaveValue("POLITICA");
   await expect(description).toHaveValue("Los partidos.");
 
@@ -449,6 +517,18 @@ test("a mistake shows under its field and keeps what was typed", async ({
   await expect(
     page.getByRole("cell", { name: "Partidos", exact: true }),
   ).toBeVisible();
+});
+
+test("letters typed right after a refused new category stay in its name", async ({
+  context,
+  page,
+}) => {
+  await logInBrowser(context, "nombre-nuevo", "admin");
+  await page.clock.install();
+  await page.goto("/categories");
+  await page.getByRole("button", { name: "Nueva categoría" }).click();
+
+  await typeNameAfterRefusal(page, "Crear");
 });
 
 test("Crear waits while it saves, and a general error shows in a toast", async ({
@@ -573,7 +653,7 @@ test("a category's page opens on Resumen, and its tabs leave the address as it i
   await expect(
     page
       .getByRole("tabpanel", { name: "Resumen" })
-      .getByText("En construcción"),
+      .getByText("Todavía no hay notas publicadas."),
   ).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Nombre" })).toBeHidden();
 
@@ -591,6 +671,81 @@ test("a category's page opens on Resumen, and its tabs leave the address as it i
 
   await trail.getByRole("link", { name: "Categorías" }).click();
   await expect(page).toHaveURL("/categories");
+});
+
+test("Resumen lists the category's published posts, each opening its summary", async ({
+  context,
+  page,
+}) => {
+  const staff = await logInBrowser(context, "resumen", "admin");
+  const { id } = await saveCategory({ name: "Cultura", slug: "cultura" });
+  const inCultura = { authorId: staff.id, categoryIds: [id] };
+  await savePost({
+    ...inCultura,
+    title: "Abre la feria",
+    state: "published",
+  });
+  const changed = await savePost({
+    ...inCultura,
+    title: "Vuelve el festival",
+    state: "changes",
+  });
+  await savePost({ ...inCultura, title: "Borrador" });
+  await savePost({
+    ...inCultura,
+    title: "Eliminada",
+    state: "published",
+    trashedAt: new Date(),
+  });
+  await page.goto(`/categories/${id}`);
+  const summary = page.getByRole("tabpanel", { name: "Resumen" });
+
+  await expect(summary.getByRole("link")).toHaveText([
+    "Vuelve el festival",
+    "Abre la feria",
+  ]);
+  await expect(
+    summary.getByRole("row").filter({ hasText: "Vuelve el festival" }),
+  ).toContainText("Con cambios");
+  await expect(summary.getByText("2 notas")).toBeVisible();
+
+  await summary.getByRole("link", { name: "Vuelve el festival" }).click();
+  await expect(page).toHaveURL(`/posts/${changed.id}`);
+  await expect(
+    page.getByRole("heading", { name: "Vuelve el festival" }),
+  ).toBeVisible();
+});
+
+test("Resumen shows 20 posts to a page", async ({ context, page }) => {
+  const staff = await logInBrowser(context, "resumen-paginas", "admin");
+  const { id } = await saveCategory({ name: "Cultura", slug: "cultura" });
+  for (let number = 1; number <= 21; number++) {
+    await savePost({
+      authorId: staff.id,
+      title: `Nota ${number}`,
+      categoryIds: [id],
+      state: "published",
+    });
+  }
+  await page.goto(`/categories/${id}`);
+  const summary = page.getByRole("tabpanel", { name: "Resumen" });
+  const titles = summary.getByRole("table").getByRole("link");
+
+  await expect(titles).toHaveCount(20);
+  await expect(titles.first()).toHaveText("Nota 21");
+  await expect(summary.getByText("21 notas")).toBeVisible();
+
+  await summary
+    .getByRole("navigation", { name: "Páginas" })
+    .getByRole("link", { name: "2" })
+    .click();
+  await expect(page).toHaveURL(`/categories/${id}?page=2`);
+  await expect(titles).toHaveText(["Nota 1"]);
+
+  await page.goto(`/categories/${id}?page=3`);
+  await expect(
+    page.getByRole("heading", { name: "Página no encontrada" }),
+  ).toBeVisible();
 });
 
 test("an Administrador renames a category and stays on its page", async ({
@@ -634,9 +789,9 @@ test("an Administrador renames a category and stays on its page", async ({
 
   await menuLink(page).click();
   await expect(page.getByRole("row")).toHaveText([
-    "NombreDirección",
-    "Turismo/category/turismo",
-    "Política/category/politica",
+    "NombreDirecciónNotas",
+    "Turismo/category/turismo0",
+    "Política/category/politica0",
   ]);
 });
 
@@ -738,6 +893,7 @@ test("a refused change keeps what was typed, and a deleted category leads back t
   await expect(name).toHaveAccessibleDescription(
     "Ya existe una categoría con ese nombre.",
   );
+  await expect(name).toBeFocused();
   await expect(name).toHaveValue("TURISMO");
 
   await name.fill("Interior");
@@ -750,9 +906,25 @@ test("a refused change keeps what was typed, and a deleted category leads back t
   ).toBeVisible();
   await expect(page).toHaveURL("/categories");
   await expect(page.getByRole("row")).toHaveText([
-    "NombreDirección",
-    "Turismo/category/turismo",
+    "NombreDirecciónNotas",
+    "Turismo/category/turismo0",
   ]);
+});
+
+test("letters typed right after a refused change stay in the category's name", async ({
+  context,
+  page,
+}) => {
+  const [saved] = await db
+    .insert(categories)
+    .values({ name: "Campo", slug: "campo" })
+    .returning();
+  await logInBrowser(context, "nombre-corregido", "admin");
+  await page.clock.install();
+  await page.goto(`/categories/${saved!.id}`);
+  await page.getByRole("tab", { name: "Configuración" }).click();
+
+  await typeNameAfterRefusal(page, "Guardar");
 });
 
 for (const id of ["999999", "turismo", "new", "99999999999"]) {
@@ -771,6 +943,21 @@ for (const id of ["999999", "turismo", "new", "99999999999"]) {
     await expect(page.getByRole("button", { name: "Guardar" })).toHaveCount(0);
   });
 }
+
+test("a category opens only at its own address, not at another spelling of its number", async ({
+  context,
+  page,
+}) => {
+  await logInBrowser(context, "otra-escritura", "admin");
+  const { id } = await saveCategory({ name: "Turismo", slug: "turismo" });
+
+  for (const spelling of [`${id}.0`, `0x${id.toString(16)}`, `0${id}`]) {
+    await page.goto(`/categories/${spelling}`);
+    await expect(
+      page.getByRole("heading", { name: "Página no encontrada" }),
+    ).toBeVisible();
+  }
+});
 
 test("an Invitado can't open a category", async ({ context, page }) => {
   const [saved] = await db
@@ -897,8 +1084,8 @@ test("an Administrador deletes a category, which can't be cancelled while it run
   ).toBeVisible();
   await expect(confirmation).toHaveCount(0);
   await expect(page.getByRole("row")).toHaveText([
-    "NombreDirección",
-    "Deportes/category/deportes",
+    "NombreDirecciónNotas",
+    "Deportes/category/deportes0",
   ]);
 });
 
@@ -929,4 +1116,160 @@ test("deleting a category someone else deleted says so and leads back to the lis
   await expect(confirmation).toHaveCount(0);
   await expect(page).toHaveURL("/categories");
   await expect(page.getByText("Todavía no hay categorías.")).toBeVisible();
+});
+
+test("deleting a category with posts passes them to the chosen one, and goes back to the list", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "pasar", "admin");
+  const futbol = await saveCategory({ name: "Fútbol", slug: "futbol" });
+  const deportes = await saveCategory({ name: "Deportes", slug: "deportes" });
+  await saveCategory({ name: "Cultura", slug: "cultura" });
+  const post = {
+    authorId: admin.id,
+    title: "La final",
+    state: "published" as const,
+  };
+  await savePost({ ...post, categoryIds: [futbol.id] });
+  await savePost({ ...post, categoryIds: [futbol.id, deportes.id] });
+  await savePost({ authorId: admin.id, categoryIds: [futbol.id] });
+  await page.goto(`/categories/${futbol.id}`);
+  await page.getByRole("tab", { name: "Configuración" }).click();
+  await page.getByRole("button", { name: "Eliminar" }).click();
+
+  const box = page.getByRole("alertdialog", { name: "¿Eliminar Fútbol?" });
+  await expect(box).toContainText("Tiene 3 notas");
+  // Always there, so what appears in it is read out.
+  await expect(box.getByRole("status")).toHaveText("");
+  const confirm = box.getByRole("button", { name: "Pasar y eliminar" });
+  await confirm.click();
+  await expect(
+    box.getByText("Elija a qué categoría pasar las notas."),
+  ).toBeVisible();
+  const select = box.getByRole("combobox", { name: "Pasar las notas a" });
+  await expect(select).toBeFocused();
+
+  await select.click();
+  await expect(page.getByRole("option")).toHaveText(["Cultura", "Deportes"]);
+  await page
+    .getByRole("combobox", { name: "Buscar una categoría" })
+    .fill("dep");
+  await page.keyboard.press("Enter");
+  await expect(select).toHaveText("Deportes");
+  await expect(box.getByText("2 notas pasan a Deportes.")).toBeVisible();
+  await expect(
+    box.getByText("1 ya está en Deportes: solo pierde Fútbol."),
+  ).toBeVisible();
+  await expect(
+    box.getByRole("status").filter({ hasText: "2 notas pasan" }),
+  ).toContainText("La dirección /category/futbol pasa a llevar a Deportes.");
+
+  // Held, to look at the box while the delete runs.
+  let answer: (() => void) | undefined;
+  const held = new Promise<void>((done) => (answer = done));
+  await page.route(`**/categories/${futbol.id}`, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await confirm.click();
+  await expect(select).toBeDisabled();
+  await expect(confirm).toBeFocused();
+  answer!();
+
+  await expect(page).toHaveURL("/categories");
+  await expect(
+    page.getByRole("dialog", { name: "Categoría eliminada" }),
+  ).toBeVisible();
+  await expect(box).toHaveCount(0);
+  await expect(page.getByRole("row")).toHaveText([
+    "NombreDirecciónNotas",
+    "Cultura/category/cultura0",
+    "Deportes/category/deportes2",
+  ]);
+});
+
+test("a category that got its first post while its box was open asks where to pass it", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "nota-nueva", "admin");
+  const futbol = await saveCategory({ name: "Fútbol", slug: "futbol" });
+  const deportes = await saveCategory({ name: "Deportes", slug: "deportes" });
+  await page.goto(`/categories/${futbol.id}`);
+  await page.getByRole("tab", { name: "Configuración" }).click();
+  await page.getByRole("button", { name: "Eliminar" }).click();
+  const box = page.getByRole("alertdialog", { name: "¿Eliminar Fútbol?" });
+  await expect(box).toContainText("Deja de verse en el menú.");
+
+  const { id } = await savePost({
+    authorId: admin.id,
+    categoryIds: [futbol.id],
+  });
+  await box.getByRole("button", { name: "Eliminar" }).click();
+
+  await expect(box).toContainText("Tiene 1 nota,");
+  await expect(
+    box.getByRole("button", { name: "Pasar y eliminar" }),
+  ).toBeFocused();
+  await expect(
+    box.getByText("Elija a qué categoría pasar las notas."),
+  ).toBeVisible();
+  await box.getByRole("combobox", { name: "Pasar las notas a" }).click();
+  await page.getByRole("option", { name: "Deportes" }).click();
+  await box.getByRole("button", { name: "Pasar y eliminar" }).click();
+
+  await expect(page).toHaveURL("/categories");
+  expect((await readPost(id)).categoryIds).toEqual([deportes.id]);
+});
+
+test("a chosen category someone else deleted is said under the field, and leaves the list", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "elegida-borrada", "admin");
+  const futbol = await saveCategory({ name: "Fútbol", slug: "futbol" });
+  const deportes = await saveCategory({ name: "Deportes", slug: "deportes" });
+  await saveCategory({ name: "Cultura", slug: "cultura" });
+  await savePost({ authorId: admin.id, categoryIds: [futbol.id] });
+  await page.goto(`/categories/${futbol.id}`);
+  await page.getByRole("tab", { name: "Configuración" }).click();
+  await page.getByRole("button", { name: "Eliminar" }).click();
+  const box = page.getByRole("alertdialog", { name: "¿Eliminar Fútbol?" });
+  const select = box.getByRole("combobox", { name: "Pasar las notas a" });
+  await select.click();
+  await page.getByRole("option", { name: "Deportes" }).click();
+
+  await db.delete(categories).where(eq(categories.id, deportes.id));
+  await box.getByRole("button", { name: "Pasar y eliminar" }).click();
+
+  await expect(
+    box.getByText("Esa categoría ya no existe. Elija otra."),
+  ).toBeVisible();
+  await expect(select).toHaveText("Elija una categoría");
+  // The deleted one is no longer picked underneath.
+  await box.getByRole("button", { name: "Pasar y eliminar" }).click();
+  await expect(
+    box.getByText("Elija a qué categoría pasar las notas."),
+  ).toBeVisible();
+  await select.click();
+  await expect(page.getByRole("option")).toHaveText(["Cultura"]);
+});
+
+test("the only category left can't be deleted while it has posts", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "unica", "admin");
+  const futbol = await saveCategory({ name: "Fútbol", slug: "futbol" });
+  await savePost({ authorId: admin.id, categoryIds: [futbol.id] });
+  await page.goto(`/categories/${futbol.id}`);
+  await page.getByRole("tab", { name: "Configuración" }).click();
+  await page.getByRole("button", { name: "Eliminar" }).click();
+
+  const box = page.getByRole("alertdialog", { name: "¿Eliminar Fútbol?" });
+  await expect(
+    box.getByText("No hay otra categoría a la que pasarlas. Cree una primero."),
+  ).toBeVisible();
+  await expect(box.getByRole("button")).toHaveText(["Cancelar"]);
 });

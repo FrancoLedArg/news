@@ -11,6 +11,7 @@ export const env = createEnv({
     EMAIL_FROM_ADDRESS: z.email(),
     RESEND_API_KEY: z.string().regex(/^re_\w+$/),
     FIRST_STAFF_EMAIL: z.email().optional(),
+    MEDIA_DIR: z.string().default("media"),
   },
   shared: {
     NODE_ENV: z
@@ -27,6 +28,7 @@ export const env = createEnv({
     EMAIL_FROM_ADDRESS: process.env.EMAIL_FROM_ADDRESS,
     RESEND_API_KEY: process.env.RESEND_API_KEY,
     FIRST_STAFF_EMAIL: process.env.FIRST_STAFF_EMAIL,
+    MEDIA_DIR: process.env.MEDIA_DIR,
   },
   emptyStringAsUndefined: true,
 });

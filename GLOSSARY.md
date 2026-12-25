@@ -50,7 +50,11 @@ _Avoid_: Bin, recycle bin, basura, deleted
 The short text under a post's title that tells the reader what the post is about.
 _Avoid_: Excerpt, lead, subtitle, description
 
-**Cover image** (_imagen principal_):
+**Card** (_tarjeta_):
+A part of a post's text with fields of its own instead of words written freely: a quote with who said it (_Cita_), a question (_Pregunta_), a link to a video or a social media post (_Video o red social_), or a photo with its caption (_Foto_). An incomplete card is saved, but the post can't be published until it is complete or taken out.
+_Avoid_: Block, embed, widget, module
+
+**Cover image** (_foto de portada_):
 The image at the top of a post, with a caption. It also represents the post in lists and in link previews.
 _Avoid_: Featured image, thumbnail, hero
 
@@ -59,7 +63,7 @@ The staff member who created a post.
 _Avoid_: Byline, writer, creator
 
 **Category** (_categoría_):
-A topic that groups posts, such as Política, Deportes or Policiales. A post can belong to several categories, all equal: none is its main one. Categories are listed newest first, unless staff pick oldest first, and no two share an address.
+A topic that groups posts, such as Política, Deportes or Policiales. A post can belong to several categories, all equal: none is its main one. Categories are listed newest first, unless staff pick oldest first or most posts first, and no two share an address.
 _Avoid_: Section, tag, topic
 
 **Address** (_dirección_):

@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 
-import type { CategoryOption } from "@/components/CategoriesField";
+import type { SelectOption } from "@/components/form/SelectPopup";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -12,16 +12,19 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { missingToPublish, type PostValues } from "@/lib/validation/posts";
+import {
+  missingToPublish,
+  type PostValues,
+  type PublishPart,
+} from "@/lib/validation/posts";
 
 import { PostPanel } from "./PostPanel";
-import type { PublishPart } from "./PublishChecklist";
 
 export function PostPanelSheet({
   categoryOptions,
   canCreateCategory,
 }: {
-  categoryOptions: CategoryOption[];
+  categoryOptions: SelectOption[];
   canCreateCategory: boolean;
 }) {
   const { control, setFocus } = useFormContext<PostValues>();
