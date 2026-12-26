@@ -48,16 +48,29 @@ export const autosaveSchema = postSchema.extend({
 
 export type AutosaveValues = z.input<typeof autosaveSchema>;
 
-// What a save answers when it could not keep all it was sent: the photos it left out of the text, and the categories or the cover the post has now instead.
-export const saveAnswerSchema = z.object({
-  refusedPhotos: z.array(z.int32()).optional(),
-  categoryIds: postSchema.shape.categoryIds.optional(),
-  cover: imageSchema.nullable().optional(),
-});
+// The fields a save stored otherwise, as the form holds them.
+export const saveAnswerSchema = postSchema
+  .pick({ body: true, cover: true, categoryIds: true })
+  .partial();
 
 export type SaveAnswer = z.infer<typeof saveAnswerSchema>;
 
-// What a post needs to be published, in the order of the form.
+const publishSchema = z.object({
+  // The address is made from the title, so signs alone are not enough.
+  title: postSchema.shape.title.refine((title) => slugify(title) !== ""),
+  summary: postSchema.shape.summary.min(1),
+  categoryIds: postSchema.shape.categoryIds.min(1),
+  cover: imageSchema,
+  body: z
+    .custom<PostValues["body"]>()
+    .refine(({ root }) =>
+      root.children.every(
+        (block) => Object.keys(findCardErrors(block)).length === 0,
+      ),
+    ),
+});
+
+// What a post needs to be published, in the order of the form and of publishSchema.
 export const publishParts = {
   title: "Título",
   summary: "Bajada",
@@ -68,27 +81,8 @@ export const publishParts = {
 
 export type PublishPart = keyof typeof publishParts;
 
-export function missingToPublish({
-  title,
-  summary,
-  categoryIds,
-  cover,
-  body,
-}: PostValues) {
-  const missing: PublishPart[] = [];
-  // The address is made from the title, so signs alone are not enough.
-  if (slugify(title) === "" || !postSchema.shape.title.safeParse(title).success)
-    missing.push("title");
-  if (
-    summary.trim() === "" ||
-    !postSchema.shape.summary.safeParse(summary).success
-  )
-    missing.push("summary");
-  if (categoryIds.length === 0) missing.push("categoryIds");
-  if (!cover) missing.push("cover");
-  const isComplete = body.root.children.every(
-    (block) => Object.keys(findCardErrors(block)).length === 0,
-  );
-  if (!isComplete) missing.push("body");
-  return missing;
+export function missingToPublish(post: Pick<PostValues, PublishPart>) {
+  const { error } = publishSchema.safeParse(post);
+  if (!error) return [];
+  return Object.keys(z.flattenError(error).fieldErrors) as PublishPart[];
 }

@@ -41,31 +41,22 @@ export function NewCategoryDialog({
 }) {
   const formId = useId();
   const [isOpen, setIsOpen] = useState(false);
-  const { form, action, resetFormAndAction } = useHookFormAction(
-    createCategory,
-    zodResolver(categorySchema),
-    {
-      formProps: {
-        values: emptyCategory,
-        // Its own focus comes back on a timer, and takes it from someone already typing.
-        shouldFocusError: false,
-      },
+  const { form, action, handleSubmitWithAction, resetFormAndAction } =
+    useHookFormAction(createCategory, zodResolver(categorySchema), {
+      formProps: { values: emptyCategory },
       actionProps: {
         onSuccess: ({ data }) => {
           onCreated?.(data.id);
+          // In a transition, so the window stays until the page with the new category is there.
           startTransition(() => setIsOpen(false));
           toast.add({ type: "success", title: "Categoría creada" });
         },
         onError: ({ error }) => {
-          if (error.validationErrors) {
-            form.setFocus("name");
-            return;
-          }
+          if (error.validationErrors) return;
           showErrorToast(error.serverError ?? requestFailedMessage);
         },
       },
-    },
-  );
+    });
 
   // Next hides a page instead of unmounting it, so without this the dialog opens again with what was typed.
   useLayoutEffect(
@@ -95,13 +86,7 @@ export function NewCategoryDialog({
           </DialogDescription>
         </DialogHeader>
         <FormProvider {...form}>
-          <form
-            id={formId}
-            noValidate
-            onSubmit={form.handleSubmit(action.executeAsync, () =>
-              form.trigger(undefined, { shouldFocus: true }),
-            )}
-          >
+          <form id={formId} noValidate onSubmit={handleSubmitWithAction}>
             <CategoryFields />
           </form>
         </FormProvider>

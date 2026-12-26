@@ -50,7 +50,7 @@ export function GrowingTextareaField<T extends FieldValues>({
         aria-describedby={error ? `${id}-count ${id}-error` : `${id}-count`}
         className="max-h-none"
       />
-      {error ? <FieldError id={`${id}-error`} errors={[error]} /> : null}
+      <FieldError id={`${id}-error`} errors={[error]} />
     </Field>
   );
 }

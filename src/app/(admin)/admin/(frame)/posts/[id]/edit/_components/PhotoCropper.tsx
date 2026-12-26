@@ -18,7 +18,6 @@ import { PhotoStage } from "./PhotoStage";
 const maxZoom = 3;
 const zoomStep = 0.25;
 
-// The frame stays still and the photo moves under it; what is cut off is under a haze.
 export function PhotoCropper({
   photo,
   shape,

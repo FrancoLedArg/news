@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
 
+import { saveCategory } from "../../helpers/categories";
 import { logInBrowser } from "../../helpers/logInBrowser";
 import { pageBackground } from "../../helpers/pageBackground";
+import { savePost } from "../../helpers/posts";
 
 test("Inicio without a session leads to the login screen", async ({ page }) => {
   await page.goto("/");
@@ -21,6 +23,37 @@ test("a logged-in staff member sees Inicio", async ({ context, page }) => {
   await expect(
     page.getByText("La administración está en construcción."),
   ).toBeVisible();
+});
+
+test("each page has its name in the browser's tab", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "pestanas", "admin");
+  const cultura = await saveCategory({
+    name: "Cultura",
+    slug: `cultura-${test.info().testId}`,
+  });
+  const draft = await savePost({ authorId: admin.id });
+  const published = await savePost({
+    authorId: admin.id,
+    title: "Llueve en Loreto",
+    state: "published",
+  });
+
+  for (const [path, title] of [
+    ["/", "Inicio"],
+    ["/posts", "Notas"],
+    ["/posts/trash", "Papelera"],
+    ["/categories", "Categorías"],
+    [`/categories/${cultura.id}`, "Cultura"],
+    [`/posts/${draft.id}/edit`, "Nueva nota"],
+    [`/posts/${published.id}`, "Llueve en Loreto"],
+    [`/posts/${published.id}/edit`, "Llueve en Loreto"],
+  ] as const) {
+    await page.goto(path);
+    await expect(page).toHaveTitle(`${title} · BOTICA`);
+  }
 });
 
 test("the menu shows Inicio, marked, and Ver el sitio pointing at the site", async ({

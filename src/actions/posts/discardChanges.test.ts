@@ -1,4 +1,4 @@
-import { updateTag } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/lib/db";
@@ -18,14 +18,14 @@ import {
 import { discardChanges } from "./discardChanges";
 
 vi.mock("next/headers", () => import("../../../tests/helpers/nextRequest"));
-vi.mock("next/cache", () => ({ updateTag: vi.fn() }));
+vi.mock("next/cache", () => ({ refresh: vi.fn(), updateTag: vi.fn() }));
 
 beforeEach(async () => {
   await db.delete(posts);
   await db.delete(images);
   await db.delete(categories);
   await db.delete(user);
-  vi.mocked(updateTag).mockClear();
+  vi.clearAllMocks();
 });
 
 async function savePostWithChanges(authorId: string) {
@@ -73,7 +73,8 @@ describe("discardChanges", () => {
       slug: "original",
     });
     expect(post.versions).toHaveLength(1);
-    expect(vi.mocked(updateTag).mock.calls).toEqual([["posts"]]);
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(updateTag).not.toHaveBeenCalled();
   });
 
   it("returns the published text with its photos whole", async () => {
@@ -96,22 +97,6 @@ describe("discardChanges", () => {
     expect((await readPost(id)).body).toEqual(photoBody(image.id, "El martes"));
   });
 
-  it("leaves alone the categories both have, so deleting one meanwhile never locks", async () => {
-    const admin = await logInToRequest("admin@botica.test", "admin");
-    const { id, published } = await savePostWithChanges(admin.id);
-    const [, kept] = published.categoryIds;
-    const filedAt = () =>
-      db.query.postCategories.findFirst({
-        columns: { createdAt: true },
-        where: { postId: id, categoryId: kept },
-      });
-    const before = await filedAt();
-
-    await discardChanges(id);
-
-    expect(await filedAt()).toEqual(before);
-  });
-
   it("refuses a draft, which has nothing to go back to, and changes nothing", async () => {
     const admin = await logInToRequest("admin@botica.test", "admin");
     const { id } = await savePost({ authorId: admin.id, title: "Borrador" });
@@ -121,17 +106,6 @@ describe("discardChanges", () => {
       serverError: "La nota no está publicada.",
     });
     expect(await readPost(id)).toEqual(before);
-    expect(updateTag).not.toHaveBeenCalled();
-  });
-
-  it("refuses a post deleted forever", async () => {
-    const admin = await logInToRequest("admin@botica.test", "admin");
-    const { id } = await savePost({ authorId: admin.id });
-    await db.delete(posts);
-
-    expect(await discardChanges(id)).toEqual({
-      serverError: "La nota ya no existe.",
-    });
     expect(updateTag).not.toHaveBeenCalled();
   });
 

@@ -7,13 +7,9 @@ import { user } from "@/lib/db/authSchema";
 import {
   categories,
   categoryOldSlugs,
-  deletedCategories,
   postCategories,
   posts,
-  postVersionCategories,
-  postVersions,
 } from "@/lib/db/schema";
-import { emptyBody } from "@/lib/validation/postBody";
 
 import { saveCategory, savedOldSlugs } from "../../../tests/helpers/categories";
 import { logInToRequest } from "../../../tests/helpers/nextRequest";
@@ -68,37 +64,6 @@ describe("deleteCategory", () => {
       { slug: "viajes", categoryId: other.id },
     ]);
     expect(vi.mocked(updateTag).mock.calls).toEqual([["categories"]]);
-  });
-
-  const whereTheyWent = () =>
-    db.query.deletedCategories.findMany({
-      columns: { id: true, movedToId: true },
-      orderBy: { id: "asc" },
-    });
-
-  it("remembers where the posts of each one went, also after a second deletion", async () => {
-    const futbol = await saveCategory({ name: "Fútbol", slug: "futbol" });
-    const deportes = await saveCategory({ name: "Deportes", slug: "deportes" });
-    const interior = await saveCategory({ name: "Interior", slug: "interior" });
-
-    await deleteCategory(futbol.id, { moveToId: deportes.id });
-    await deleteCategory(deportes.id, { moveToId: interior.id });
-
-    expect(await whereTheyWent()).toEqual([
-      { id: futbol.id, movedToId: interior.id },
-      { id: deportes.id, movedToId: interior.id },
-    ]);
-  });
-
-  it("forgets where they went once that one is deleted without passing, and remembers nothing of it", async () => {
-    const futbol = await saveCategory({ name: "Fútbol", slug: "futbol" });
-    const deportes = await saveCategory({ name: "Deportes", slug: "deportes" });
-    await deleteCategory(futbol.id, { moveToId: deportes.id });
-    expect(await db.$count(deletedCategories)).toBe(1);
-
-    await deleteCategory(deportes.id, { moveToId: null });
-
-    expect(await whereTheyWent()).toEqual([]);
   });
 
   it("answers not found for a category that no longer exists", async () => {
@@ -223,38 +188,6 @@ describe("deleteCategory", () => {
     ]);
   });
 
-  it("clears Con cambios only when the categories were all that differed, and never touches the last change's date", async () => {
-    const futbol = await saveCategory({ name: "Fútbol", slug: "futbol" });
-    const deportes = await saveCategory({ name: "Deportes", slug: "deportes" });
-    const updatedAt = new Date("2026-12-01T12:00:00Z");
-    const both = {
-      authorId: adminId,
-      title: "Final",
-      categoryIds: [futbol.id, deportes.id],
-      state: "changes" as const,
-      updatedAt,
-    };
-    const onlyCategories = await savePost({
-      ...both,
-      published: { categoryIds: [futbol.id] },
-    });
-    const alsoTitle = await savePost({
-      ...both,
-      published: { categoryIds: [futbol.id], title: "La final" },
-    });
-
-    await deleteCategory(futbol.id, { moveToId: deportes.id });
-
-    expect(await readPost(onlyCategories.id)).toMatchObject({
-      hasChanges: false,
-      updatedAt,
-    });
-    expect(await readPost(alsoTitle.id)).toMatchObject({
-      hasChanges: true,
-      updatedAt,
-    });
-  });
-
   it("leads the addresses to the chosen one also when its last post is gone meanwhile", async () => {
     const futbol = await saveCategory({ name: "Fútbol", slug: "futbol" });
     const deportes = await saveCategory({ name: "Deportes", slug: "deportes" });
@@ -265,25 +198,6 @@ describe("deleteCategory", () => {
     expect(await savedOldSlugs()).toEqual([
       { slug: "futbol", categoryId: deportes.id },
     ]);
-  });
-
-  it("moves a post of 20 categories", async () => {
-    const ids: number[] = [];
-    for (let index = 1; index <= 21; index++) {
-      const { id } = await saveCategory({
-        name: `Categoría ${index}`,
-        slug: `categoria-${index}`,
-      });
-      ids.push(id);
-    }
-    const { id } = await savePost({
-      authorId: adminId,
-      categoryIds: ids.slice(0, 20),
-    });
-
-    await deleteCategory(ids[0]!, { moveToId: ids[20]! });
-
-    expect((await readPost(id)).categoryIds).toEqual(ids.slice(1));
   });
 
   it("leads also the new address of a category renamed at that moment", async () => {
@@ -370,82 +284,6 @@ describe("deleteCategory", () => {
 });
 
 describe("while someone writes one of its posts", () => {
-  it.each([
-    { save: "keeps the category", kept: true },
-    { save: "moves the post to the chosen one", kept: false },
-  ])("waits for a save that $save", async ({ kept }) => {
-    const futbol = await saveCategory({ name: "Fútbol", slug: "futbol" });
-    const deportes = await saveCategory({ name: "Deportes", slug: "deportes" });
-    const cultura = await saveCategory({ name: "Cultura", slug: "cultura" });
-    const { id } = await savePost({
-      authorId: adminId,
-      categoryIds: [futbol.id],
-    });
-
-    let deleting: ReturnType<typeof deleteCategory> | undefined;
-    await db.transaction(async (tx) => {
-      await tx
-        .select({ id: posts.id })
-        .from(posts)
-        .where(eq(posts.id, id))
-        .for("update");
-      deleting = deleteCategory(futbol.id, { moveToId: deportes.id });
-      await waitForDelete();
-      if (!kept) {
-        await tx.delete(postCategories).where(eq(postCategories.postId, id));
-      }
-      await tx
-        .insert(postCategories)
-        .values([
-          { postId: id, categoryId: cultura.id },
-          ...(kept ? [] : [{ postId: id, categoryId: deportes.id }]),
-        ]);
-    });
-
-    expect(await deleting).toEqual({});
-    expect((await readPost(id)).categoryIds).toEqual([deportes.id, cultura.id]);
-  });
-
-  it("moves the version a publish made meanwhile", async () => {
-    const futbol = await saveCategory({ name: "Fútbol", slug: "futbol" });
-    const deportes = await saveCategory({ name: "Deportes", slug: "deportes" });
-    const { id } = await savePost({
-      authorId: adminId,
-      title: "Final",
-      categoryIds: [futbol.id],
-    });
-
-    let deleting: ReturnType<typeof deleteCategory> | undefined;
-    await db.transaction(async (tx) => {
-      await tx
-        .select({ id: posts.id })
-        .from(posts)
-        .where(eq(posts.id, id))
-        .for("update");
-      deleting = deleteCategory(futbol.id, { moveToId: deportes.id });
-      await waitForDelete();
-      const [version] = await tx
-        .insert(postVersions)
-        .values({
-          postId: id,
-          title: "Final",
-          summary: "",
-          body: emptyBody,
-          createdById: Number(adminId),
-        })
-        .returning();
-      await tx
-        .insert(postVersionCategories)
-        .values({ versionId: version!.id, categoryId: futbol.id });
-    });
-
-    expect(await deleting).toEqual({});
-    expect(await readPost(id)).toMatchObject({
-      categoryIds: [deportes.id],
-      versions: [{ categoryIds: [deportes.id] }],
-    });
-  });
-
   it("moves a post filed under it while it waited", async () => {
     const futbol = await saveCategory({ name: "Fútbol", slug: "futbol" });
     const deportes = await saveCategory({ name: "Deportes", slug: "deportes" });

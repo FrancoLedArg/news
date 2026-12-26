@@ -2,22 +2,23 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link01Icon } from "@hugeicons/core-free-icons";
-import { $createLinkNode, $isLinkNode, $toggleLink } from "@lexical/link";
+import {
+  $createLinkNode,
+  $isLinkNode,
+  $toggleLink,
+  LinkNode,
+} from "@lexical/link";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
+import { NodeEventPlugin } from "@lexical/react/LexicalNodeEventPlugin";
 import { createDOMRange } from "@lexical/selection";
 import {
   $createTextNode,
   $findMatchingParent,
-  $getNearestNodeFromDOMNode,
   $getNodeByKey,
   $getSelection,
   $isRangeSelection,
   $isTextNode,
-  CLICK_COMMAND,
-  COMMAND_PRIORITY_BEFORE_EDITOR,
   COMMAND_PRIORITY_EDITOR,
-  isDOMNode,
-  mergeRegister,
   type NodeKey,
 } from "lexical";
 import {
@@ -37,7 +38,11 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { webAddressSchema } from "@/lib/validation/postBody";
+import {
+  bodyLengthError,
+  bodyMaxLength,
+  webAddressSchema,
+} from "@/lib/validation/postBody";
 import { text } from "@/lib/validation/text";
 
 import { $unwrapLink, openLinkCommand } from "../_utils/postTextExtension";
@@ -45,7 +50,10 @@ import { $unwrapLink, openLinkCommand } from "../_utils/postTextExtension";
 import { ToolbarButton } from "./ToolbarButton";
 
 const linkSchema = z.object({
-  text: text.regex(/\S/, { error: "Escriba el texto del enlace." }),
+  // A link's words are part of the post's text, so they can't be longer than all of it.
+  text: text
+    .max(bodyMaxLength, { error: bodyLengthError, abort: true })
+    .regex(/\S/, { error: "Escriba el texto del enlace." }),
   url: webAddressSchema,
 });
 
@@ -53,7 +61,6 @@ type LinkValues = z.infer<typeof linkSchema>;
 
 type Target = {
   linkKey: NodeKey | null;
-  text: string;
   anchor: Element | Range | null;
 };
 
@@ -67,6 +74,7 @@ export function LinkWindow({ disabled }: { disabled: boolean }) {
     shouldFocusError: false,
   });
   const { reset } = form;
+  const { text: isTextChanged } = form.formState.dirtyFields;
   const formRef = useRef<HTMLFormElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   // What the window was opened on: the link that holds the selection, or the selection a new one goes in.
@@ -82,71 +90,41 @@ export function LinkWindow({ disabled }: { disabled: boolean }) {
     const [link, otherLink] = [anchor, focus].map((point) =>
       $findMatchingParent(point.getNode(), $isLinkNode),
     );
-    // One line, as the field shows it, to tell later whether it was changed.
-    const inOneLine = (text: string) => text.replace(/\n+/g, " ");
-
-    if (link?.is(otherLink)) {
-      const text = inOneLine(link.getTextContent());
-      setTarget({
-        linkKey: link.getKey(),
-        text,
-        anchor: editor.getElementByKey(link.getKey()),
-      });
-      reset({ text, url: link.getURL() });
-    } else {
-      const text = inOneLine(selection.getTextContent());
-      const range = createDOMRange(
-        editor,
-        anchor.getNode(),
-        anchor.offset,
-        focus.getNode(),
-        focus.offset,
-      );
-      setTarget({
-        linkKey: null,
-        text,
-        // A cursor in an empty paragraph has no place of its own on screen.
-        anchor: range?.getClientRects().length
-          ? range
-          : editor.getElementByKey(anchor.key),
-      });
-      reset({ text, url: "" });
-    }
+    const holder = link?.is(otherLink) ? link : null;
+    const range = holder
+      ? null
+      : createDOMRange(
+          editor,
+          anchor.getNode(),
+          anchor.offset,
+          focus.getNode(),
+          focus.offset,
+        );
+    setTarget({
+      linkKey: holder?.getKey() ?? null,
+      // A cursor in an empty paragraph has no place of its own on screen.
+      anchor: range?.getClientRects().length
+        ? range
+        : editor.getElementByKey(holder?.getKey() ?? anchor.key),
+    });
+    reset({
+      // One line, as the field shows it.
+      text: (holder ?? selection).getTextContent().replace(/\n+/g, " "),
+      url: holder?.getURL() ?? "",
+    });
     setIsOpen(true);
   }, [editor, reset]);
 
   useEffect(
     () =>
-      mergeRegister(
-        editor.registerCommand(
-          openLinkCommand,
-          (event) => {
-            event.preventDefault();
-            $open();
-            return true;
-          },
-          COMMAND_PRIORITY_EDITOR,
-        ),
-        editor.registerCommand(
-          CLICK_COMMAND,
-          ({ target: clicked }) => {
-            const selection = $getSelection();
-            const node = isDOMNode(clicked)
-              ? $getNearestNodeFromDOMNode(clicked)
-              : null;
-            // Selecting part of a link with the mouse ends in a click too.
-            if (
-              !node ||
-              !$findMatchingParent(node, $isLinkNode) ||
-              !selection?.isCollapsed()
-            ) {
-              return false;
-            }
-            $open();
-            return true;
-          },
-          COMMAND_PRIORITY_BEFORE_EDITOR,
-        ),
+      editor.registerCommand(
+        openLinkCommand,
+        (event) => {
+          event.preventDefault();
+          $open();
+          return true;
+        },
+        COMMAND_PRIORITY_EDITOR,
       ),
     [editor, $open],
   );
@@ -164,14 +142,14 @@ export function LinkWindow({ disabled }: { disabled: boolean }) {
         const link = $getNodeByKey(target.linkKey);
         if (!$isLinkNode(link)) return;
         link.setURL(url);
-        if (text === target.text) return;
+        if (!isTextChanged) return;
         const first = link.getFirstDescendant();
         const format = $isTextNode(first) ? first.getFormat() : 0;
         const newText = $createTextNode(text).setFormat(format);
         link.splice(0, link.getChildrenSize(), [newText]);
         newText.selectEnd();
       } else if ($isRangeSelection(selection)) {
-        if (!selection.isCollapsed() && text === target?.text) {
+        if (!selection.isCollapsed() && !isTextChanged) {
           $toggleLink(url);
           // With the words still selected, a click on the new link would not open it.
           $getSelection()?.getNodes().at(-1)?.selectEnd();
@@ -201,6 +179,14 @@ export function LinkWindow({ disabled }: { disabled: boolean }) {
         else setIsOpen(false);
       }}
     >
+      <NodeEventPlugin
+        nodeType={LinkNode}
+        eventType="click"
+        eventListener={() => {
+          // Selecting part of a link with the mouse ends in a click too.
+          if ($getSelection()?.isCollapsed()) $open();
+        }}
+      />
       <PopoverTrigger
         disabled={disabled}
         render={<ToolbarButton label="Enlace (Ctrl+K)" icon={Link01Icon} />}
@@ -213,7 +199,7 @@ export function LinkWindow({ disabled }: { disabled: boolean }) {
         className="w-80 rounded-lg p-3"
         initialFocus={() => {
           const field = formRef.current?.elements.namedItem(
-            target?.text ? "url" : "text",
+            form.getValues("text") ? "url" : "text",
           );
           return field instanceof HTMLElement ? field : true;
         }}

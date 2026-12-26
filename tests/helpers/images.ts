@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, utimes, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { db } from "@/lib/db";
@@ -65,9 +65,7 @@ export async function saveImage({
     .toBuffer({ resolveWithObject: true });
   const filename = `${randomUUID()}.webp`;
   await mkdir(mediaDir, { recursive: true });
-  const file = path.join(mediaDir, filename);
-  await writeFile(file, data);
-  await utimes(file, createdAt, createdAt);
+  await writeFile(path.join(mediaDir, filename), data);
   const [saved] = await db
     .insert(images)
     .values({

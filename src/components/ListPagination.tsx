@@ -2,10 +2,12 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { createSerializer } from "nuqs";
+import { Fragment } from "react";
 
 import {
   Pagination,
   PaginationContent,
+  PaginationEllipsis,
   PaginationItem,
   PaginationLink,
   PaginationNext,
@@ -27,30 +29,41 @@ export function ListPagination({
 
   const pageHref = (page: number) =>
     serialize(`${pathname}?${searchParams}`, { page });
+  // The first, the last, this one and its neighbours, so they fit on a phone.
+  const pages = [
+    ...new Set([1, currentPage - 1, currentPage, currentPage + 1, pageCount]),
+  ].filter((page) => page >= 1 && page <= pageCount);
 
   return (
     <Pagination className="mx-0 w-auto">
       <PaginationContent>
         <PaginationItem>
           <PaginationPrevious
-            href={pageHref(currentPage - 1)}
+            href={pageHref(Math.max(1, currentPage - 1))}
             aria-disabled={currentPage <= 1 || undefined}
             className="aria-disabled:pointer-events-none aria-disabled:text-foreground/40"
           />
         </PaginationItem>
-        {Array.from({ length: pageCount }, (_, i) => i + 1).map((page) => (
-          <PaginationItem key={page}>
-            <PaginationLink
-              href={pageHref(page)}
-              isActive={page === currentPage}
-            >
-              {page}
-            </PaginationLink>
-          </PaginationItem>
+        {pages.map((page, index) => (
+          <Fragment key={page}>
+            {page - (pages[index - 1] ?? 0) > 1 ? (
+              <PaginationItem>
+                <PaginationEllipsis />
+              </PaginationItem>
+            ) : null}
+            <PaginationItem>
+              <PaginationLink
+                href={pageHref(page)}
+                isActive={page === currentPage}
+              >
+                {page}
+              </PaginationLink>
+            </PaginationItem>
+          </Fragment>
         ))}
         <PaginationItem>
           <PaginationNext
-            href={pageHref(currentPage + 1)}
+            href={pageHref(Math.min(pageCount, currentPage + 1))}
             aria-disabled={currentPage >= pageCount || undefined}
             className="aria-disabled:pointer-events-none aria-disabled:text-foreground/40"
           />

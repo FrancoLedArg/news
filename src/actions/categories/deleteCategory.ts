@@ -1,18 +1,14 @@
 "use server";
 
-import { isDeepStrictEqual } from "node:util";
-
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { notFound } from "next/navigation";
 import { returnValidationErrors } from "next-safe-action";
 
 import { db } from "@/lib/db";
-import { comparedColumns } from "@/lib/db/comparedColumns";
 import {
   categories,
   categoryOldSlugs,
-  deletedCategories,
   postCategories,
   posts,
   postVersionCategories,
@@ -26,7 +22,7 @@ export const deleteCategory = adminActionClient
   .inputSchema(deleteCategorySchema)
   .action(async ({ parsedInput: { moveToId }, bindArgsParsedInputs: [id] }) => {
     await db.transaction(async (tx) => {
-      // No one writes a post until the end, so none is filed under either category meanwhile. Saves wait, but deleting one is rare.
+      // No one writes a post until the end, so none is filed under either category meanwhile.
       await tx.execute(sql`lock table ${posts} in exclusive mode`);
       // Locked so a rename at the same moment can't leave its new address behind.
       const found = await tx
@@ -37,14 +33,12 @@ export const deleteCategory = adminActionClient
       const deleted = found.find((category) => category.id === id);
       if (!deleted) notFound();
 
-      const using = await tx.query.posts.findMany({
-        columns: { id: true },
-        where: {
-          OR: [{ categories: { id } }, { versions: { categories: { id } } }],
-        },
-      });
       if (!moveToId) {
-        if (using.length > 0) {
+        const used = await tx.query.categories.findFirst({
+          columns: { id: true },
+          where: { id, OR: [{ posts: true }, { versions: true }] },
+        });
+        if (used) {
           returnValidationErrors(deleteCategorySchema, {
             moveToId: { _errors: ["Elija a qué categoría pasar las notas."] },
           });
@@ -58,79 +52,40 @@ export const deleteCategory = adminActionClient
           moveToId: { _errors: ["Esa categoría ya no existe. Elija otra."] },
         });
       }
+      // A post already in the chosen one keeps the row it has.
       await tx
-        .delete(postCategories)
-        .where(
-          and(
-            eq(postCategories.categoryId, id),
-            inArray(
-              postCategories.postId,
-              tx
-                .select({ id: postCategories.postId })
-                .from(postCategories)
-                .where(eq(postCategories.categoryId, moveToId)),
-            ),
-          ),
-        );
+        .insert(postCategories)
+        .select(
+          tx
+            .select({
+              postId: postCategories.postId,
+              categoryId: sql<number>`${moveToId}::integer`.as("category_id"),
+            })
+            .from(postCategories)
+            .where(eq(postCategories.categoryId, id)),
+        )
+        .onConflictDoNothing();
+      await tx.delete(postCategories).where(eq(postCategories.categoryId, id));
       await tx
-        .update(postCategories)
-        .set({ categoryId: moveToId })
-        .where(eq(postCategories.categoryId, id));
+        .insert(postVersionCategories)
+        .select(
+          tx
+            .select({
+              versionId: postVersionCategories.versionId,
+              categoryId: sql<number>`${moveToId}::integer`.as("category_id"),
+            })
+            .from(postVersionCategories)
+            .where(eq(postVersionCategories.categoryId, id)),
+        )
+        .onConflictDoNothing();
       await tx
         .delete(postVersionCategories)
-        .where(
-          and(
-            eq(postVersionCategories.categoryId, id),
-            inArray(
-              postVersionCategories.versionId,
-              tx
-                .select({ id: postVersionCategories.versionId })
-                .from(postVersionCategories)
-                .where(eq(postVersionCategories.categoryId, moveToId)),
-            ),
-          ),
-        );
-      await tx
-        .update(postVersionCategories)
-        .set({ categoryId: moveToId })
         .where(eq(postVersionCategories.categoryId, id));
-
-      // Where only the categories differed, the published version may now be the same.
-      const byId = {
-        columns: { id: true },
-        orderBy: { id: "asc" },
-      } as const;
-      const changed = await tx.query.posts.findMany({
-        columns: { id: true, ...comparedColumns },
-        with: {
-          categories: byId,
-          publishedVersion: {
-            columns: comparedColumns,
-            with: { categories: byId },
-          },
-        },
-        where: { id: { in: using.map((post) => post.id) }, hasChanges: true },
-      });
-      const same = changed.flatMap(
-        ({ id: postId, publishedVersion, ...working }) =>
-          isDeepStrictEqual(working, publishedVersion) ? [postId] : [],
-      );
-      await tx
-        .update(posts)
-        // Nobody edited them, so their last change keeps its date.
-        .set({ hasChanges: false, updatedAt: sql`${posts.updatedAt}` })
-        .where(inArray(posts.id, same));
 
       await tx
         .update(categoryOldSlugs)
         .set({ categoryId: moveToId })
         .where(eq(categoryOldSlugs.categoryId, id));
-      // Before the delete, which would take those that led to it.
-      await tx
-        .update(deletedCategories)
-        .set({ movedToId: moveToId })
-        .where(eq(deletedCategories.movedToId, id));
-      await tx.insert(deletedCategories).values({ id, movedToId: moveToId });
       await tx.delete(categories).where(eq(categories.id, id));
       await tx
         .insert(categoryOldSlugs)

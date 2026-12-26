@@ -8,7 +8,7 @@ import { Toaster } from "@/components/ui/toast";
 import { ThemeProvider } from "./_components/ThemeProvider";
 
 export const metadata: Metadata = {
-  title: "BOTICA · Administración",
+  title: { template: "%s · BOTICA", default: "BOTICA · Administración" },
 };
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {

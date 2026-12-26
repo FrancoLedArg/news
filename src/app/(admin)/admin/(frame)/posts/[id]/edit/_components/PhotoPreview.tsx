@@ -4,7 +4,6 @@ import type { Size } from "@/lib/validation/images";
 
 import { PhotoStage } from "./PhotoStage";
 
-// The whole photo in the shape of its space, with checkers where it leaves it empty.
 export function PhotoPreview({ url, shape }: { url: string; shape: Size }) {
   return (
     <>

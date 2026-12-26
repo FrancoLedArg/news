@@ -1,11 +1,12 @@
 "use server";
 
 import { and, eq, isNotNull } from "drizzle-orm";
-import { updateTag } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { returnServerError } from "next-safe-action";
 
 import { db } from "@/lib/db";
 import { posts } from "@/lib/db/schema";
+import { trashableBy } from "@/lib/db/trashableBy";
 import { authActionClient } from "@/lib/safeAction";
 import { idSchema } from "@/lib/validation/id";
 
@@ -13,33 +14,23 @@ import { idSchema } from "@/lib/validation/id";
 export const undoTrashPost = authActionClient
   .bindArgsSchemas([idSchema])
   .action(async ({ bindArgsParsedInputs: [id], ctx }) => {
-    const { user } = ctx.auth;
-    const isAdmin = user.role === "admin";
+    const [recovered] = await db
+      .update(posts)
+      .set({ trashedAt: null })
+      .where(
+        and(
+          eq(posts.id, id),
+          isNotNull(posts.trashedAt),
+          trashableBy(ctx.auth.user),
+        ),
+      )
+      .returning({ publishedVersionId: posts.publishedVersionId });
+    if (!recovered) {
+      returnServerError("Lo seleccionado ya no está en la Papelera.");
+    }
 
-    const isPublished = await db.transaction(async (tx) => {
-      const [post] = await tx
-        .select({
-          authorId: posts.authorId,
-          publishedVersionId: posts.publishedVersionId,
-        })
-        .from(posts)
-        .where(and(eq(posts.id, id), isNotNull(posts.trashedAt)))
-        .for("update");
-      // One answer for both, so an Invitado can't learn that another writer's post exists.
-      if (!post || (!isAdmin && post.authorId !== Number(user.id))) {
-        returnServerError("Lo seleccionado ya no está en la Papelera.");
-      }
-      // It would be back on the site, which only an Administrador decides.
-      if (!isAdmin && post.publishedVersionId) {
-        returnServerError(
-          "Solo un Administrador puede volver a publicar una nota.",
-        );
-      }
-
-      await tx.update(posts).set({ trashedAt: null }).where(eq(posts.id, id));
-      return post.publishedVersionId !== null;
-    });
-
-    updateTag("posts");
-    if (isPublished) updateTag("categories");
+    if (recovered.publishedVersionId) {
+      updateTag("posts");
+      updateTag("categories");
+    } else refresh();
   });

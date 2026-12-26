@@ -95,7 +95,11 @@ export function LoginForm() {
   const { getValues, handleSubmit, resetField, trigger } = methods;
 
   async function goToCodeStep() {
-    if (!(await trigger("email", { shouldFocus: true }))) return;
+    const isValid = await trigger("email", {
+      shouldFocus: true,
+      shouldTouch: true,
+    });
+    if (!isValid) return;
     startTransition(() =>
       dispatch({ type: "sendCode", email: getValues("email") }),
     );

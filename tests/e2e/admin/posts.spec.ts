@@ -157,6 +157,7 @@ test("search finds titles without minding accents, capitals or symbols, and stay
   await page.goto("/posts");
   const search = page.getByRole("searchbox", { name: "Buscar notas" });
 
+  await expect(search).toBeEnabled();
   await search.pressSequentially("POLITICA");
   await expect(page).toHaveURL("/posts?q=POLITICA");
   await expect(titles(page)).toHaveText(["Política de precios"]);
@@ -174,7 +175,7 @@ test("search finds titles without minding accents, capitals or symbols, and stay
   await expect(titles(page)).toHaveCount(2);
 });
 
-test("the search can be typed in only once it searches", async ({
+test("while the page starts, the search shows what the address searches and takes no typing", async ({
   context,
   page,
 }) => {
@@ -189,31 +190,17 @@ test("the search can be typed in only once it searches", async ({
     await pageStarts;
     await route.continue();
   });
-  await page.goto("/posts", { waitUntil: "commit" });
+  await page.goto("/posts?q=poli", { waitUntil: "commit" });
   const search = page.getByRole("searchbox", { name: "Buscar notas" });
 
-  const typing = search.pressSequentially("POLITICA");
-  await expect(titles(page)).toHaveText(["Lluvia", "Política de precios"]);
-  startPage();
-  await typing;
-
-  await expect(page).toHaveURL("/posts?q=POLITICA");
-  await expect(search).toHaveValue("POLITICA");
-  await expect(titles(page)).toHaveText(["Política de precios"]);
-});
-
-test("while the page starts, the search shows what the address searches", async ({
-  context,
-  page,
-}) => {
-  await logInBrowser(context, "buscar-al-cargar", "admin");
-  await page.route("**/_next/static/**/*.js", (route) => route.abort());
-
-  await page.goto("/posts?q=poli", { waitUntil: "commit" });
-
-  const search = page.getByPlaceholder("Buscar por título");
   await expect(search).toHaveValue("poli");
   await expect(search).toBeDisabled();
+  startPage();
+  await expect(search).toBeEnabled();
+  await search.fill("lluvia");
+
+  await expect(page).toHaveURL("/posts?q=lluvia");
+  await expect(titles(page)).toHaveText(["Lluvia"]);
 });
 
 test("Filtros picks a state, several categories and several authors, in the address, and the button counts them", async ({
@@ -394,6 +381,19 @@ test("Ordenar sorts by creation date, and looks active away from Más recientes"
   await expect(page).toHaveURL("/posts?order=oldest");
   await expect(titles(page)).toHaveText(["Bueno", "Ciudad", "árbol caído"]);
   await expect(sort).toHaveAttribute("data-active");
+
+  await page.goto("/");
+  await page
+    .getByRole("navigation", { name: "Menú" })
+    .getByRole("link", { name: "Notas" })
+    .click();
+  await sort.click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL("/");
+  await page.goForward();
+  await expect(sort).toBeVisible();
+  await expect(page.getByRole("menu")).toHaveCount(0);
 });
 
 test("20 posts fit on a page, and the pages keep the filters", async ({
@@ -419,10 +419,57 @@ test("20 posts fit on a page, and the pages keep the filters", async ({
   await pages.getByRole("link", { name: "2" }).click();
   await expect(page).toHaveURL("/posts?state=published&page=2");
   await expect(titles(page)).toHaveText(["Nota 03", "Nota 02", "Nota 01"]);
+  // Off at the last page, and Enter on it stays there.
+  await expect(
+    pages.getByRole("link", { name: "Página siguiente" }),
+  ).toHaveAttribute("href", "/posts?state=published&page=2");
 
   await page.getByRole("searchbox", { name: "Buscar notas" }).fill("nota 1");
   await expect(page).toHaveURL("/posts?state=published&q=nota+1");
   await expect(titles(page)).toHaveCount(10);
+});
+
+test("many pages fit their frame, and each one opens at its top", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "muchas-paginas", "admin");
+  await db.insert(posts).values(
+    Array.from({ length: 600 }, (_, i) => ({
+      authorId: Number(admin.id),
+      title: `Nota ${i}`,
+    })),
+  );
+  const next = page.getByRole("link", { name: "Página siguiente" });
+  const rows = page.getByRole("link", { name: /^Nota \d+$/ });
+
+  for (const width of [390, 768, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const number of [1, 15, 30]) {
+      await page.goto(`/posts?page=${number}`);
+      // How far it sticks out of the list's foot, which the frame clips.
+      const cut = await next.evaluate((link) => {
+        const foot = link.closest("nav")!.parentElement!;
+        return (
+          link.getBoundingClientRect().right -
+          foot.getBoundingClientRect().right
+        );
+      });
+      expect(cut, `page ${number} at ${width} px`).toBeLessThanOrEqual(0);
+    }
+  }
+
+  // On a phone the page scrolls, and on a laptop the rows do.
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/posts");
+    await expect(rows).toHaveCount(20);
+    await rows.last().scrollIntoViewIfNeeded();
+    await next.click();
+
+    await expect(page).toHaveURL("/posts?page=2");
+    await expect(rows.first(), `at ${width} px`).toBeInViewport({ ratio: 1 });
+  }
 });
 
 test("a search from page 2 leaves that page, even on a busy computer", async ({
@@ -542,6 +589,9 @@ test("on a phone the rows are cards with the author's first name", async ({
   await expect(
     page.getByRole("listitem").filter({ hasText: "Corte de agua" }),
   ).toHaveText("Corte de aguaSin categoríasPublicadatarjetas · 2 mar 2025");
+  // A tablet with the menu open has no room for the table either.
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await expect(page.getByRole("table")).toBeHidden();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,

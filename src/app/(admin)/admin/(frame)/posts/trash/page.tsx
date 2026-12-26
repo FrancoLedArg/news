@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+
 import { ListHeader } from "@/components/ListHeader";
 import { getTrashedPosts } from "@/data/posts";
 import { requireAuth } from "@/lib/auth/requireAuth";
@@ -5,6 +7,8 @@ import { shortDate } from "@/utils/shortDate";
 
 import { EmptyTrashButton } from "./_components/EmptyTrashButton";
 import { TrashTable } from "./_components/TrashTable";
+
+export const metadata: Metadata = { title: "Papelera" };
 
 export default async function TrashPage() {
   const session = await requireAuth();

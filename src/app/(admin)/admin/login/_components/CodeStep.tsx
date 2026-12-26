@@ -55,6 +55,9 @@ export function CodeStep({
               maxLength={6}
               pattern={REGEXP_ONLY_DIGITS}
               aria-invalid={fieldState.invalid}
+              aria-describedby={
+                fieldState.error ? `${field.name}-error` : undefined
+              }
               containerClassName="w-full"
             >
               <InputOTPGroup className="grid w-full grid-cols-6 gap-2 *:data-[slot=input-otp-slot]:rounded-lg *:data-[slot=input-otp-slot]:border">
@@ -67,7 +70,10 @@ export function CodeStep({
                 ))}
               </InputOTPGroup>
             </InputOTP>
-            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            <FieldError
+              id={`${field.name}-error`}
+              errors={[fieldState.error]}
+            />
             {notice && (
               <FieldDescription role="status">{notice}</FieldDescription>
             )}

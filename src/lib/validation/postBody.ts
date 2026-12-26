@@ -3,7 +3,8 @@ import * as z from "zod";
 import { captionMaxLength, imageSchema, type SavedImage } from "./images";
 import { text } from "./text";
 
-const maxLength = 100_000;
+export const bodyMaxLength = 100_000;
+export const bodyLengthError = "El texto puede tener hasta 100.000 caracteres.";
 const maxSize = 1_000_000;
 
 const captionError = `El epígrafe de una foto puede tener hasta ${captionMaxLength} caracteres.`;
@@ -26,9 +27,6 @@ const networks = {
   Facebook: /^(?:(?:www|m|web|[a-z]{2}-[a-z]{2})\.)?facebook\.com$|^fb\.watch$/,
 };
 
-// Pages of theirs that send whoever opens them to any other site, also when written with codes for letters.
-const wayOut = /^\/+(?:l\.php|redirect)(?![\w.-])|%(?:2e|[4-7][0-9a-f])/i;
-
 // The network a video's or a post's link belongs to, and the link as every browser reads it: over https, which can be left out.
 export function findEmbed(typed: string) {
   const address = typed.trim().replace(/^(?:https?:\/\/)?/i, "https://");
@@ -36,11 +34,11 @@ export function findEmbed(typed: string) {
   if (/\s/.test(address)) return null;
   const { data: url } = webAddressSchema.safeParse(address);
   if (!url) return null;
-  const { host, pathname } = new URL(url);
+  const { host } = new URL(url);
   const network = (Object.keys(networks) as (keyof typeof networks)[]).find(
     (name) => networks[name].test(host),
   );
-  return network && !wayOut.test(pathname) ? { url, network } : null;
+  return network ? { url, network } : null;
 }
 
 const textNode = z.object({
@@ -89,7 +87,6 @@ const blockNode = z.discriminatedUnion("type", [
   }),
   // The cards. They are saved as staff left them: only publishing asks for complete ones.
   z.object({
-    // Lexical has a "quote" of its own.
     type: z.literal("quote-card"),
     text: text.default(""),
     author: text.default(""),
@@ -139,7 +136,7 @@ function countCharacters(block: Block) {
   }
 }
 
-// A post's text as Lexical writes it, with only what the site shows. What Lexical leaves out because it is the default is filled in, so the same text is always stored the same way.
+// What Lexical leaves out as default is filled in, so the same text is always stored the same way.
 export const postBodySchema = z
   .object({
     root: z.object({
@@ -153,8 +150,8 @@ export const postBodySchema = z
       root.children.reduce(
         (length, block) => length + countCharacters(block),
         0,
-      ) <= maxLength,
-    { error: "El texto puede tener hasta 100.000 caracteres." },
+      ) <= bodyMaxLength,
+    { error: bodyLengthError },
   )
   .refine(
     ({ root }) =>

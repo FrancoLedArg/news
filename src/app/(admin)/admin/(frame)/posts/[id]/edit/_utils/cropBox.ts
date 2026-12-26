@@ -1,8 +1,4 @@
-import {
-  heightInShape,
-  type PhotoValues,
-  type Size,
-} from "@/lib/validation/images";
+import type { PhotoValues, Size } from "@/lib/validation/images";
 
 export function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
@@ -33,7 +29,7 @@ export function cropPixels(
 ) {
   const box = cropBox(photo, shape, view);
   const width = Math.max(1, Math.floor(box.width));
-  const height = heightInShape(width, shape);
+  const height = Math.max(1, Math.round((width * shape.height) / shape.width));
   return {
     left: Math.min(Math.round(box.left), photo.width - width),
     top: Math.min(Math.round(box.top), photo.height - height),

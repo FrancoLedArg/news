@@ -1,10 +1,11 @@
+import type { Metadata } from "next";
 import { Delete02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { ListFooter } from "@/components/ListFooter";
 import { ListHeader } from "@/components/ListHeader";
-import { ListPagination } from "@/components/ListPagination";
 import { PostsTable } from "@/components/PostsTable";
 import { SearchField } from "@/components/SearchField";
 import { buttonVariants } from "@/components/ui/button";
@@ -19,12 +20,13 @@ import { getCategoryOptions } from "@/data/categories";
 import { getPostsList } from "@/data/posts";
 import { getAuthorOptions } from "@/data/staff";
 import { requireAuth } from "@/lib/auth/requireAuth";
-import { cn } from "@/lib/utils";
 
 import { NewPostButton } from "./_components/NewPostButton";
 import { PostFilters } from "./_components/PostFilters";
 import { PostOrder } from "./_components/PostOrder";
 import { loadPostsSearchParams } from "./_utils/searchParams";
+
+export const metadata: Metadata = { title: "Notas" };
 
 export default async function PostsPage({
   searchParams,
@@ -50,7 +52,7 @@ export default async function PostsPage({
       <ListHeader title="Notas">
         <Link
           href="/posts/trash"
-          className={cn(buttonVariants({ variant: "outline" }))}
+          className={buttonVariants({ variant: "outline" })}
         >
           <HugeiconsIcon
             icon={Delete02Icon}
@@ -95,18 +97,17 @@ export default async function PostsPage({
           </Empty>
         ) : (
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border">
-            <div className="min-h-0 flex-1 overflow-auto [&_[data-slot=table-container]]:overflow-visible">
+            {/* Each page of rows has its own box, so it opens at its top. */}
+            <div
+              key={filters.page}
+              className="min-h-0 flex-1 overflow-auto [&_[data-slot=table-container]]:overflow-visible"
+            >
               <PostsTable posts={rows} showAuthor={isAdmin} />
             </div>
-            <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 border-t bg-muted px-4 py-1.5 type-body-sm text-muted-foreground">
-              <p>
-                {matchCount === total ? total : `${matchCount} de ${total}`}{" "}
-                {total === 1 ? "nota" : "notas"}
-              </p>
-              {pageCount > 1 ? (
-                <ListPagination page={filters.page} pageCount={pageCount} />
-              ) : null}
-            </div>
+            <ListFooter page={filters.page} pageCount={pageCount}>
+              {matchCount === total ? total : `${matchCount} de ${total}`}{" "}
+              {total === 1 ? "nota" : "notas"}
+            </ListFooter>
           </div>
         )}
       </div>

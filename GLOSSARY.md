@@ -43,7 +43,7 @@ A frozen copy of a post, with its categories and cover image, made each time it 
 _Avoid_: Revision, snapshot, history entry
 
 **Trash** (_papelera_):
-Where staff send the posts and blocks they delete. Nothing leaves it by itself: staff restore what is in it, or delete it forever, a few at a time or by emptying it. A restored post comes back as a draft. A guest's trash holds only their own posts.
+Where staff send the posts and blocks they delete. Nothing leaves it by itself: staff restore what is in it, or delete it forever, a few at a time or by emptying it. A restored post comes back as a draft. A guest's trash holds only their own posts, and none that was published when it was sent there.
 _Avoid_: Bin, recycle bin, basura, deleted
 
 **Summary** (_bajada_):

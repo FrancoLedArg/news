@@ -1,4 +1,4 @@
-import { updateTag } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/lib/db";
@@ -12,12 +12,12 @@ import { saveStaff } from "../../../tests/helpers/testAuth";
 import { trashPost } from "./trashPost";
 
 vi.mock("next/headers", () => import("../../../tests/helpers/nextRequest"));
-vi.mock("next/cache", () => ({ updateTag: vi.fn() }));
+vi.mock("next/cache", () => ({ refresh: vi.fn(), updateTag: vi.fn() }));
 
 beforeEach(async () => {
   await db.delete(posts);
   await db.delete(user);
-  vi.mocked(updateTag).mockClear();
+  vi.clearAllMocks();
 });
 
 describe("trashPost", () => {
@@ -53,7 +53,8 @@ describe("trashPost", () => {
     expect(await trashPost(id)).toEqual({});
 
     expect((await readPost(id)).trashedAt).toBeInstanceOf(Date);
-    expect(vi.mocked(updateTag).mock.calls).toEqual([["posts"]]);
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(updateTag).not.toHaveBeenCalled();
   });
 
   it.each(["published", "changes"] as const)(
@@ -68,21 +69,21 @@ describe("trashPost", () => {
       const before = await readPost(id);
 
       expect(await trashPost(id)).toEqual({
-        serverError: "Solo un Administrador puede eliminar una nota publicada.",
+        serverError: "La nota ya no existe o ya está publicada.",
       });
       expect(await readPost(id)).toEqual(before);
       expect(updateTag).not.toHaveBeenCalled();
     },
   );
 
-  it("answers an Invitado on another writer's draft as if it didn't exist", async () => {
+  it("answers an Invitado the same on another writer's draft", async () => {
     await logInToRequest("invitado@botica.test", "guest");
     const other = await saveStaff("invitada@botica.test", "guest");
     const { id } = await savePost({ authorId: other.id });
     const before = await readPost(id);
 
     expect(await trashPost(id)).toEqual({
-      serverError: "La nota ya no existe.",
+      serverError: "La nota ya no existe o ya está publicada.",
     });
     expect(await readPost(id)).toEqual(before);
     expect(updateTag).not.toHaveBeenCalled();

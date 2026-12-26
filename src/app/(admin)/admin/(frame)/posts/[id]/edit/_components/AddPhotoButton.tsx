@@ -2,7 +2,6 @@ import { Image01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { ComponentProps } from "react";
 
-// The place of a photo that is not there yet.
 export function AddPhotoButton({
   children,
   ...button
@@ -10,7 +9,7 @@ export function AddPhotoButton({
   return (
     <button
       type="button"
-      className="flex h-40 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-dashed border-foreground/20 bg-card type-label text-muted-foreground hover:border-foreground/40 hover:text-foreground data-missing:border-destructive-edge"
+      className="flex h-40 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-dashed border-foreground/20 bg-card type-label text-muted-foreground hover:border-foreground/40 hover:text-foreground data-missing:border-destructive-edge off:cursor-not-allowed off:opacity-40"
       {...button}
     >
       <HugeiconsIcon

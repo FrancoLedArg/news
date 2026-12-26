@@ -1,9 +1,9 @@
 import { isDeepStrictEqual } from "node:util";
 
 import { and, eq, inArray, isNull, notInArray } from "drizzle-orm";
-import { headers } from "next/headers";
 
-import { auth } from "@/lib/auth";
+import { withPhotos } from "@/data/images";
+import { getRouteSession } from "@/lib/auth/getRouteSession";
 import { db } from "@/lib/db";
 import { comparedColumns } from "@/lib/db/comparedColumns";
 import { images, postCategories, posts } from "@/lib/db/schema";
@@ -11,19 +11,12 @@ import { idSchema } from "@/lib/validation/id";
 import type { PostBody } from "@/lib/validation/postBody";
 import { autosaveSchema, type SaveAnswer } from "@/lib/validation/posts";
 
-// Not a server action: Next sends those to the page on screen, and this save can outlive its page.
 export async function PATCH(
   request: Request,
   { params }: RouteContext<"/api/posts/[id]">,
 ) {
-  const origin = request.headers.get("origin");
-  const authContext = await auth.$context;
-  if (!origin || !authContext.isTrustedOrigin(origin)) {
-    return new Response(null, { status: 403 });
-  }
-
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) return new Response(null, { status: 401 });
+  const session = await getRouteSession(request);
+  if (session instanceof Response) return session;
 
   const { data: id } = idSchema.safeParse((await params).id);
   if (!id) return new Response(null, { status: 404 });
@@ -56,41 +49,37 @@ export async function PATCH(
     // One answer for both, so an Invitado can't learn that another writer's post exists.
     if (!saved || !isAllowed) return null;
 
-    // A category deleted since it was picked stands for the one its posts went to, if any.
-    const deleted = await tx.query.deletedCategories.findMany({
-      columns: { id: true, movedToId: true },
+    const byId = {
+      columns: { id: true },
+      orderBy: { id: "asc" },
+    } as const;
+    const sent = await tx.query.categories.findMany({
+      ...byId,
       where: { id: { in: values.categoryIds } },
     });
-    const movedTo = new Map(deleted.map((row) => [row.id, row.movedToId]));
-    const existing = await tx.query.categories.findMany({
-      columns: { id: true },
-      where: {
-        id: {
-          in: values.categoryIds.map(
-            (categoryId) => movedTo.get(categoryId) ?? categoryId,
-          ),
-        },
-      },
-      orderBy: { id: "asc" },
-    });
-    const categoryIds = existing.map((category) => category.id);
+    // One is gone: the post keeps those it has, which a deletion may have moved.
+    const kept =
+      sent.length === new Set(values.categoryIds).size
+        ? sent
+        : await tx.query.categories.findMany({
+            ...byId,
+            where: { posts: { id } },
+          });
+    const categoryIds = kept.map((category) => category.id);
 
     // Nor a photo deleted since; the lock keeps the night clean-up from deleting one before it is saved.
     const sentPhotoIds = body.root.children.flatMap((block) =>
       block.type === "photo" && block.image ? [block.image.id] : [],
     );
     if (cover) sentPhotoIds.push(cover.id);
-    const photos =
-      sentPhotoIds.length === 0
-        ? []
-        : await tx
-            .select({ id: images.id, filename: images.filename })
-            .from(images)
-            .where(inArray(images.id, sentPhotoIds))
-            .orderBy(images.id)
-            .for("key share");
+    const photos = await tx
+      .select({ id: images.id, filename: images.filename })
+      .from(images)
+      .where(inArray(images.id, sentPhotoIds))
+      .orderBy(images.id)
+      .for("key share");
     const filenames = new Map(photos.map(({ id, filename }) => [id, filename]));
-    const refusedPhotos = new Set<number>();
+    let isPhotoRefused = false;
     const storedBody: PostBody = {
       root: {
         ...body.root,
@@ -99,7 +88,7 @@ export async function PATCH(
           const { image, ...card } = block;
           const isRefused =
             image !== null && filenames.get(image.id) !== image.filename;
-          if (isRefused) refusedPhotos.add(image.id);
+          if (isRefused) isPhotoRefused = true;
           return { ...card, imageId: isRefused ? null : (image?.id ?? null) };
         }),
       },
@@ -115,23 +104,13 @@ export async function PATCH(
         where: { id: saved.publishedVersionId },
       }));
 
-    // A cover refused leaves the one the post has, unless that is the one refused.
+    // One refused leaves the cover the post has.
     const isCoverRefused =
       cover !== null && filenames.get(cover.id) !== cover.filename;
-    const keptCover =
-      isCoverRefused && saved.coverImageId && saved.coverImageId !== cover.id
-        ? await tx.query.images.findFirst({
-            columns: { id: true, filename: true, alt: true },
-            where: { id: saved.coverImageId },
-          })
-        : undefined;
-
     const content = {
       title,
       summary,
-      coverImageId: isCoverRefused
-        ? (keptCover?.id ?? null)
-        : (cover?.id ?? null),
+      coverImageId: isCoverRefused ? saved.coverImageId : (cover?.id ?? null),
       caption,
       body: storedBody,
     };
@@ -166,11 +145,18 @@ export async function PATCH(
         .onConflictDoNothing();
     }
     const answer: SaveAnswer = {};
-    if (refusedPhotos.size > 0) answer.refusedPhotos = [...refusedPhotos];
+    if (isPhotoRefused) answer.body = await withPhotos(tx, storedBody);
     if (values.categoryIds.some((sent) => !categoryIds.includes(sent))) {
       answer.categoryIds = categoryIds;
     }
-    if (isCoverRefused) answer.cover = keptCover ?? null;
+    if (isCoverRefused) {
+      const stored = await tx.query.posts.findFirst({
+        columns: { id: true },
+        with: { cover: { columns: { id: true, filename: true, alt: true } } },
+        where: { id },
+      });
+      answer.cover = stored?.cover ?? null;
+    }
     return answer;
   });
 

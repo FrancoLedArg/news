@@ -22,7 +22,6 @@ type Row = {
   updatedAt: Date;
 };
 
-// A table, and on a phone a list.
 export function PostsTable({
   posts,
   showAuthor,
@@ -33,14 +32,15 @@ export function PostsTable({
   const now = new Date();
 
   return (
-    <>
-      <Table className="table-fixed max-md:hidden">
+    // The frame's width decides, not the screen's: the menu takes some of it.
+    <div className="@container">
+      <Table className="table-fixed @max-2xl:hidden">
         <TableHeader className="sticky top-0 z-10 bg-background">
           <TableRow className="hover:bg-transparent">
             <TableHead className="w-24">Foto</TableHead>
             <TableHead>Título</TableHead>
             {showAuthor ? (
-              <TableHead className="w-40 max-lg:hidden">Autor</TableHead>
+              <TableHead className="w-40 @max-3xl:hidden">Autor</TableHead>
             ) : null}
             <TableHead className="w-36">Estado</TableHead>
             <TableHead className="w-32">Último cambio</TableHead>
@@ -57,7 +57,7 @@ export function PostsTable({
                 <CategoryNames categories={post.categories} />
               </TableCell>
               {showAuthor ? (
-                <TableCell className="truncate text-foreground-soft max-lg:hidden">
+                <TableCell className="truncate text-foreground-soft @max-3xl:hidden">
                   {post.author.name}
                 </TableCell>
               ) : null}
@@ -71,7 +71,7 @@ export function PostsTable({
           ))}
         </TableBody>
       </Table>
-      <ul className="divide-y divide-rule md:hidden">
+      <ul className="divide-y divide-rule @2xl:hidden">
         {posts.map((post) => (
           <li
             key={post.id}
@@ -92,6 +92,6 @@ export function PostsTable({
           </li>
         ))}
       </ul>
-    </>
+    </div>
   );
 }

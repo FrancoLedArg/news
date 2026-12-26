@@ -58,10 +58,7 @@ export function PostForm({
         canPublish={isAdmin}
       >
         {/* Off until the form listens: what is typed before that is lost. */}
-        <FieldSet
-          disabled={!form.formState.isReady}
-          className="contents disabled:[&_button]:cursor-not-allowed disabled:[&_button]:opacity-40"
-        >
+        <FieldSet disabled={!form.formState.isReady} className="contents">
           <div className="border-b px-4 py-2 sm:px-8 lg:hidden">
             <PostPanelSheet
               categoryOptions={categoryOptions}

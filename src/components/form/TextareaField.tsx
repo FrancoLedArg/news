@@ -2,14 +2,12 @@
 
 import { useId } from "react";
 import {
-  get,
   useFormContext,
-  useFormState,
-  useWatch,
   type FieldPath,
   type FieldValues,
 } from "react-hook-form";
 
+import { CharacterCount } from "@/components/form/CharacterCount";
 import {
   Field,
   FieldDescription,
@@ -19,7 +17,6 @@ import {
 import {
   InputGroup,
   InputGroupAddon,
-  InputGroupText,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
 import { useFieldError } from "@/hooks/useFieldError";
@@ -36,14 +33,8 @@ export function TextareaField<T extends FieldValues>({
   maxLength: number;
 }) {
   const id = useId();
-  const { control, register } = useFormContext<T>();
-  const { defaultValues } = useFormState<T>({ name });
+  const { register } = useFormContext<T>();
   const error = useFieldError<T>(name);
-  const length = useWatch({
-    control,
-    name,
-    compute: (value: string) => value.trim().length,
-  });
 
   return (
     <Field data-invalid={!!error}>
@@ -51,7 +42,6 @@ export function TextareaField<T extends FieldValues>({
       <InputGroup>
         <InputGroupTextarea
           {...register(name)}
-          defaultValue={get(defaultValues, name)}
           id={id}
           aria-invalid={!!error}
           aria-describedby={
@@ -61,13 +51,15 @@ export function TextareaField<T extends FieldValues>({
           }
         />
         <InputGroupAddon align="block-end">
-          <InputGroupText id={`${id}-count`} className="tabular-nums">
-            {length} / {maxLength}
-          </InputGroupText>
+          <CharacterCount<T>
+            id={`${id}-count`}
+            name={name}
+            maxLength={maxLength}
+          />
         </InputGroupAddon>
       </InputGroup>
       <FieldDescription id={`${id}-help`}>{help}</FieldDescription>
-      {error ? <FieldError id={`${id}-error`} errors={[error]} /> : null}
+      <FieldError id={`${id}-error`} errors={[error]} />
     </Field>
   );
 }

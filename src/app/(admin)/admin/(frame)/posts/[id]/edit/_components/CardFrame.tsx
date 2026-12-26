@@ -4,7 +4,7 @@ import { Delete02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { useLexicalNodeSelection } from "@lexical/react/useLexicalNodeSelection";
-import { $getNodeByKey, type NodeKey } from "lexical";
+import { $getNodeByKey, DELETE_CHARACTER_COMMAND, type NodeKey } from "lexical";
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -26,11 +26,13 @@ export function CardFrame({
   const [isSelected] = useLexicalNodeSelection(nodeKey);
   const { label, icon } = cardKinds[type];
 
+  // As the Delete key does with the card selected.
   function remove() {
     editor.update(() => {
       const card = $getNodeByKey(nodeKey);
-      card?.selectNext(0, 0);
-      card?.remove();
+      if (!card) return;
+      $selectCard(card);
+      editor.dispatchCommand(DELETE_CHARACTER_COMMAND, false);
     });
     editor.focus();
   }

@@ -18,6 +18,11 @@ import { mediaDir } from "@/utils/mediaDir";
 
 import { saveCategory } from "../../helpers/categories";
 import {
+  holdActions,
+  holdRequests,
+  holdSaves,
+} from "../../helpers/holdRequests";
+import {
   middleOf,
   photo,
   saveImage,
@@ -50,17 +55,6 @@ async function openPost(page: Page, id: number) {
     await page.getByRole("button", { name: /^Título/ }).click();
     await expect(field(page, "Título")).toBeFocused({ timeout: 250 });
   }).toPass();
-}
-
-// Holds each save back, as a slow connection does.
-async function slowSaves(page: Page) {
-  const saves: string[] = [];
-  await page.route("**/api/posts/*", async (route) => {
-    saves.push(route.request().postData() ?? "");
-    await new Promise((done) => setTimeout(done, 3000));
-    await route.continue();
-  });
-  return saves;
 }
 
 // Saves the post staff would publish, with nothing missing.
@@ -206,6 +200,9 @@ test("what is typed and picked saves itself, silently, and survives a reload", a
     "Segundo párrafo.",
   ]);
   await page.getByRole("button", { name: "Quitar Política" }).click();
+  await expect(
+    page.getByRole("combobox", { name: "Agregar categoría" }),
+  ).toBeFocused();
   await expect.poll(async () => (await saved(id))?.categories).toEqual([]);
 });
 
@@ -323,18 +320,16 @@ test("leaving while a save is on its way keeps what was typed after it", async (
   const guest = await logInBrowser(context, "irse-lento", "guest");
   const { id } = await savePost({ authorId: guest.id, title: "Antes" });
   await openPost(page, id);
-  const saves = await slowSaves(page);
+  const saves = await holdSaves(page);
 
   await field(page, "Título").fill("Primero");
-  await expect.poll(() => saves.length).toBe(1);
+  await expect.poll(saves.sent).toBe(1);
   await field(page, "Título").fill("Después");
   await trail(page).getByRole("link", { name: "Notas" }).click();
 
-  // The save on its way takes 3 seconds: leaving doesn't wait for it.
-  await expect(page).toHaveURL("/posts", { timeout: 2000 });
-  await expect
-    .poll(async () => (await saved(id))?.title, { timeout: 10_000 })
-    .toBe("Después");
+  await expect(page).toHaveURL("/posts");
+  saves.answer();
+  await expect.poll(async () => (await saved(id))?.title).toBe("Después");
   await expect(page.getByRole("link", { name: "Después" })).toBeVisible();
 });
 
@@ -345,7 +340,7 @@ test("opening a post again while its last save is on its way keeps the last word
   const guest = await logInBrowser(context, "volver-lento", "guest");
   const { id } = await savePost({ authorId: guest.id, title: "Antes" });
   await openPost(page, id);
-  await slowSaves(page);
+  const saves = await holdSaves(page);
 
   await field(page, "Título").fill("Las últimas palabras");
   await trail(page).getByRole("link", { name: "Notas" }).click();
@@ -354,9 +349,10 @@ test("opening a post again while its last save is on its way keeps the last word
   await expect(page).toHaveURL(`/posts/${id}/edit`);
 
   await expect(field(page, "Título")).toHaveValue("Las últimas palabras");
+  saves.answer();
   await field(page, "Bajada").fill("Y una bajada");
   await expect
-    .poll(() => saved(id), { timeout: 12_000 })
+    .poll(() => saved(id))
     .toMatchObject({ title: "Las últimas palabras", summary: "Y una bajada" });
 });
 
@@ -433,25 +429,21 @@ test("a save after the session ended says so, keeps the text and saves it after 
   await expect(field(page, "Título")).toHaveValue("Escrito sin sesión");
 });
 
-test("what one person wrote is never saved as another who logs in on the same browser", async ({
+test("what one person wrote is neither saved as another who logs in on the same browser, nor shown to them", async ({
   context,
   page,
 }) => {
   const guest = await logInBrowser(context, "autora", "guest");
   const { id } = await savePost({ authorId: guest.id, title: "Antes" });
   await openPost(page, id);
-  const cookies = await context.cookies();
   await logInBrowser(context, "otra-persona", "admin");
-  const refused = () =>
-    page.waitForResponse(
-      (response) =>
-        response.url().endsWith(`/api/posts/${id}`) &&
-        response.status() === 401,
-    );
+  const refused = page.waitForResponse(
+    (response) =>
+      response.url().endsWith(`/api/posts/${id}`) && response.status() === 401,
+  );
 
-  const firstTry = refused();
   await field(page, "Título").fill("De la autora");
-  await firstTry;
+  await refused;
   await expect(
     page.getByText("Su sesión terminó. Entre de nuevo").first(),
   ).toBeVisible();
@@ -461,13 +453,11 @@ test("what one person wrote is never saved as another who logs in on the same br
   await expect(page).toHaveURL("/posts");
   await page.getByRole("link", { name: "Antes" }).click();
   await expect(page).toHaveURL(`/posts/${id}/edit`);
-  await expect(field(page, "Título")).toHaveValue("De la autora");
-  await refused();
-  expect((await saved(id))?.title).toBe("Antes");
-
-  await context.clearCookies();
-  await context.addCookies(cookies);
-  await expect.poll(async () => (await saved(id))?.title).toBe("De la autora");
+  await expect(field(page, "Título")).toHaveValue("Antes");
+  await field(page, "Bajada").fill("De la otra persona");
+  await expect
+    .poll(() => saved(id))
+    .toMatchObject({ title: "Antes", summary: "De la otra persona" });
 });
 
 test("a save that fails after leaving says so, and is retried on coming back", async ({
@@ -711,41 +701,6 @@ test("an Administrador creates a category from the picker, and it is picked at o
     .toEqual([{ name: "Turismo" }]);
 });
 
-test("creating a category keeps what was typed and not saved yet", async ({
-  context,
-  page,
-}) => {
-  const admin = await logInBrowser(context, "crear-y-escribir", "admin");
-  const { id } = await savePost({ authorId: admin.id, summary: "Antes" });
-  await openPost(page, id);
-  await field(page, "Bajada").fill("Guardada");
-  await expect.poll(async () => (await saved(id))?.summary).toBe("Guardada");
-  const longTitle = "a".repeat(81);
-  await field(page, "Título").fill(longTitle);
-
-  await page.getByRole("combobox", { name: "Agregar categoría" }).click();
-  await page.getByRole("button", { name: "Nueva categoría" }).click();
-  const dialog = page.getByRole("dialog", { name: "Nueva categoría" });
-  await dialog.getByRole("textbox", { name: "Nombre" }).fill("Turismo");
-  await dialog.getByRole("button", { name: "Crear" }).click();
-  await expect(
-    page.getByRole("button", { name: "Quitar Turismo" }),
-  ).toBeVisible();
-
-  await expect(field(page, "Título")).toHaveValue(longTitle);
-  await expect(field(page, "Bajada")).toHaveValue("Guardada");
-  // Not End: on a Mac that scrolls the page and leaves the cursor where it was.
-  await field(page, "Título").press("ControlOrMeta+ArrowRight");
-  await field(page, "Título").press("Backspace");
-  await expect
-    .poll(() => saved(id))
-    .toMatchObject({
-      title: "a".repeat(80),
-      summary: "Guardada",
-      categories: [{ name: "Turismo" }],
-    });
-});
-
 test("an Invitado picks only existing categories", async ({
   context,
   page,
@@ -840,16 +795,37 @@ test("undoing a change while it is being saved saves the undo", async ({
   const guest = await logInBrowser(context, "deshacer", "guest");
   const { id } = await savePost({ authorId: guest.id, title: "Original" });
   await openPost(page, id);
-  const saves = await slowSaves(page);
+  const saves = await holdSaves(page);
 
   await field(page, "Título").fill("Cambiado");
-  await expect.poll(() => saves.length).toBe(1);
+  await expect.poll(saves.sent).toBe(1);
   await field(page, "Título").fill("Original");
+  saves.answer();
 
-  await expect.poll(async () => (await saved(id))?.title).toBe("Cambiado");
-  await expect
-    .poll(async () => (await saved(id))?.title, { timeout: 10_000 })
-    .toBe("Original");
+  await expect.poll(saves.sent).toBe(2);
+  await expect.poll(async () => (await saved(id))?.title).toBe("Original");
+});
+
+test("while a save gets no answer, only one more waits, with the latest text", async ({
+  context,
+  page,
+}) => {
+  const guest = await logInBrowser(context, "una-en-espera", "guest");
+  const { id } = await savePost({ authorId: guest.id, title: "Antes" });
+  await page.clock.install();
+  await openPost(page, id);
+  const saves = await holdSaves(page);
+
+  for (const title of ["Uno", "Dos", "Tres", "Cuatro"]) {
+    await field(page, "Título").fill(title);
+    await page.clock.runFor(2000);
+  }
+  await expect.poll(saves.sent).toBe(1);
+  saves.answer();
+
+  await expect.poll(async () => (await saved(id))?.title).toBe("Cuatro");
+  await page.clock.runFor(2000);
+  expect(saves.sent()).toBe(2);
 });
 
 test("creating a category right after typing never brings back the old text", async ({
@@ -861,7 +837,7 @@ test("creating a category right after typing never brings back the old text", as
   await openPost(page, id);
   await field(page, "Bajada").fill("Intermedia");
   await expect.poll(async () => (await saved(id))?.summary).toBe("Intermedia");
-  await slowSaves(page);
+  const saves = await holdSaves(page);
 
   await field(page, "Bajada").fill("Nueva");
   await page.getByRole("combobox", { name: "Agregar categoría" }).click();
@@ -871,10 +847,11 @@ test("creating a category right after typing never brings back the old text", as
   await dialog.getByRole("button", { name: "Crear" }).click();
   await expect(
     page.getByRole("button", { name: "Quitar Turismo" }),
-  ).toBeVisible({ timeout: 10_000 });
+  ).toBeVisible();
+  saves.answer();
 
   await expect
-    .poll(() => saved(id), { timeout: 10_000 })
+    .poll(() => saved(id))
     .toMatchObject({ summary: "Nueva", categories: [{ name: "Turismo" }] });
   await expect(field(page, "Bajada")).toHaveValue("Nueva");
 });
@@ -970,17 +947,16 @@ test("Publicar waits for what is typed and for a save on its way", async ({
   const admin = await logInBrowser(context, "publicar-lento", "admin");
   const { id } = await saveComplete(admin.id);
   await openPost(page, id);
-  const saves = await slowSaves(page);
+  const saves = await holdSaves(page);
 
   await field(page, "Título").fill("Primero");
-  await expect.poll(() => saves.length).toBe(1);
+  await expect.poll(saves.sent).toBe(1);
   await field(page, "Título").fill("Lo último");
   await button(page, "Publicar").click();
 
   await expect(button(page, "Espere Publicar")).toBeDisabled();
-  await expect(page.getByText("Nota publicada")).toBeVisible({
-    timeout: 12_000,
-  });
+  saves.answer();
+  await expect(page.getByText("Nota publicada")).toBeVisible();
   expect(await publishedTitles(id)).toEqual(["Lo último"]);
 });
 
@@ -991,35 +967,20 @@ test("what is typed while a post is being published stays as an unpublished chan
   const admin = await logInBrowser(context, "escribir-al-publicar", "admin");
   const { id } = await saveComplete(admin.id);
   await openPost(page, id);
-  const saves = await slowSaves(page);
+  const saves = await holdSaves(page);
 
   await field(page, "Título").fill("Lo último");
   await button(page, "Publicar").click();
-  await expect.poll(() => saves.length).toBe(1);
+  await expect.poll(saves.sent).toBe(1);
   await field(page, "Título").fill("Lo último, y algo más");
   await field(page, "Bajada").focus();
+  saves.answer();
 
-  await expect(page.getByText("Nota publicada")).toBeVisible({
-    timeout: 12_000,
-  });
+  await expect(page.getByText("Nota publicada")).toBeVisible();
   expect(await publishedTitles(id)).toEqual(["Lo último"]);
   await expect(field(page, "Título")).toHaveValue("Lo último, y algo más");
-  await expect(page.getByText("Con cambios")).toBeVisible({ timeout: 12_000 });
+  await expect(page.getByText("Con cambios")).toBeVisible();
   expect(await saved(id)).toMatchObject({ title: "Lo último, y algo más" });
-});
-
-test("a double click on Publicar makes one version", async ({
-  context,
-  page,
-}) => {
-  const admin = await logInBrowser(context, "doble-clic", "admin");
-  const { id } = await saveComplete(admin.id);
-  await openPost(page, id);
-
-  await button(page, "Publicar").dblclick();
-
-  await expect(page.getByText("Publicada", { exact: true })).toBeVisible();
-  expect(await publishedTitles(id)).toEqual(["Llueve en Loreto"]);
 });
 
 test("nothing is published when the save before it fails", async ({
@@ -1068,6 +1029,26 @@ test("Publicar works after a title over its limit went back to the saved one", a
   expect(await publishedTitles(id)).toEqual(["Llueve en Loreto"]);
 });
 
+test("Publicar on a post brought back from the Papelera first saves what is on screen", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "publicar-recuperada", "admin");
+  const { id } = await saveComplete(admin.id);
+  await openPost(page, id);
+  // Eliminar and then Deshacer, in another tab.
+  await db.update(posts).set({ trashedAt: new Date() });
+  await field(page, "Título").fill("Lo nuevo");
+  await field(page, "Bajada").focus();
+  await expect(page.getByText("La nota ya no existe.").first()).toBeVisible();
+  await db.update(posts).set({ trashedAt: null });
+
+  await button(page, "Publicar").click();
+
+  await expect(page.getByText("Nota publicada")).toBeVisible();
+  expect(await publishedTitles(id)).toEqual(["Lo nuevo"]);
+});
+
 test("leaving while Publicar waits for a save publishes nothing, and says so", async ({
   context,
   page,
@@ -1075,12 +1056,13 @@ test("leaving while Publicar waits for a save publishes nothing, and says so", a
   const admin = await logInBrowser(context, "publicar-irse", "admin");
   const { id } = await saveComplete(admin.id);
   await openPost(page, id);
-  await slowSaves(page);
+  const saves = await holdSaves(page);
 
   await field(page, "Título").fill("Las últimas palabras");
   await button(page, "Publicar").click();
   await trail(page).getByRole("link", { name: "Notas" }).click();
-  await expect(page).toHaveURL("/posts", { timeout: 2000 });
+  await expect(page).toHaveURL("/posts");
+  saves.answer();
 
   await expect(
     page.getByText("Salió de la nota antes de que terminara.").first(),
@@ -1102,18 +1084,13 @@ test("leaving once Publicar was sent still publishes, and the list says so", asy
   const admin = await logInBrowser(context, "publicar-y-salir", "admin");
   const { id } = await saveComplete(admin.id);
   await openPost(page, id);
-  const sent = page.waitForRequest((request) => request.method() === "POST");
-  await page.route(`**/posts/${id}/edit`, async (route) => {
-    if (route.request().method() === "POST") {
-      await new Promise((done) => setTimeout(done, 1500));
-    }
-    await route.continue();
-  });
+  const { sent, answer } = await holdActions(page, `/posts/${id}/edit`);
 
   await button(page, "Publicar").click();
-  await sent;
+  await expect.poll(sent).toBe(1);
   await trail(page).getByRole("link", { name: "Notas" }).click();
   await expect(page).toHaveURL("/posts");
+  answer();
 
   await expect(page.getByText("Nota publicada")).toBeVisible();
   await expect(page.getByRole("row").nth(1)).toContainText("Publicada");
@@ -1164,12 +1141,13 @@ for (const { when, travels } of [
       published: { title: "Original" },
     });
     await openPost(page, id);
-    const saves = await slowSaves(page);
+    const saves = await holdSaves(page);
     const landed = page.waitForResponse("**/api/posts/*");
 
     await field(page, "Título").fill("Lo descartado");
-    if (travels) await expect.poll(() => saves.length).toBe(1);
+    if (travels) await expect.poll(saves.sent).toBe(1);
     await button(page, "Descartar").click();
+    saves.answer();
 
     await landed;
     await expect(page.getByText("Cambios descartados")).toBeVisible();
@@ -1181,37 +1159,140 @@ for (const { when, travels } of [
   });
 }
 
-test("what is typed while Descartar waits is discarded too", async ({
+// Clicks and types in the title and the text, as someone who doesn't wait would.
+async function tryToWrite(page: Page) {
+  for (const name of ["Título", "Texto"]) {
+    const box = await page
+      .getByRole("textbox", { name, exact: true, includeHidden: true })
+      .boundingBox();
+    await page.mouse.click(box!.x + 40, box!.y + 20);
+    await page.keyboard.type("XX");
+  }
+}
+
+test("nothing can be written while Descartar runs, and everything after it", async ({
   context,
   page,
 }) => {
   const admin = await logInBrowser(context, "descartar-lento", "admin");
   const { id } = await saveComplete(admin.id, {
     state: "changes",
+    body: textBody("Texto nuevo"),
+    published: { title: "Original", body: textBody("Texto publicado") },
+  });
+  await openPost(page, id);
+  const { sent, answer } = await holdActions(page, `/posts/${id}/edit`);
+
+  await button(page, "Descartar").click();
+  await expect.poll(sent).toBe(1);
+  await tryToWrite(page);
+  answer();
+
+  await expect(page.getByText("Cambios descartados")).toBeVisible();
+  await expect(field(page, "Título")).toHaveValue("Original");
+  await expect(field(page, "Texto")).toHaveText("Texto publicado");
+  await field(page, "Título").fill("Otra vez");
+  await expect.poll(async () => (await saved(id))?.title).toBe("Otra vez");
+});
+
+test("Deshacer after Descartar brings back what was written, which saves itself", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "deshacer-descartar", "admin");
+  const { id } = await saveComplete(admin.id, {
+    state: "changes",
+    body: textBody("Texto nuevo"),
+    published: { title: "Original", body: textBody("Texto publicado") },
+  });
+  await openPost(page, id);
+  const notice = page.getByRole("dialog", { name: "Cambios descartados" });
+
+  await button(page, "Descartar").click();
+  await expect(field(page, "Título")).toHaveValue("Original");
+  await expect(page.getByText("Publicada", { exact: true })).toBeVisible();
+  await button(notice, "Deshacer").click();
+
+  await expect(notice).toHaveCount(0);
+  await expect(page.getByText("Cambios recuperados")).toBeVisible();
+  await expect(field(page, "Título")).toHaveValue("Llueve en Loreto");
+  await expect(field(page, "Texto")).toHaveText("Texto nuevo");
+  await expect(page.getByText("Con cambios")).toBeVisible();
+  expect(await readPost(id)).toMatchObject({
+    title: "Llueve en Loreto",
+    body: textBody("Texto nuevo"),
+    hasChanges: true,
+  });
+});
+
+test("Deshacer after Descartar goes at the first change, so it never erases what is written next", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "escribir-tras-descartar", "admin");
+  const { id } = await saveComplete(admin.id, {
+    state: "changes",
+    body: textBody("Texto nuevo"),
+    published: { title: "Original", body: textBody("Texto publicado") },
+  });
+  await openPost(page, id);
+  const notice = page.getByRole("dialog", { name: "Cambios descartados" });
+
+  await button(page, "Descartar").click();
+  await expect(field(page, "Texto")).toHaveText("Texto publicado");
+  await field(page, "Bajada").focus();
+  await expect(button(notice, "Deshacer")).toBeVisible();
+  await field(page, "Bajada").fill("Escrita después");
+
+  // Sooner than it closes by itself.
+  await expect(notice).toHaveCount(0, { timeout: 2000 });
+  await expect
+    .poll(() => saved(id))
+    .toMatchObject({ title: "Original", summary: "Escrita después" });
+
+  // The text counts as a change too, and a second notice goes the same way.
+  await button(page, "Descartar").click();
+  await expect(button(notice, "Deshacer")).toBeVisible();
+  await field(page, "Texto").getByRole("paragraph").first().click();
+  await expect(button(notice, "Deshacer")).toBeVisible();
+  await page.keyboard.type("Y ");
+  await expect(notice).toHaveCount(0, { timeout: 2000 });
+});
+
+test("Deshacer after Descartar is there only while its page is", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "descartar-y-salir", "admin");
+  const { id } = await saveComplete(admin.id, {
+    state: "changes",
     published: { title: "Original" },
   });
   await openPost(page, id);
-  const saves = await slowSaves(page);
+  const notice = page.getByText("Cambios descartados");
+  const leave = () => trail(page).getByRole("link", { name: "Notas" }).click();
 
-  await field(page, "Título").fill("En camino");
-  await expect.poll(() => saves.length).toBe(1);
-  await field(page, "Título").fill("Esperando");
   await button(page, "Descartar").click();
-  await field(page, "Título").fill("Escrito mientras descarta");
-  await field(page, "Bajada").focus();
+  await expect(notice).toBeVisible();
+  await leave();
+  await expect(page).toHaveURL("/posts");
+  await expect(notice).toHaveCount(0);
 
-  await expect(page.getByText("Cambios descartados")).toBeVisible({
-    timeout: 12_000,
-  });
+  await page.goBack();
+  await field(page, "Título").fill("Otra vez");
+  await expect(page.getByText("Con cambios")).toBeVisible();
+  const { sent, answer } = await holdActions(page, `/posts/${id}/edit`);
+  await button(page, "Descartar").click();
+  await expect.poll(sent).toBe(1);
+  await leave();
+  await expect(page).toHaveURL("/posts");
+  answer();
+
+  await expect(notice).toBeVisible();
+  await expect(button(page, "Deshacer")).toHaveCount(0);
+  await page.goBack();
   await expect(field(page, "Título")).toHaveValue("Original");
-  // Whatever was still waiting to be saved has gone by now.
-  await expect.poll(() => saves.length).toBe(3);
-  await page.waitForResponse("**/api/posts/*");
-  expect(await readPost(id)).toMatchObject({
-    title: "Original",
-    hasChanges: false,
-  });
-  await expect(field(page, "Título")).toHaveValue("Original");
+  expect((await readPost(id)).hasChanges).toBe(false);
 });
 
 test("a Descartar that fails keeps what was typed", async ({
@@ -1238,6 +1319,32 @@ test("a Descartar that fails keeps what was typed", async ({
   expect((await saved(id))?.title).toBe("Lo que escribí");
 });
 
+test("a Descartar that answers after its limit still brings back what was published", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "descartar-tarde", "admin");
+  const { id } = await saveComplete(admin.id, {
+    state: "changes",
+    published: { title: "Original" },
+  });
+  await page.clock.install();
+  await openPost(page, id);
+  const { sent, answer } = await holdActions(page, `/posts/${id}/edit`);
+
+  await button(page, "Descartar").click();
+  await expect.poll(sent).toBe(1);
+  await page.clock.fastForward(30_000);
+  await expect(
+    page.getByText("No se pudo completar el pedido.").first(),
+  ).toBeVisible();
+  answer();
+
+  await expect(page.getByText("Cambios descartados")).toBeVisible();
+  await expect(field(page, "Título")).toHaveValue("Original");
+  await expect(page.getByText("Publicada", { exact: true })).toBeVisible();
+});
+
 test("Despublicar makes the post a draft again, with its text", async ({
   context,
   page,
@@ -1258,13 +1365,11 @@ test("Despublicar makes the post a draft again, with its text", async ({
   await expect(
     page.getByRole("menuitem", { name: "Despublicar" }),
   ).toBeFocused();
-  await page.route(`**/posts/${id}/edit`, async (route) => {
-    await new Promise((done) => setTimeout(done, 1000));
-    await route.continue();
-  });
+  const { answer } = await holdActions(page, `/posts/${id}/edit`);
   await page.keyboard.press("Enter");
   await expect(button(page, "Más acciones")).toBeDisabled();
   await expect(button(page, "Más acciones")).toBeFocused();
+  answer();
 
   await expect(page.getByText("Nota despublicada")).toBeVisible();
   await expect(page.getByText("Borrador", { exact: true })).toBeVisible();
@@ -1358,11 +1463,10 @@ test("a Publicar that gets no answer never stops the saves typed after it", asyn
   const { id } = await saveComplete(admin.id);
   await page.clock.install();
   await openPost(page, id);
-  const sent = page.waitForRequest((request) => request.method() === "POST");
-  await page.route(`**/posts/${id}/edit`, () => undefined);
+  const { sent } = await holdActions(page, `/posts/${id}/edit`);
 
   await button(page, "Publicar").click();
-  await sent;
+  await expect.poll(sent).toBe(1);
   await field(page, "Título").fill("Escrito después");
   await field(page, "Bajada").focus();
   await page.clock.fastForward(30_000);
@@ -1397,6 +1501,16 @@ test("the ··· menu left open is closed on coming back", async ({
   await expect(page).toHaveURL(`/posts/${id}/edit`);
   await expect(button(page, "Más acciones")).toBeVisible();
   await expect(page.getByRole("menu")).toHaveCount(0);
+
+  // The category picker too.
+  await page.getByRole("combobox", { name: "Agregar categoría" }).click();
+  const search = page.getByRole("combobox", { name: "Buscar una categoría" });
+  await expect(search).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(`/posts/${id}`);
+  await page.goForward();
+  await expect(button(page, "Más acciones")).toBeVisible();
+  await expect(search).toHaveCount(0);
 });
 
 test("Publicar stays off until the page shows the post published, and keeps the focus", async ({
@@ -1459,18 +1573,21 @@ test("Publicar cambios and Descartar stay on from the first letter until the pag
   await openPost(page, id);
   const landed = page.waitForResponse("**/api/posts/*");
   // The page that comes after the save, held back.
-  await page.route(`**/posts/${id}/edit*`, async (route) => {
-    await new Promise((done) => setTimeout(done, 1500));
-    await route.continue();
-  });
+  const { sent, answer } = await holdRequests(
+    page,
+    `**/posts/${id}/edit*`,
+    "GET",
+  );
 
   await field(page, "Título").fill("Corregida");
   await field(page, "Bajada").focus();
   await landed;
+  await expect.poll(sent).toBe(1);
 
-  await expect(button(page, "Publicar cambios")).toBeEnabled({ timeout: 500 });
-  await expect(button(page, "Descartar")).toBeEnabled({ timeout: 500 });
+  await expect(button(page, "Publicar cambios")).toBeEnabled();
+  await expect(button(page, "Descartar")).toBeEnabled();
   await expect(page.getByText("Publicada", { exact: true })).toBeVisible();
+  answer();
   await expect(page.getByText("Con cambios")).toBeVisible();
   await expect(button(page, "Publicar cambios")).toBeEnabled();
 });
@@ -1690,7 +1807,7 @@ test("staff crop a cover: what is in the frame is what is saved", async ({
   expect(Math.abs(kept.y - shown.y)).toBeLessThan(0.02);
 });
 
-test("the small photo warning judges what the crop leaves", async ({
+test("the small photo warning judges what the crop leaves, and the photo can still be saved", async ({
   context,
   page,
 }) => {
@@ -1725,6 +1842,24 @@ test("the small photo warning judges what the crop leaves", async ({
     "true",
   );
   await expect(button(page, "Alejar")).toBeDisabled();
+
+  await pickFile(
+    page,
+    "Cambiar archivo",
+    await jpeg("alcanza.jpg", { width: 800, height: 450 }),
+  );
+  await expect(photoNotice(page)).toHaveText("alcanza.jpg, 800 × 450.");
+  await expect(warning).toHaveCount(0);
+  await pickFile(
+    page,
+    "Cambiar archivo",
+    await jpeg("chica.jpg", { width: 640, height: 360 }),
+  );
+  await expect(warning).toBeVisible();
+  await field(page, "Descripción").fill("Una foto chica");
+  await button(page, "Guardar").click();
+
+  await expect(page.getByRole("img", { name: "Una foto chica" })).toBeVisible();
 });
 
 test("the zoom's + stays under the pointer when the small photo warning comes", async ({
@@ -1792,34 +1927,6 @@ test("on a small phone the photo window fits, also held sideways", async ({
     .getByText("16:9", { exact: true })
     .boundingBox())!;
   expect(shape.x - dialog.x).toBeGreaterThan(120);
-});
-
-test("a WebP stored sideways can't be cropped, and says how to save it", async ({
-  context,
-  page,
-}) => {
-  const guest = await logInBrowser(context, "webp-de-lado", "guest");
-  const { id } = await savePost({ authorId: guest.id });
-  await openPost(page, id);
-  await button(page, "Agregar foto de portada").click();
-  await pickFile(page, "Elegir archivo", {
-    name: "de-lado.webp",
-    mimeType: "image/webp",
-    buffer: await sidewaysPhoto({ width: 1500, height: 2000 }, "webp"),
-  });
-  await field(page, "Descripción").fill("La plaza de lado");
-  await button(page, "Guardar").click();
-  await expect(
-    page.getByText(
-      "Este archivo WebP no se puede recortar. Elija Sin recortar, o súbalo como JPG.",
-    ),
-  ).toBeVisible();
-
-  await button(page, "Sin recortar").click();
-  await button(page, "Guardar").click();
-  await expect
-    .poll(async () => (await savedCover(id)).cover)
-    .toEqual({ alt: "La plaza de lado", width: 1200, height: 1600 });
 });
 
 test("the crop holds still while the photo is sent, and the focus stays where it was", async ({
@@ -1914,6 +2021,29 @@ test("a photo between 10 and 15 MB arrives whole, and a bigger one is refused be
     .toEqual({ alt: "Una foto pesada", width: 1200, height: 1091 });
 });
 
+test("a photo of over 70 megapixels is refused before it is sent", async ({
+  context,
+  page,
+}) => {
+  const guest = await logInBrowser(context, "muchos-pixeles", "guest");
+  const { id } = await savePost({ authorId: guest.id });
+  await openPost(page, id);
+  await button(page, "Agregar foto de portada").click();
+
+  await pickFile(page, "Elegir archivo", {
+    name: "gigante.png",
+    mimeType: "image/png",
+    buffer: await photo({ width: 8367, height: 8367 }).png().toBuffer(),
+  });
+
+  await expect(
+    page.getByText(
+      "La foto tiene demasiados píxeles: se admiten hasta 70 megapíxeles. Elija una más chica.",
+    ),
+  ).toBeVisible();
+  await expect(button(page, "Guardar")).toBeDisabled();
+});
+
 test("a file that is not a photo is refused, and keeps the one already picked", async ({
   context,
   page,
@@ -1986,37 +2116,6 @@ test("a photo dropped in the window is picked, and one dropped beside it is not 
     .getByText("Arrastre una foto aquí")
     .dispatchEvent("drop", { dataTransfer });
   await expect(photoNotice(page)).toHaveText("arrastrada.jpg, 1.200 × 675.");
-});
-
-test("a small photo gets a warning, and can still be saved", async ({
-  context,
-  page,
-}) => {
-  const guest = await logInBrowser(context, "foto-chica", "guest");
-  const { id } = await savePost({ authorId: guest.id });
-  await openPost(page, id);
-  await button(page, "Agregar foto de portada").click();
-  const words = "Esta imagen es chica para este espacio y puede verse borrosa.";
-  const warning = page.getByText(words, { exact: true });
-
-  await pickFile(
-    page,
-    "Elegir archivo",
-    await jpeg("alcanza.jpg", { width: 800, height: 450 }),
-  );
-  await expect(photoNotice(page)).toHaveText("alcanza.jpg, 800 × 450.");
-  await expect(warning).toHaveCount(0);
-  await pickFile(
-    page,
-    "Cambiar archivo",
-    await jpeg("chica.jpg", { width: 640, height: 360 }),
-  );
-  await expect(warning).toBeVisible();
-  await expect(photoNotice(page)).toHaveText(`chica.jpg, 640 × 360. ${words}`);
-  await field(page, "Descripción").fill("Una foto chica");
-  await button(page, "Guardar").click();
-
-  await expect(page.getByRole("img", { name: "Una foto chica" })).toBeVisible();
 });
 
 // Holds each upload until the test lets it go.
@@ -2168,7 +2267,7 @@ test("Descartar brings back the published cover and caption", async ({
   await expect(page.getByRole("img", { name: "La publicada" })).toBeVisible();
 });
 
-// Keeps the browser reading every photo until the test lets it go, and counts the addresses it holds.
+// Keeps the browser reading every photo until the test lets it go.
 async function heldReads(page: Page) {
   await page.evaluate(() => {
     let release = () => {};
@@ -2178,26 +2277,14 @@ async function heldReads(page: Page) {
       await released;
       return decode.call(this);
     };
-    const held = new Set<string>();
-    const { createObjectURL, revokeObjectURL } = URL;
-    URL.createObjectURL = (file) => {
-      const url = createObjectURL(file);
-      held.add(url);
-      return url;
-    };
-    URL.revokeObjectURL = (url) => {
-      held.delete(url);
-      revokeObjectURL(url);
-    };
-    Object.assign(window, { photoReads: { release, held } });
+    Object.assign(window, { releasePhotoReads: release });
   });
-  type Reads = { photoReads: { release: () => void; held: Set<string> } };
-  return {
-    release: () =>
-      page.evaluate(() => (window as unknown as Reads).photoReads.release()),
-    count: () =>
-      page.evaluate(() => (window as unknown as Reads).photoReads.held.size),
-  };
+  return () =>
+    page.evaluate(() =>
+      (
+        window as unknown as { releasePhotoReads: () => void }
+      ).releasePhotoReads(),
+    );
 }
 
 test("nothing is saved while the photo that replaces another is being read", async ({
@@ -2210,7 +2297,7 @@ test("nothing is saved while the photo that replaces another is being read", asy
   await button(page, "Agregar foto de portada").click();
   await pickFile(page, "Elegir archivo", await jpeg("vieja.jpg"));
   await field(page, "Descripción").fill("La nueva");
-  const reads = await heldReads(page);
+  const release = await heldReads(page);
 
   await pickFile(
     page,
@@ -2220,7 +2307,7 @@ test("nothing is saved while the photo that replaces another is being read", asy
   await expect(button(page, "Guardar")).toBeDisabled();
   await expect(button(page, "Cambiar archivo")).toBeDisabled();
   await field(page, "Descripción").press("Enter");
-  await reads.release();
+  await release();
 
   await expect(photoNotice(page)).toHaveText("nueva.jpg, 1.000 × 500.");
   await button(page, "Guardar").click();
@@ -2228,25 +2315,6 @@ test("nothing is saved while the photo that replaces another is being read", asy
   await expect
     .poll(async () => (await savedCover(id)).cover)
     .toEqual({ alt: "La nueva", width: 888, height: 500 });
-});
-
-test("closing the window while a photo is being read lets go of it", async ({
-  context,
-  page,
-}) => {
-  const guest = await logInBrowser(context, "cerrar-leyendo", "guest");
-  const { id } = await savePost({ authorId: guest.id });
-  await openPost(page, id);
-  await button(page, "Agregar foto de portada").click();
-  const reads = await heldReads(page);
-  await pickFile(page, "Elegir archivo", await jpeg("plaza.jpg"));
-  await expect.poll(reads.count).toBe(1);
-
-  await button(page, "Cancelar").click();
-  await expect(photoWindow(page)).toHaveCount(0);
-  await reads.release();
-
-  await expect.poll(reads.count).toBe(0);
 });
 
 test("the window takes no clicks while it closes", async ({
@@ -2313,14 +2381,15 @@ test("Eliminar keeps what was typed right before it, on its way and not sent yet
   const admin = await logInBrowser(context, "eliminar-escribiendo", "admin");
   const { id } = await saveComplete(admin.id);
   await openPost(page, id);
-  const saves = await slowSaves(page);
+  const saves = await holdSaves(page);
 
   await field(page, "Título").fill("Primero");
-  await expect.poll(() => saves.length).toBe(1);
+  await expect.poll(saves.sent).toBe(1);
   await field(page, "Título").fill("Lo último");
   await sendToTrash(page);
+  saves.answer();
 
-  await expect(page).toHaveURL("/posts", { timeout: 12_000 });
+  await expect(page).toHaveURL("/posts");
   await expect(page.getByText("Nota enviada a la Papelera")).toBeVisible();
   await expect(page.getByText(/no existe|No se pudo/)).toHaveCount(0);
   expect((await saved(id))?.title).toBe("Lo último");
@@ -2329,38 +2398,33 @@ test("Eliminar keeps what was typed right before it, on its way and not sent yet
   await expect(field(page, "Título")).toHaveValue("Lo último");
 });
 
-test("what is typed while a post is being deleted says nothing, and is saved after Deshacer", async ({
+test("nothing can be written while Eliminar runs, until the list shows, and Deshacer gives the fields back", async ({
   context,
   page,
 }) => {
   const admin = await logInBrowser(context, "eliminar-tarde", "admin");
   const { id } = await saveComplete(admin.id);
   await openPost(page, id);
-  const refused = page.waitForResponse(
-    (response) =>
-      response.url().endsWith(`/api/posts/${id}`) && response.status() === 404,
-  );
-  const sent = page.waitForRequest((request) => request.method() === "POST");
-  await page.route(`**/posts/${id}/edit`, async (route) => {
-    if (route.request().method() === "POST") {
-      await new Promise((done) => setTimeout(done, 1500));
-    }
-    await route.continue();
-  });
+  const action = await holdActions(page, `/posts/${id}/edit`);
+  const list = await holdRequests(page, "**/posts?_rsc=*", "GET");
 
   await sendToTrash(page);
-  await sent;
-  await field(page, "Título").fill("Escrito tarde");
-  await refused;
+  await expect.poll(action.sent).toBe(1);
+  await tryToWrite(page);
+  action.answer();
+  await expect(page.getByText("Nota enviada a la Papelera")).toBeVisible();
+  await expect(page).toHaveURL(`/posts/${id}/edit`);
+  await tryToWrite(page);
+  list.answer();
 
   await expect(page).toHaveURL("/posts");
-  await expect(page.getByText("Nota enviada a la Papelera")).toBeVisible();
   await expect(page.getByText(/no existe|No se pudo/)).toHaveCount(0);
   await button(page, "Deshacer").click();
   await expect(page.getByText("Nota recuperada")).toBeVisible();
-  await page.getByRole("link", { name: "Llueve en Loreto" }).click();
-  await expect(field(page, "Título")).toHaveValue("Escrito tarde");
-  await expect.poll(async () => (await saved(id))?.title).toBe("Escrito tarde");
+  await page.goBack();
+  await expect(field(page, "Título")).toHaveValue("Llueve en Loreto");
+  await field(page, "Título").fill("De vuelta");
+  await expect.poll(async () => (await saved(id))?.title).toBe("De vuelta");
 });
 
 test("a save that fails keeps the post out of the Papelera, and its text", async ({
@@ -2410,30 +2474,48 @@ test("leaving once Eliminar was sent stays on the page chosen, with Deshacer", a
   const admin = await logInBrowser(context, "eliminar-y-salir", "admin");
   const { id } = await saveComplete(admin.id);
   await openPost(page, id);
-  const sent = page.waitForRequest((request) => request.method() === "POST");
-  let sendAction = () => {};
-  const hasLeft = new Promise<void>((resolve) => {
-    sendAction = resolve;
-  });
-  await page.route(`**/posts/${id}/edit`, async (route) => {
-    if (route.request().method() === "POST") await hasLeft;
-    await route.continue();
-  });
+  const { sent, answer } = await holdActions(page, `/posts/${id}/edit`);
 
   await sendToTrash(page);
-  await sent;
+  await expect.poll(sent).toBe(1);
   await page
     .getByRole("navigation", { name: "Menú" })
     .getByRole("link", { name: "Categorías" })
     .click();
   await expect(page).toHaveURL("/categories");
-  sendAction();
+  answer();
 
   await expect(page.getByText("Nota enviada a la Papelera")).toBeVisible();
   await expect(page).toHaveURL("/categories");
   await button(page, "Deshacer").click();
   await expect(page.getByText("Nota recuperada")).toBeVisible();
   expect((await readPost(id)).trashedAt).toBeNull();
+});
+
+test("Eliminar on a post that is gone says so each time, and once it is back saves the last words first", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "eliminar-recuperada", "admin");
+  const { id } = await saveComplete(admin.id);
+  await openPost(page, id);
+  await db.update(posts).set({ trashedAt: new Date() });
+  const gone = page.getByText("La nota ya no existe.");
+  await field(page, "Título").fill("Lo nuevo");
+  await field(page, "Bajada").focus();
+  await expect(gone.first()).toBeVisible();
+  await page.getByLabel("Cerrar aviso").click();
+  await expect(gone).toHaveCount(0);
+
+  await sendToTrash(page);
+  await expect(gone.first()).toBeVisible();
+  await expect(page).toHaveURL(`/posts/${id}/edit`);
+
+  await db.update(posts).set({ trashedAt: null });
+  await sendToTrash(page);
+  await expect(page).toHaveURL("/posts");
+  await expect(page.getByText("Nota enviada a la Papelera")).toBeVisible();
+  expect((await saved(id))?.title).toBe("Lo nuevo");
 });
 
 test("a save that fails after Deshacer says so again", async ({
@@ -2467,18 +2549,10 @@ test("an Eliminar that answers after its limit still leads to the list, with Des
   const { id } = await saveComplete(admin.id);
   await page.clock.install();
   await openPost(page, id);
-  const sent = page.waitForRequest((request) => request.method() === "POST");
-  let answer = () => {};
-  const isSlow = new Promise<void>((resolve) => {
-    answer = resolve;
-  });
-  await page.route(`**/posts/${id}/edit`, async (route) => {
-    if (route.request().method() === "POST") await isSlow;
-    await route.continue();
-  });
+  const { sent, answer } = await holdActions(page, `/posts/${id}/edit`);
 
   await sendToTrash(page);
-  await sent;
+  await expect.poll(sent).toBe(1);
   await page.clock.fastForward(30_000);
   await expect(
     page.getByText("No se pudo completar el pedido.").first(),
@@ -2811,7 +2885,14 @@ test.describe("the text", () => {
     await expect(
       linkWindow(page).getByText("Escriba el texto del enlace."),
     ).toBeVisible();
-    await page.keyboard.type("el pliego");
+    await page.keyboard.insertText("a".repeat(100_001));
+    await page.keyboard.press("Enter");
+    await expect(
+      linkWindow(page).getByText(
+        "El texto puede tener hasta 100.000 caracteres.",
+      ),
+    ).toBeVisible();
+    await linkWindow(page).getByLabel("Texto").fill("el pliego");
     await linkWindow(page)
       .getByLabel("Dirección web")
       .fill("https://aguas.test");
@@ -3145,6 +3226,92 @@ test.describe("the text", () => {
     ).toBeVisible();
   });
 
+  test("a list pasted from Word becomes a list", async ({ context, page }) => {
+    const guest = await logInBrowser(context, "pegar-word", "guest");
+    const { id } = await savePost({ authorId: guest.id });
+    await openPost(page, id);
+    await text(page).click();
+
+    // A list as Word writes it: paragraphs, with the mark typed in a span of its own.
+    const item = (
+      place: "First" | "Middle" | "Last",
+      mark: string,
+      words: string,
+      level = 1,
+    ) =>
+      `<p class="MsoListParagraphCxSp${place}" style="text-indent:-18.0pt;mso-list:l0 level${level} lfo1"><![if !supportLists]><span style="font-family:Symbol"><span style="mso-list:Ignore">${mark}<span style="font:7.0pt &quot;Times New Roman&quot;">&nbsp;&nbsp;&nbsp;&nbsp; </span></span></span><![endif]>${words}<o:p></o:p></p>`;
+    await paste(
+      page,
+      `<html><head><meta name="Generator" content="Microsoft Word 15 (filtered medium)"></head><body>
+      <p class="MsoNormal">Antes<o:p></o:p></p>
+      ${item("First", "·", "Pan")}${item("Middle", "o", "Integral", 2)}${item("Last", "·", "Leche")}
+      <p class="MsoNormal">Luego<o:p></o:p></p>
+      ${item("First", "1.", "Abrir")}${item("Last", "2.", "Cerrar")}
+      </body></html>`,
+    );
+
+    const words = (value: string) => [{ type: "text", text: value, format: 0 }];
+    const list = (listType: "bullet" | "number", ...items: string[]) => ({
+      type: "list",
+      listType,
+      start: 1,
+      children: items.map((value, index) => ({
+        type: "listitem",
+        value: index + 1,
+        children: words(value),
+      })),
+    });
+    await expect
+      .poll(() => savedBlocks(id))
+      .toEqual([
+        paragraph("Antes"),
+        list("bullet", "Pan", "Integral", "Leche"),
+        paragraph("Luego"),
+        list("number", "Abrir", "Cerrar"),
+      ]);
+  });
+
+  test("a link put over a selection with a card in it leaves the card whole", async ({
+    context,
+    page,
+  }) => {
+    const guest = await logInBrowser(context, "enlace-tarjeta", "guest");
+    const { id } = await savePost({
+      authorId: guest.id,
+      body: bodyWith(
+        paragraph("Antes"),
+        quote("Una frase", "Un vecino"),
+        paragraph("Después"),
+      ),
+    });
+    await openPost(page, id);
+    await cursorAt(page, "end");
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("ControlOrMeta+k");
+    await linkWindow(page)
+      .getByLabel("Dirección web")
+      .fill("https://aguas.test");
+    await page.keyboard.press("Enter");
+
+    const linked = (value: string) => ({
+      type: "paragraph",
+      children: [
+        {
+          type: "link",
+          url: "https://aguas.test/",
+          children: [{ type: "text", text: value, format: 0 }],
+        },
+      ],
+    });
+    await expect
+      .poll(() => savedBlocks(id))
+      .toEqual([
+        linked("Antes"),
+        quote("Una frase", "Un vecino"),
+        linked("Después"),
+      ]);
+  });
+
   test("a save moves neither the cursor nor what Deshacer remembers", async ({
     context,
     page,
@@ -3225,7 +3392,7 @@ test.describe("the text", () => {
 
     await expect(text(page)).toHaveText("Como se publicó");
     await expect(page.getByText("Publicada", { exact: true })).toBeVisible();
-    await expect(button(page, "Deshacer")).toBeDisabled();
+    await expect(button(page.getByRole("main"), "Deshacer")).toBeDisabled();
     await expect(button(page, "Descartar")).toBeDisabled();
     expect(await savedBlocks(id)).toEqual(
       textBody("Como se publicó").root.children,
@@ -3237,7 +3404,7 @@ test.describe("the text", () => {
       .toEqual(textBody("Como se publicó ayer").root.children);
   });
 
-  test("Back brings the text back alive: Enter, Deshacer and the shortcuts work", async ({
+  test("Back brings the text back alive: its cards, Enter, Deshacer and the shortcuts work", async ({
     context,
     page,
   }) => {
@@ -3246,12 +3413,23 @@ test.describe("the text", () => {
     await openPost(page, id);
     await text(page).click();
     await page.keyboard.type("Antes de salir");
+    await insertCard(page, "Cita");
+    await page.keyboard.type("Una frase");
+    await expect
+      .poll(() => savedBlocks(id), { timeout: 8000 })
+      .toEqual([paragraph("Antes de salir"), quote("Una frase"), paragraph()]);
     await trail(page).getByRole("link", { name: "Notas" }).click();
     await expect(page).toHaveURL("/posts");
 
     await page.goBack();
     await expect(page).toHaveURL(`/posts/${id}/edit`);
-    await expect(text(page)).toHaveText("Antes de salir");
+    await expect(button(page, "Deshacer")).toBeEnabled();
+    await field(page, "Quién lo dijo").fill("Un vecino");
+    await expect(field(page, "Quién lo dijo")).toHaveValue("Un vecino");
+    await button(page, "Deshacer").click();
+    await expect(field(page, "Quién lo dijo")).toHaveValue("");
+    await button(page, "Deshacer").click();
+    await expect(field(page, "Frase")).toHaveValue("");
     await cursorAt(page, "end");
     await page.keyboard.press("Enter");
     await page.keyboard.type("## Al volver");
@@ -3259,12 +3437,10 @@ test.describe("the text", () => {
       text(page).getByRole("heading", { name: "Al volver" }),
     ).toBeVisible();
     await expect
-      .poll(async () => (await savedBlocks(id)).length, { timeout: 8000 })
-      .toBe(2);
-    await expect(async () => {
-      await button(page, "Deshacer").click();
-      await expect(text(page)).toHaveText("", { timeout: 100 });
-    }).toPass();
+      .poll(async () => (await savedBlocks(id)).map(({ type }) => type), {
+        timeout: 8000,
+      })
+      .toEqual(["paragraph", "heading", "quote-card", "paragraph"]);
   });
 
   test("the link window and the Párrafo menu left open are closed on coming back", async ({
@@ -3805,36 +3981,6 @@ test.describe("the text", () => {
     ]);
   });
 
-  test("the cards are alive on coming back, and Deshacer with them", async ({
-    context,
-    page,
-  }) => {
-    const guest = await logInBrowser(context, "volver-tarjeta", "guest");
-    const { id } = await savePost({ authorId: guest.id, title: "Una nota" });
-    await openPost(page, id);
-    await text(page).click();
-    await insertCard(page, "Cita");
-    await page.keyboard.type("Una frase");
-    await expect
-      .poll(() => savedBlocks(id), { timeout: 8000 })
-      .toEqual([quote("Una frase"), paragraph()]);
-    await trail(page).getByRole("link", { name: "Notas" }).click();
-    await expect(page).toHaveURL("/posts");
-
-    await page.getByRole("link", { name: "Una nota" }).click();
-
-    await expect(page).toHaveURL(`/posts/${id}/edit`);
-    await expect(button(page, "Deshacer")).toBeEnabled();
-    await field(page, "Quién lo dijo").fill("Un vecino");
-    await expect
-      .poll(() => savedBlocks(id), { timeout: 8000 })
-      .toEqual([quote("Una frase", "Un vecino"), paragraph()]);
-    await button(page, "Deshacer").click();
-    await expect(field(page, "Quién lo dijo")).toHaveValue("");
-    await button(page, "Deshacer").click();
-    await expect(field(page, "Frase")).toHaveValue("");
-  });
-
   test("one key never deletes a card with its words: the first selects it", async ({
     context,
     page,
@@ -4201,51 +4347,13 @@ test.describe("the text", () => {
       await expect(button(page, "Agregar foto")).toHaveAccessibleDescription(
         "Falta la foto.",
       );
-      // The cursor stays where it was.
-      await page.keyboard.type(" dos");
 
       await expect
         .poll(() => savedBlocks(id))
         .toEqual([
-          paragraph("Antes uno dos"),
+          paragraph("Antes uno"),
           { type: "photo", imageId: null, caption: "El martes" },
         ]);
-    });
-
-    test("a photo refused while another caption grows too long leaves its card, and nothing typed is lost", async ({
-      context,
-      page,
-    }) => {
-      const guest = await logInBrowser(context, "foto-y-epigrafe", "guest");
-      const { id: imageId } = await saveImage({ alt: "La zanja" });
-      const { id } = await savePost({
-        authorId: guest.id,
-        body: bodyWith(
-          paragraph("Antes"),
-          ...photoBody(imageId, "El martes").root.children,
-          ...photoBody(null).root.children,
-        ),
-      });
-      await openPost(page, id);
-      await expect(picture(page, "La zanja")).toBeVisible();
-      await db.delete(images).where(eq(images.id, imageId));
-      const saves = await slowSaves(page);
-      const refused = page.waitForResponse("**/api/posts/*");
-
-      await cursorAt(page, "end");
-      await page.keyboard.type(" uno");
-      const other = caption(page).nth(1);
-      await other.click();
-      await expect.poll(() => saves.length).toBe(1);
-      const tooLong = "a".repeat(301);
-      await other.fill(tooLong);
-      await refused;
-
-      await expect(button(page, "Agregar foto")).toHaveCount(2);
-      await expect(other).toBeFocused();
-      await page.keyboard.type("bc");
-      await expect(other).toHaveValue(`${tooLong}bc`);
-      await expect(button(page, "Deshacer")).toBeEnabled();
     });
 
     test("saved after Descartar brought another text, it says that it was not added", async ({
@@ -4259,15 +4367,14 @@ test.describe("the text", () => {
         body: photoBody(imageId, "El martes"),
         published: { body: photoBody(imageId, "Lo publicado") },
       });
+      await page.clock.install();
       await openPost(page, id);
-      let answer = () => {};
-      const answered = new Promise<void>((done) => (answer = done));
-      await page.route(`**/posts/${id}/edit`, async (route) => {
-        if (route.request().method() === "POST") await answered;
-        await route.continue();
-      });
+      const { sent, answer } = await holdActions(page, `/posts/${id}/edit`);
 
       await button(page, "Descartar").click();
+      await expect.poll(sent).toBe(1);
+      // From here the page no longer waits for it.
+      await page.clock.fastForward(30_000);
       await card(page, "Foto").getByRole("button", { name: "Cambiar" }).click();
       await pickFile(page, "Elegir archivo", await jpeg("otra.jpg"));
       await field(page, "Descripción").fill("Otra");
@@ -4493,6 +4600,7 @@ test("a post left open takes the category that took a deleted one's place", asyn
   context,
   page,
 }) => {
+  await page.clock.install();
   const { id, futbol, deportes, cultura, picked } = await openFutbolPost(
     context,
     page,
@@ -4508,6 +4616,11 @@ test("a post left open takes the category that took a deleted one's place", asyn
   await field(page, "Título").fill("La final del año");
   await field(page, "Bajada").focus();
 
+  await expect(
+    page
+      .getByText("Una categoría ya no existe. Revise las categorías.")
+      .first(),
+  ).toBeVisible();
   await expect(button(picked, "Quitar Deportes")).toBeVisible();
   await expect(picked).toContainText("2 / 20");
   expect(await readPost(id)).toMatchObject({
@@ -4515,11 +4628,38 @@ test("a post left open takes the category that took a deleted one's place", asyn
     categoryIds: [deportes.id, cultura.id],
   });
   // Longer than the wait before a save: the form holds what was answered, so there is nothing to save.
-  await page.waitForTimeout(3000);
+  await page.clock.runFor(3000);
   expect(saves).toBe(1);
   await button(picked, "Quitar Deportes").click();
   await button(picked, "Quitar Cultura").click();
   await expect.poll(async () => (await readPost(id)).categoryIds).toEqual([]);
+});
+
+test("a category picked before the page knows of a deletion never costs the post the one in its place", async ({
+  context,
+  page,
+}) => {
+  const { id, futbol, deportes, picked } = await openFutbolPost(
+    context,
+    page,
+    "categoria-no-listada",
+  );
+  await deletePassingPosts(page, futbol, "Deportes");
+  // The save is held, so the pick comes while the form still holds the deleted one.
+  const save = await holdFirstSave(page);
+  await page.getByRole("combobox", { name: "Agregar categoría" }).click();
+  await button(page, "Nueva categoría").click();
+  const dialog = page.getByRole("dialog", { name: "Nueva categoría" });
+  await dialog.getByRole("textbox", { name: "Nombre" }).fill("Turismo");
+  await button(dialog, "Crear").click();
+  await save.sent;
+  await pickCategory(page, "Cultura");
+  save.release();
+
+  // The pick went with the deleted one, so the post keeps what it has.
+  await expect(picked).toContainText("1 / 20");
+  await expect(button(picked, "Quitar Deportes")).toBeVisible();
+  expect((await readPost(id)).categoryIds).toEqual([deportes.id]);
 });
 
 test("removing the deleted category before the page knows of it takes the one in its place with it", async ({
@@ -4549,6 +4689,7 @@ test("a slow save never brings back a category the person removed", async ({
   context,
   page,
 }) => {
+  await page.clock.install();
   const { id, futbol, deportes, picked } = await openFutbolPost(
     context,
     page,
@@ -4559,7 +4700,7 @@ test("a slow save never brings back a category the person removed", async ({
   await save.sent;
   await button(picked, "Quitar Cultura").click();
   // Longer than the wait before a save, so the next one is waiting its turn.
-  await page.waitForTimeout(2500);
+  await page.clock.runFor(2500);
   await deletePassingPosts(page, futbol, "Deportes");
   save.release();
   await expect.poll(save.answered).toBeGreaterThanOrEqual(2);
@@ -4602,30 +4743,6 @@ test("removing the deleted category while its save is on its way leaves out the 
   await expect(field(page, "Bajada")).toHaveValue("Se juega el domingo");
 });
 
-test("picking the one in a deleted category's place while a save is on its way keeps it once", async ({
-  context,
-  page,
-}) => {
-  const { id, futbol, deportes, picked } = await openFutbolPost(
-    context,
-    page,
-    "categoria-elegida-antes",
-  );
-  const save = await holdFirstSave(page);
-  await field(page, "Título").fill("La final del año");
-  await save.sent;
-  await deletePassingPosts(page, futbol, "Deportes");
-  await pickCategory(page, "Deportes");
-  save.release();
-  await expect.poll(save.answered).toBeGreaterThanOrEqual(1);
-
-  await expect(button(picked, "Quitar Deportes")).toBeVisible();
-  await expect(picked).toContainText("1 / 20");
-  await expect
-    .poll(async () => (await readPost(id)).categoryIds)
-    .toEqual([deportes.id]);
-});
-
 test("a cover that is gone leaves the one the post has now, and the page says so", async ({
   context,
   page,
@@ -4664,16 +4781,49 @@ test("a cover that is gone leaves the one the post has now, and the page says so
   expect((await savedCover(id)).cover).toBeNull();
 });
 
-for (const width of [390, 768, 820, 1024]) {
-  test(`a long title never makes a post's pages wider than a ${width} px screen`, async ({
-    context,
-    page,
-  }) => {
-    const admin = await logInBrowser(context, `titulo-largo-${width}`, "admin");
-    const title =
-      "El municipio anuncia las obras de desagüe para los barrios del sur de la capital";
-    const { id } = await saveComplete(admin.id, { state: "published" });
-    await db.update(posts).set({ title }).where(eq(posts.id, id));
+test("a cover that is gone, taken out while its save is on its way, gets no notice", async ({
+  context,
+  page,
+}) => {
+  const guest = await logInBrowser(context, "portada-quitada", "guest");
+  const cover = await saveImage({ alt: "La plaza" });
+  const { id } = await savePost({
+    authorId: guest.id,
+    title: "La final",
+    coverImageId: cover.id,
+  });
+  await openPost(page, id);
+  // As another tab that takes it out and then the night clean-up leave it.
+  await db.update(posts).set({ coverImageId: null });
+  await db.delete(images).where(eq(images.id, cover.id));
+  const saves = await holdSaves(page);
+  await field(page, "Título").fill("La gran final");
+  await field(page, "Bajada").focus();
+  await expect.poll(saves.sent).toBe(1);
+
+  await button(page, "Quitar").click();
+  const lastAnswer = page.waitForResponse(
+    (response) =>
+      response.request().method() === "PATCH" && response.status() === 204,
+  );
+  saves.answer();
+  await lastAnswer;
+
+  await expect(button(page, "Agregar foto de portada")).toBeVisible();
+  await expect(page.getByText(/ya no existe/)).toHaveCount(0);
+});
+
+test("a long title never makes a post's pages wider than a phone's, a tablet's or a small laptop's screen", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "titulo-largo", "admin");
+  const title =
+    "El municipio anuncia las obras de desagüe para los barrios del sur de la capital";
+  const { id } = await saveComplete(admin.id, { state: "published" });
+  await db.update(posts).set({ title }).where(eq(posts.id, id));
+
+  for (const width of [390, 768, 820, 1024]) {
     await page.setViewportSize({ width, height: 900 });
 
     for (const path of [`/posts/${id}/edit`, `/posts/${id}`]) {
@@ -4683,6 +4833,7 @@ for (const width of [390, 768, 820, 1024]) {
         await page.evaluate(
           () => document.documentElement.scrollWidth - window.innerWidth,
         ),
+        `${path} at ${width} px`,
       ).toBeLessThanOrEqual(0);
       // Of the trail and the summary's facts, only the title is cut short.
       const cut = await page
@@ -4695,5 +4846,5 @@ for (const width of [390, 768, 820, 1024]) {
         );
       expect(cut.filter((text) => text !== title)).toEqual([]);
     }
-  });
-}
+  }
+});

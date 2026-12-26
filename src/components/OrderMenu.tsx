@@ -3,6 +3,7 @@
 import { Sorting05Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { type SingleParserBuilder, useQueryStates } from "nuqs";
+import { useLayoutEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -28,9 +29,13 @@ export function OrderMenu<Order extends string>({
     page: listSearchParams.page,
   });
   const defaultOrder = param.defaultValue;
+  const [isOpen, setIsOpen] = useState(false);
+
+  // Next hides a page instead of unmounting it, so without this Back brings the menu back open.
+  useLayoutEffect(() => () => setIsOpen(false), []);
 
   return (
-    <DropdownMenu>
+    <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
       <DropdownMenuTrigger
         render={
           <Button

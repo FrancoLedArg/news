@@ -1,15 +1,14 @@
 import { AriaLiveRegionExtension } from "@lexical/a11y";
-import { ClickAfterLastBlockExtension, signal } from "@lexical/extension";
-import { $handleListInsertParagraph } from "@lexical/list";
+import { ClickAfterLastBlockExtension } from "@lexical/extension";
 import {
   $caretFromPoint,
   $createNodeSelection,
   $createParagraphNode,
   $flushSyncAfterUpdate,
   $getNearestNodeFromDOMNode,
-  $getRoot,
   $getSelection,
   $getSiblingCaret,
+  $insertNodes,
   $insertNodeToNearestRootAtCaret,
   $isElementNode,
   $isEventFromEmbeddedInput,
@@ -48,7 +47,6 @@ import {
   type LexicalNode,
   type NodeCaret,
   type NodeKey,
-  type PointCaret,
 } from "lexical";
 import type { ReactNode } from "react";
 
@@ -68,21 +66,18 @@ export const photoState = createState("image", {
   parse: (value) => imageSchema.nullable().catch(null).parse(value),
 });
 
-// Splits the block the caret is in, without leaving an empty half.
-function $putBetweenBlocks(card: CardNode, caret: PointCaret<"next">) {
-  $insertNodeToNearestRootAtCaret(card, caret, { $shouldSplit: () => false });
-}
-
 // What every card is: a block of its own among the paragraphs, whose words go along when it is copied.
 export class CardNode extends DecoratorNode<ReactNode> {
   $config() {
     return this.config(Symbol.for("CardNode"), {
       extends: DecoratorNode,
-      // A paste can leave it inside a paragraph, a subtitle or a list.
+      // A link put over a selection with a card in it would hold the card.
       $transform: (card: CardNode) => {
         const parent = card.getParent();
         if (!parent || $isRootNode(parent)) return;
-        $putBetweenBlocks(card, $getSiblingCaret(card, "next"));
+        $insertNodeToNearestRootAtCaret(card, $getSiblingCaret(card, "next"), {
+          $shouldSplit: () => false,
+        });
         if (parent.isEmpty()) parent.remove();
       },
     });
@@ -183,12 +178,15 @@ export const CardsExtension = defineExtension({
   dependencies: [ClickAfterLastBlockExtension, AriaLiveRegionExtension],
   build(editor) {
     // The card just inserted, until its first field is asked for.
-    const newCard = signal<NodeKey | null>(null);
+    let newCard: NodeKey | null = null;
     return {
-      newCard,
+      isNew: (key: NodeKey) => key === newCard,
+      setNew(key: NodeKey) {
+        newCard = key;
+      },
       takeNewField() {
-        const card = newCard.peek();
-        newCard.value = null;
+        const card = newCard;
+        newCard = null;
         const field = card ? findFirstField(editor, card) : null;
         // Base UI focuses it without scrolling, and it can be below the screen.
         field?.scrollIntoView({ block: "nearest" });
@@ -197,7 +195,7 @@ export const CardsExtension = defineExtension({
     };
   },
   register: (editor, _config, state) => {
-    const { newCard } = state.getOutput();
+    const { setNew } = state.getOutput();
     const { announce } = state.getDependency(AriaLiveRegionExtension).output;
     let announced: NodeKey | null = null;
 
@@ -214,21 +212,11 @@ export const CardsExtension = defineExtension({
         insertCardCommand,
         ($createCard) => {
           const card = $createCard();
-          // As Enter does: an empty item of a list becomes a line of its own.
-          $handleListInsertParagraph();
-          const selection = $getSelection() ?? $getRoot().selectEnd();
-          const last = selection.getNodes().at(-1);
-          $putBetweenBlocks(
-            card,
-            $isRangeSelection(selection)
-              ? $caretFromPoint(selection.focus, "next")
-              : $getSiblingCaret(
-                  last ?? $getRoot().getLastChildOrThrow(),
-                  "next",
-                ),
-          );
+          // After a selected card, not in its place.
+          $getSelectedCard()?.selectNext();
+          $insertNodes([card]);
           if (!card.getNextSibling()) card.insertAfter($createParagraphNode());
-          newCard.value = card.getKey();
+          setNew(card.getKey());
           // On screen before the menu closes and gives it the focus.
           $flushSyncAfterUpdate();
           return true;

@@ -32,7 +32,11 @@ function postState({
   return hasChanges ? "changes" : "published";
 }
 
-// What a row of the posts' table reads; withPostState then turns the last two columns into its state.
+// An Invitado only reads their own posts.
+function visibleTo(user: { id: string; role?: string | null }) {
+  return user.role === "admin" ? {} : { authorId: Number(user.id) };
+}
+
 export const postRow = {
   columns: {
     id: true,
@@ -91,7 +95,7 @@ export async function getPostsList({
   const direction = order === "oldest" ? "asc" : "desc";
 
   const listed = {
-    ...(!isAdmin && { authorId: Number(user.id) }),
+    ...visibleTo(user),
     trashedAt: { isNull: true },
   } as const;
   const matching = {
@@ -129,7 +133,9 @@ export async function getTrashedPosts() {
     columns: { id: true, title: true, trashedAt: true },
     with: postRow.with,
     where: {
-      ...(user.role !== "admin" && { authorId: Number(user.id) }),
+      ...visibleTo(user),
+      // What was on the site when it was deleted is for the Administradores.
+      ...(user.role !== "admin" && { publishedVersionId: { isNull: true } }),
       trashedAt: { isNotNull: true },
     },
     orderBy: { trashedAt: "desc", id: "desc" },
@@ -156,9 +162,9 @@ export const getPost = cache(async (id: number) => {
       cover: { columns: { id: true, filename: true, alt: true } },
     },
     where: {
+      ...visibleTo(user),
       id,
       trashedAt: { isNull: true },
-      ...(user.role !== "admin" && { authorId: Number(user.id) }),
     },
   });
   if (!post) return undefined;
@@ -193,9 +199,9 @@ export const getPostOverview = cache(async (id: number) => {
       categories: postRow.with.categories,
     },
     where: {
+      ...visibleTo(user),
       id,
       trashedAt: { isNull: true },
-      ...(user.role !== "admin" && { authorId: Number(user.id) }),
     },
   });
   if (!post) return undefined;

@@ -116,6 +116,22 @@ describe("getTrashedPosts", () => {
     ]);
   });
 
+  it("keeps from an Invitado a post of theirs that was published when it was deleted", async () => {
+    const guest = await logInToRequest("invitado@botica.test", "guest");
+    for (const state of ["draft", "published", "changes"] as const) {
+      await savePost({
+        authorId: guest.id,
+        title: state,
+        state,
+        trashedAt: new Date(),
+      });
+    }
+
+    const rows = await getTrashedPosts();
+
+    expect(rows.map(({ title }) => title)).toEqual(["draft"]);
+  });
+
   it("gives an Invitado only their own", async () => {
     const guest = await logInToRequest("invitado@botica.test", "guest");
     await savePostsOf(guest, "invitado");

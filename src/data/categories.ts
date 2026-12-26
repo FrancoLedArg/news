@@ -112,42 +112,17 @@ export async function getCategoryPosts({
   };
 }
 
-// How many posts deleting a category touches, and how many of those already have each other category everywhere they have this one.
+// How many posts deleting a category touches, in any state or version.
 export async function getCategoryUse(id: number) {
   await requireAuth("admin");
 
-  const categories = { columns: { id: true } } as const;
-  // From the category's side: the versions have no index by post, so reading them from each post grows with the square of the posts.
-  const category = await db.query.categories.findFirst({
-    columns: {},
-    with: {
-      posts: { columns: { id: true }, with: { categories } },
-      versions: { columns: { postId: true }, with: { categories } },
+  const using = await db.query.posts.findMany({
+    columns: { id: true },
+    where: {
+      OR: [{ categories: { id } }, { versions: { categories: { id } } }],
     },
-    where: { id },
   });
-  // Each copy of a post that has the category: the one being written and its versions.
-  const copies = [
-    ...(category?.posts ?? []).map((post) => ({ ...post, postId: post.id })),
-    ...(category?.versions ?? []),
-  ];
-  const byPost = new Map<number, Set<number>[]>();
-  for (const copy of copies) {
-    const ids = new Set(copy.categories.map((other) => other.id));
-    const sets = byPost.get(copy.postId);
-    if (sets) sets.push(ids);
-    else byPost.set(copy.postId, [ids]);
-  }
-
-  const alreadyIn: Record<number, number> = {};
-  for (const [first, ...rest] of byPost.values()) {
-    for (const other of first ?? []) {
-      if (other !== id && rest.every((ids) => ids.has(other))) {
-        alreadyIn[other] = (alreadyIn[other] ?? 0) + 1;
-      }
-    }
-  }
-  return { postCount: byPost.size, alreadyIn };
+  return using.length;
 }
 
 export async function getCategoryOptions() {

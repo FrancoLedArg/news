@@ -1,13 +1,12 @@
 "use server";
 
-import { isDeepStrictEqual } from "node:util";
-
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { returnServerError } from "next-safe-action";
 
 import { withPhotos } from "@/data/images";
 import { db } from "@/lib/db";
+import { comparedColumns } from "@/lib/db/comparedColumns";
 import { posts, postVersionCategories, postVersions } from "@/lib/db/schema";
 import { adminActionClient } from "@/lib/safeAction";
 import { idSchema } from "@/lib/validation/id";
@@ -18,32 +17,24 @@ import { slugify } from "@/utils/slugify";
 export const publishPost = adminActionClient
   .bindArgsSchemas([idSchema])
   .action(async ({ bindArgsParsedInputs: [id], ctx }) => {
-    const { categoriesChanged } = await db.transaction(async (tx) => {
-      // A save on its way waits for this, so the version is never half of one text and half of another.
+    await db.transaction(async (tx) => {
+      // A save or another Publicar waits, so none lands between what is read and what is written.
       await tx
         .select({ id: posts.id })
         .from(posts)
         .where(eq(posts.id, id))
         .for("update");
-      const categories = {
-        columns: { id: true },
-        orderBy: { id: "asc" },
-      } as const;
       const post = await tx.query.posts.findFirst({
         columns: {
-          title: true,
-          summary: true,
-          coverImageId: true,
-          caption: true,
-          body: true,
+          ...comparedColumns,
           slug: true,
+          publishedVersionId: true,
           firstPublishedAt: true,
           hasChanges: true,
         },
         with: {
-          categories,
+          categories: { columns: { id: true }, orderBy: { id: "asc" } },
           cover: { columns: { id: true, filename: true, alt: true } },
-          publishedVersion: { columns: { id: true }, with: { categories } },
         },
         where: { id, trashedAt: { isNull: true } },
       });
@@ -55,7 +46,6 @@ export const publishPost = adminActionClient
         title,
         summary,
         cover: post.cover,
-        caption,
         body: await withPhotos(tx, body),
         categoryIds,
       });
@@ -65,9 +55,7 @@ export const publishPost = adminActionClient
       }
 
       // A second click, or another tab, asks for what is already done.
-      if (post.publishedVersion && !post.hasChanges) {
-        return { categoriesChanged: false };
-      }
+      if (post.publishedVersionId && !post.hasChanges) return;
 
       const [version] = await tx
         .insert(postVersions)
@@ -91,8 +79,6 @@ export const publishPost = adminActionClient
 
       let slug = post.slug;
       if (!slug) {
-        // One at a time, so two posts published at once never pick the same address.
-        await tx.execute(sql`select pg_advisory_xact_lock(1)`);
         const address = slugify(title);
         const similar = await tx.query.posts.findMany({
           columns: { slug: true },
@@ -114,15 +100,8 @@ export const publishPost = adminActionClient
           hasChanges: false,
         })
         .where(eq(posts.id, id));
-
-      return {
-        categoriesChanged: !isDeepStrictEqual(
-          post.publishedVersion?.categories,
-          post.categories,
-        ),
-      };
     });
 
     updateTag("posts");
-    if (categoriesChanged) updateTag("categories");
+    updateTag("categories");
   });

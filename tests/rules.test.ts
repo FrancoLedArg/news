@@ -267,24 +267,29 @@ describe("texts that staff send have a longest length", () => {
   const schemaOf = (text: string) =>
     `import * as z from "zod";\n\nexport const probe = z.object({ name: ${text} });\n`;
 
-  it.each(["z.string()", "z.string().trim().min(1)", "z.string().optional()"])(
-    "refuses %s",
-    async (text) => {
-      expect(await lint(schemaOf(text), schemaFile)).toContainEqual(
-        expect.objectContaining({
-          ruleId: "no-restricted-syntax",
-          message: expect.stringContaining(".max("),
-        }),
-      );
-    },
-  );
+  it.each([
+    "z.string()",
+    "z.string().trim().min(1)",
+    "z.string().optional()",
+    "text",
+    "text.trim()",
+  ])("refuses %s", async (text) => {
+    expect(await lint(schemaOf(text), schemaFile)).toContainEqual(
+      expect.objectContaining({
+        ruleId: "no-restricted-syntax",
+        message: expect.stringContaining(".max("),
+      }),
+    );
+  });
 
-  it.each(["z.string().trim().max(60)", "z.string().length(6)", "z.number()"])(
-    "allows %s",
-    async (text) => {
-      expect(await lint(schemaOf(text), schemaFile)).toEqual([]);
-    },
-  );
+  it.each([
+    "z.string().trim().max(60)",
+    "z.string().length(6)",
+    "text.trim().max(60)",
+    "z.number()",
+  ])("allows %s", async (text) => {
+    expect(await lint(schemaOf(text), schemaFile)).toEqual([]);
+  });
 
   it("still refuses forwardRef there", async () => {
     const code = `import { forwardRef } from "react";\nexport const used = forwardRef;\n`;
@@ -428,6 +433,11 @@ describe("comments name no tickets or ADRs", () => {
       "a ticket in a test",
       "tests/helpers/probe.ts",
       "// Covers #12\nexport const a = 1;\n",
+    ],
+    [
+      "a ticket in a script",
+      "scripts/probe.ts",
+      "// For #12\nexport const a = 1;\n",
     ],
   ])("refuses %s", async (_case, filePath, code) => {
     expect(await lint(code, filePath)).toContainEqual(

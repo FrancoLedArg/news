@@ -11,7 +11,6 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import type { NodeKey } from "lexical";
 
 import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { findCardErrors, findEmbed } from "@/lib/validation/postBody";
 
 import { CardField } from "./CardField";
@@ -53,7 +52,7 @@ export function EmbedCard({ nodeKey, url }: { nodeKey: NodeKey; url: string }) {
               href={embed.url}
               target="_blank"
               rel="noopener noreferrer"
-              className={cn(buttonVariants({ variant: "outline" }))}
+              className={buttonVariants({ variant: "outline" })}
             >
               <HugeiconsIcon
                 icon={LinkSquare02Icon}

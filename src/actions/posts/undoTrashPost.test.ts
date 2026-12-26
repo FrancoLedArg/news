@@ -1,4 +1,4 @@
-import { updateTag } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/lib/db";
@@ -12,7 +12,7 @@ import { saveStaff } from "../../../tests/helpers/testAuth";
 import { undoTrashPost } from "./undoTrashPost";
 
 vi.mock("next/headers", () => import("../../../tests/helpers/nextRequest"));
-vi.mock("next/cache", () => ({ updateTag: vi.fn() }));
+vi.mock("next/cache", () => ({ refresh: vi.fn(), updateTag: vi.fn() }));
 
 const trashedAt = new Date("2026-03-02T12:00:00Z");
 const refusal = {
@@ -22,7 +22,7 @@ const refusal = {
 beforeEach(async () => {
   await db.delete(posts);
   await db.delete(user);
-  vi.mocked(updateTag).mockClear();
+  vi.clearAllMocks();
 });
 
 describe("undoTrashPost", () => {
@@ -58,7 +58,8 @@ describe("undoTrashPost", () => {
     expect(await undoTrashPost(id)).toEqual({});
 
     expect((await readPost(id)).trashedAt).toBeNull();
-    expect(vi.mocked(updateTag).mock.calls).toEqual([["posts"]]);
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(updateTag).not.toHaveBeenCalled();
   });
 
   it("never lets an Invitado put their published post back on the site", async () => {
@@ -70,9 +71,7 @@ describe("undoTrashPost", () => {
       trashedAt,
     });
 
-    expect(await undoTrashPost(id)).toEqual({
-      serverError: "Solo un Administrador puede volver a publicar una nota.",
-    });
+    expect(await undoTrashPost(id)).toEqual(refusal);
     expect((await readPost(id)).trashedAt).toEqual(trashedAt);
     expect(updateTag).not.toHaveBeenCalled();
   });

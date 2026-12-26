@@ -13,7 +13,6 @@ import { InputGroupAddon } from "@/components/ui/input-group";
 
 export type SelectOption = { value: number; label: string };
 
-// The popup of a field that picks among options: a search, then the ones it matches.
 export function SelectPopup({
   searchLabel,
   className,
@@ -24,7 +23,7 @@ export function SelectPopup({
   children?: ReactNode;
 }) {
   return (
-    <ComboboxContent className={className}>
+    <ComboboxContent aria-label={searchLabel} className={className}>
       <ComboboxInput
         showTrigger={false}
         aria-label={searchLabel}

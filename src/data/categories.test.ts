@@ -177,31 +177,25 @@ describe("the posts readers see in a category", () => {
     expect((await shownIn(joined.id)).titles).toEqual(["Cambia de categoría"]);
   });
 
-  it("come 20 to a page", async () => {
+  it("come with what the table shows", async () => {
     const { id } = await saveCategory({ name: "Cine", slug: "cine" });
-    for (let number = 1; number <= 21; number++) {
-      await savePost({
-        authorId,
-        title: `Nota ${number}`,
-        categoryIds: [id],
-        state: "published",
-      });
-    }
-
-    const first = await getCategoryPosts({ id, page: 1 });
-    const second = await getCategoryPosts({ id, page: 2 });
-
-    expect(first).toMatchObject({ total: 21, pageCount: 2 });
-    expect(first?.rows).toHaveLength(20);
-    expect(first?.rows[0]).toMatchObject({
-      title: "Nota 21",
+    await savePost({
+      authorId,
+      title: "Publicada",
+      categoryIds: [id],
       state: "published",
-      author: { name: "admin" },
-      categories: [{ name: "Cine" }],
-      cover: null,
-      updatedAt: expect.any(Date) as Date,
     });
-    expect(second?.rows.map(({ title }) => title)).toEqual(["Nota 1"]);
+
+    expect((await getCategoryPosts({ id, page: 1 }))?.rows).toMatchObject([
+      {
+        title: "Publicada",
+        state: "published",
+        author: { name: "admin" },
+        categories: [{ name: "Cine" }],
+        cover: null,
+        updatedAt: expect.any(Date) as Date,
+      },
+    ]);
   });
 
   it("order the categories over every page, the newest first between equals", async () => {
@@ -246,10 +240,9 @@ describe("the posts readers see in a category", () => {
 });
 
 describe("the posts that use a category", () => {
-  it("count drafts, versions and the Papelera, each post once, and those already in another category wherever they are in this one", async () => {
+  it("count drafts, versions and the Papelera, each post once", async () => {
     const { id: authorId } = await logInToRequest("admin@botica.test", "admin");
     const futbol = await saveCategory({ name: "Fútbol", slug: "futbol" });
-    const deportes = await saveCategory({ name: "Deportes", slug: "deportes" });
     const cultura = await saveCategory({ name: "Cultura", slug: "cultura" });
     const cine = await saveCategory({ name: "Cine", slug: "cine" });
     await savePost({ authorId, categoryIds: [futbol.id, cultura.id] });
@@ -260,8 +253,8 @@ describe("the posts that use a category", () => {
     });
     await savePost({
       authorId,
-      title: "En las dos, siempre",
-      categoryIds: [futbol.id, deportes.id],
+      title: "Publicada",
+      categoryIds: [futbol.id],
       state: "published",
     });
     const onlyVersions = await savePost({
@@ -269,7 +262,7 @@ describe("the posts that use a category", () => {
       title: "Solo en sus versiones",
       categoryIds: [cultura.id],
       state: "changes",
-      published: { categoryIds: [futbol.id, deportes.id] },
+      published: { categoryIds: [futbol.id] },
     });
     const [older] = await db
       .insert(postVersions)
@@ -277,6 +270,7 @@ describe("the posts that use a category", () => {
         postId: onlyVersions.id,
         title: "Antes",
         summary: "",
+        caption: "",
         body: onlyVersions.body,
         createdById: Number(authorId),
       })
@@ -286,13 +280,7 @@ describe("the posts that use a category", () => {
       .values({ versionId: older!.id, categoryId: futbol.id });
     await savePost({ authorId, categoryIds: [cultura.id] });
 
-    expect(await getCategoryUse(futbol.id)).toEqual({
-      postCount: 4,
-      alreadyIn: { [deportes.id]: 1, [cultura.id]: 1 },
-    });
-    expect(await getCategoryUse(cine.id)).toEqual({
-      postCount: 0,
-      alreadyIn: {},
-    });
+    expect(await getCategoryUse(futbol.id)).toBe(4);
+    expect(await getCategoryUse(cine.id)).toBe(0);
   });
 });

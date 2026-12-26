@@ -13,6 +13,7 @@ test("the login screen has no admin menu", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Inicio" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Ver el sitio" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Menú" })).toHaveCount(0);
+  await expect(page).toHaveTitle("Ingresar · BOTICA");
 });
 
 test("asking for a code leads to the code step", async ({ page }) => {
@@ -39,6 +40,22 @@ test("a malformed address is caught before sending", async ({ page }) => {
   await expect(
     page.getByText("Escriba un correo electrónico válido."),
   ).toBeVisible();
+});
+
+test("the address's error goes as it is corrected, after Enter", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  const email = page.getByLabel("Correo electrónico");
+  const error = page.getByText("Escriba un correo electrónico válido.");
+  await email.fill("alguien");
+  await email.press("Enter");
+  await expect(error).toBeVisible();
+
+  await email.fill("alguien@botica.test");
+
+  await expect(error).toHaveCount(0);
+  await expect(email).toBeFocused();
 });
 
 test("Usar otro correo goes back to the first step", async ({ page }) => {

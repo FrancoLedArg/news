@@ -172,7 +172,7 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    files: ["src/**", "tests/**"],
+    files: ["src/**", "tests/**", "scripts/**"],
     plugins: {
       local: { rules: { "no-comment-references": noCommentReferences } },
     },
@@ -213,16 +213,20 @@ const eslintConfig = defineConfig([
   },
   {
     files: ["src/lib/validation/**"],
+    // A post's text has its limit on the whole of it.
+    ignores: ["src/lib/validation/postBody.ts"],
     rules: {
       "no-restricted-syntax": [
         "error",
         ...syntaxEverywhere,
-        {
-          selector:
-            "Property > CallExpression.value:has(CallExpression[callee.object.name='z'][callee.property.name='string']):not(:has(MemberExpression[property.name=/^(max|length)$/]))",
+        ...[
+          "Property > CallExpression.value:has(CallExpression[callee.object.name='z'][callee.property.name='string'], MemberExpression[object.name='text']):not(:has(MemberExpression[property.name=/^(max|length)$/]))",
+          "ObjectExpression > Property > Identifier.value[name='text']",
+        ].map((selector) => ({
+          selector,
           message:
             "Every text has a longest length: add .max(n, { error, abort: true }). Franco decides the number.",
-        },
+        })),
       ],
     },
   },

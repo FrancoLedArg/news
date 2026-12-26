@@ -77,7 +77,7 @@ export function TextField<T extends FieldValues>({
             .join(" ") || undefined
         }
       />
-      {error ? <FieldError id={`${id}-error`} errors={[error]} /> : null}
+      <FieldError id={`${id}-error`} errors={[error]} />
     </Field>
   );
 }

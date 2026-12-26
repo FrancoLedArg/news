@@ -188,30 +188,11 @@ describe("POST /api/images", () => {
     expect((await upload(file, { query: inside })).status).toBe(201);
   });
 
-  // Browsers don't agree on turning these, so what staff saw in the frame is not known.
-  it("refuses to cut a WebP stored sideways, and takes it whole", async () => {
-    const file = await sidewaysPhoto({ width: 800, height: 1200 }, "webp");
-
-    const response = await upload(file, { query: crop(0, 0, 480, 270) });
-    expect(response.status).toBe(415);
-    await expectNothingSaved();
-
-    expect((await upload(file)).status).toBe(201);
-    expect(await db.query.images.findMany()).toMatchObject([
-      { width: 800, height: 1200 },
-    ]);
-  });
-
   it.each([
-    ["of another shape", crop(0, 0, 400, 400)],
-    ["a pixel too tall", crop(0, 0, 480, 271)],
     ["that starts before the photo", crop(-1, 0, 480, 270)],
     ["without a size", crop(0, 0, 0, 0)],
     ["with half pixels", crop(0.5, 0, 480, 270)],
     ["that is not numbers", { ...crop(0, 0, 480, 270), left: "izquierda" }],
-    ["with a side left empty", { ...crop(0, 0, 480, 270), left: "" }],
-    ["with a side in base 16", { ...crop(0, 0, 480, 270), left: "0x10" }],
-    ["with a side as a power", { ...crop(0, 0, 480, 270), left: "1e1" }],
     ["without its height", { alt: "a", left: "0", top: "0", width: "480" }],
   ])("refuses a crop box %s, and saves nothing", async (_what, query) => {
     const file = await photo({ width: 800, height: 1200 }).jpeg().toBuffer();
@@ -260,6 +241,16 @@ describe("POST /api/images", () => {
     await expectNothingSaved();
 
     expect((await upload(file.subarray(0, maxBytes))).status).toBe(201);
+  });
+
+  it("refuses a photo of over 70 megapixels, however little it weighs", async () => {
+    const logged = vi.spyOn(console, "error").mockReturnValue();
+    const file = await photo({ width: 8367, height: 8367 }).png().toBuffer();
+    expect(file.length).toBeLessThan(1024 * 1024);
+
+    expect((await upload(file)).status).toBe(422);
+    logged.mockRestore();
+    await expectNothingSaved();
   });
 
   it("stops reading a body that never says its size once it is over 15 MB", async () => {

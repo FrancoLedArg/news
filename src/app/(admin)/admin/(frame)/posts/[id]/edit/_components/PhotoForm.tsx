@@ -1,9 +1,9 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Alert02Icon, ImageUpload01Icon } from "@hugeicons/core-free-icons";
+import { Alert02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import {
   FormProvider,
   useController,
@@ -19,31 +19,25 @@ import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   imageTypes,
-  maxImageBytes,
   photoSchema,
   type PhotoValues,
   type Size,
 } from "@/lib/validation/images";
 import { requestFailedMessage } from "@/utils/requestFailedMessage";
 
+import { usePickedPhoto } from "../_hooks/usePickedPhoto";
 import { useUnsavedWarning } from "../_hooks/useUnsavedWarning";
 import { cropPixels, type CropPixels } from "../_utils/cropBox";
 
 import { PhotoCropper } from "./PhotoCropper";
+import { PhotoDropArea } from "./PhotoDropArea";
 import { PhotoPreview } from "./PhotoPreview";
 
-const refusals = {
-  tooBig: "La foto pesa más de 15 MB. Elija una más liviana.",
-  notAPhoto:
-    "El archivo no es una foto JPG, PNG o WebP, o está dañado. Elija otro.",
-  notCroppable:
-    "Este archivo WebP no se puede recortar. Elija Sin recortar, o súbalo como JPG.",
-  signedOut:
-    "Su sesión terminó. Entre de nuevo en otra pestaña y vuelva a guardar la foto.",
-  failed: requestFailedMessage,
+const refusals: Record<number, string> = {
+  401: "Su sesión terminó. Entre de nuevo en otra pestaña y vuelva a guardar la foto.",
+  413: "La foto pesa más de 15 MB. Elija una más liviana.",
+  422: "El archivo no es una foto JPG, PNG o WebP, o está dañado. Elija otro.",
 };
-
-export type Refusal = keyof typeof refusals;
 
 const smallWarning =
   "Esta imagen es chica para este espacio y puede verse borrosa.";
@@ -59,9 +53,8 @@ export function PhotoForm({
     file: File,
     alt: string,
     crop: CropPixels | null,
-  ) => Promise<Refusal | undefined>;
+  ) => Promise<number | undefined>;
 }) {
-  const formatsId = useId();
   const form = useForm<PhotoValues>({
     defaultValues: {
       alt: "",
@@ -76,29 +69,14 @@ export function PhotoForm({
     field: { value: isCropping, onChange: setIsCropping },
   } = useController({ control: form.control, name: "isCropping" });
   const view = useWatch({ control: form.control, name: "view" });
-  const [picked, setPicked] = useState<{
-    file: File;
-    url: string;
-    width: number;
-    height: number;
-  } | null>(null);
-  const [isReading, setIsReading] = useState(false);
-  const isClosed = useRef(false);
   const fileInput = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    isClosed.current = false;
-    return () => {
-      isClosed.current = true;
-    };
-  }, []);
-
-  useEffect(
-    () => () => {
-      if (picked) URL.revokeObjectURL(picked.url);
+  const { picked, isReading, pick } = usePickedPhoto({
+    onPicked: () => {
+      form.resetField("isCropping");
+      form.resetField("view");
     },
-    [picked],
-  );
+    onRefused: refuse,
+  });
 
   // A file dropped beside the area would open in the browser in place of the page.
   useEffect(() => {
@@ -116,41 +94,16 @@ export function PhotoForm({
     };
   }, []);
 
-  function refuse(refusal: Refusal) {
-    form.setError("root.server", {
-      type: refusal,
-      message: refusals[refusal],
-    });
+  function refuse(
+    status: number,
+    message = refusals[status] ?? requestFailedMessage,
+  ) {
+    form.setError("root.server", { type: String(status), message });
   }
 
-  async function pick(file: File) {
+  function choose(file: File) {
     form.clearErrors("root");
-    if (!imageTypes.includes(file.type)) return refuse("notAPhoto");
-    if (file.size > maxImageBytes) return refuse("tooBig");
-
-    const url = URL.createObjectURL(file);
-    const photo = new Image();
-    photo.src = url;
-    setIsReading(true);
-    const canBeRead = await photo.decode().then(
-      () => true,
-      () => false,
-    );
-    setIsReading(false);
-    if (isClosed.current || !canBeRead) {
-      URL.revokeObjectURL(url);
-      if (!canBeRead) refuse("notAPhoto");
-      return;
-    }
-
-    setPicked({
-      file,
-      url,
-      width: photo.naturalWidth,
-      height: photo.naturalHeight,
-    });
-    form.resetField("isCropping");
-    form.resetField("view");
+    void pick(file);
   }
 
   const size =
@@ -171,8 +124,8 @@ export function PhotoForm({
           const crop = values.isCropping
             ? cropPixels(picked, shape, values.view)
             : null;
-          const refusal = await onSave(picked.file, values.alt, crop);
-          if (refusal) refuse(refusal);
+          const status = await onSave(picked.file, values.alt, crop);
+          if (status !== undefined) refuse(status);
         })}
       >
         <input
@@ -184,7 +137,7 @@ export function PhotoForm({
             const [file] = event.target.files ?? [];
             // Lets the same file be picked again.
             event.target.value = "";
-            if (file) void pick(file);
+            if (file) choose(file);
           }}
         />
         {/* Always there, because a screen reader only announces what changes in it. */}
@@ -258,45 +211,15 @@ export function PhotoForm({
               hint="Para quien no puede ver la foto"
               autoComplete="off"
               autoFocus
-              // Sent already, so what is written now would be lost.
               readOnly={isSubmitting}
             />
           </>
         ) : (
-          <div
-            className="flex aspect-video flex-col items-center justify-center gap-3 rounded-md border border-dashed border-foreground/20 bg-card"
-            onDragOver={(event) => {
-              if (!event.dataTransfer.types.includes("Files")) return;
-              event.preventDefault();
-              event.dataTransfer.dropEffect = "copy";
-            }}
-            onDrop={(event) => {
-              const [file] = event.dataTransfer.files;
-              if (!file) return;
-              event.preventDefault();
-              if (!isReading) void pick(file);
-            }}
-          >
-            <HugeiconsIcon
-              icon={ImageUpload01Icon}
-              strokeWidth={1.5}
-              aria-hidden
-              className="size-8 text-muted-foreground"
-            />
-            <p className="type-label">Arrastre una foto aquí</p>
-            <Button
-              variant="outline"
-              focusableWhenDisabled
-              disabled={isReading}
-              aria-describedby={formatsId}
-              onClick={() => fileInput.current?.click()}
-            >
-              Elegir archivo
-            </Button>
-            <p id={formatsId} className="type-body-sm text-muted-foreground">
-              JPG, PNG o WebP · hasta 15 MB
-            </p>
-          </div>
+          <PhotoDropArea
+            isReading={isReading}
+            onDrop={choose}
+            onChoose={() => fileInput.current?.click()}
+          />
         )}
         <FieldError errors={[errors.root?.server]} />
         <DialogFooter>

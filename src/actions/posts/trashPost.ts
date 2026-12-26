@@ -1,11 +1,12 @@
 "use server";
 
 import { and, eq, isNull } from "drizzle-orm";
-import { updateTag } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { returnServerError } from "next-safe-action";
 
 import { db } from "@/lib/db";
 import { posts } from "@/lib/db/schema";
+import { trashableBy } from "@/lib/db/trashableBy";
 import { authActionClient } from "@/lib/safeAction";
 import { idSchema } from "@/lib/validation/id";
 
@@ -13,34 +14,23 @@ export const trashPost = authActionClient
   .bindArgsSchemas([idSchema])
   .action(async ({ bindArgsParsedInputs: [id], ctx }) => {
     const { user } = ctx.auth;
-    const isAdmin = user.role === "admin";
 
-    const wasPublished = await db.transaction(async (tx) => {
-      const [post] = await tx
-        .select({
-          authorId: posts.authorId,
-          publishedVersionId: posts.publishedVersionId,
-        })
-        .from(posts)
-        .where(and(eq(posts.id, id), isNull(posts.trashedAt)))
-        .for("update");
-      // One answer for both, so an Invitado can't learn that another writer's post exists.
-      if (!post || (!isAdmin && post.authorId !== Number(user.id))) {
-        returnServerError("La nota ya no existe.");
-      }
-      if (!isAdmin && post.publishedVersionId) {
-        returnServerError(
-          "Solo un Administrador puede eliminar una nota publicada.",
-        );
-      }
+    const [trashed] = await db
+      .update(posts)
+      .set({ trashedAt: new Date() })
+      .where(and(eq(posts.id, id), isNull(posts.trashedAt), trashableBy(user)))
+      .returning({ publishedVersionId: posts.publishedVersionId });
+    if (!trashed) {
+      // One answer for every reason, so an Invitado can't learn that another writer's post exists.
+      returnServerError(
+        user.role === "admin"
+          ? "La nota ya no existe."
+          : "La nota ya no existe o ya está publicada.",
+      );
+    }
 
-      await tx
-        .update(posts)
-        .set({ trashedAt: new Date() })
-        .where(eq(posts.id, id));
-      return post.publishedVersionId !== null;
-    });
-
-    updateTag("posts");
-    if (wasPublished) updateTag("categories");
+    if (trashed.publishedVersionId) {
+      updateTag("posts");
+      updateTag("categories");
+    } else refresh();
   });

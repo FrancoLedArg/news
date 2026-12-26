@@ -70,7 +70,7 @@ export function TrashTable({
   // Next hides a page instead of unmounting it, and marks for a permanent delete must not wait there.
   useLayoutEffect(() => () => setMarked(new Set()), []);
 
-  // The bar goes with the last posts, and the focus with it. A page that opens empty has lost none.
+  // The bar goes with the last posts, and the focus with it.
   function focusIfLost(title: HTMLElement | null) {
     if (isOpen.current && document.activeElement === document.body) {
       title?.focus();
@@ -84,14 +84,6 @@ export function TrashTable({
       else next.delete(id);
       return next;
     });
-  }
-
-  async function restore() {
-    if (!(await run(selected))) return;
-    const restored = new Set(selected);
-    setMarked(
-      (current) => new Set([...current].filter((id) => !restored.has(id))),
-    );
   }
 
   if (rows.length === 0) {
@@ -134,7 +126,7 @@ export function TrashTable({
           variant="outline"
           focusableWhenDisabled
           disabled={isNone || isPending}
-          onClick={restore}
+          onClick={() => run(selected)}
         >
           {isPending ? (
             <Spinner data-icon="inline-start" />
@@ -168,8 +160,8 @@ export function TrashTable({
         </DeleteForeverDialog>
       </div>
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border">
-        <div className="min-h-0 flex-1 scroll-pt-8 overflow-auto [&_[data-slot=table-container]]:overflow-visible">
-          <Table className="table-fixed max-md:hidden">
+        <div className="@container min-h-0 flex-1 scroll-pt-8 overflow-auto [&_[data-slot=table-container]]:overflow-visible">
+          <Table className="table-fixed @max-2xl:hidden">
             <TableHeader className="sticky top-0 z-10 bg-background">
               <TableRow className="hover:bg-transparent">
                 <TableHead className="w-12">
@@ -187,7 +179,7 @@ export function TrashTable({
                 <TableHead className="w-24">Foto</TableHead>
                 <TableHead>Título</TableHead>
                 {isAdmin ? (
-                  <TableHead className="w-44 max-lg:hidden">Autor</TableHead>
+                  <TableHead className="w-44 @max-3xl:hidden">Autor</TableHead>
                 ) : null}
                 <TableHead className="w-36">Eliminada</TableHead>
               </TableRow>
@@ -217,7 +209,7 @@ export function TrashTable({
                     <CategoryNames categories={row.categories} />
                   </TableCell>
                   {isAdmin ? (
-                    <TableCell className="truncate text-foreground-soft max-lg:hidden">
+                    <TableCell className="truncate text-foreground-soft @max-3xl:hidden">
                       {row.author}
                     </TableCell>
                   ) : null}
@@ -228,7 +220,7 @@ export function TrashTable({
               ))}
             </TableBody>
           </Table>
-          <ul className="divide-y divide-rule md:hidden">
+          <ul className="divide-y divide-rule @2xl:hidden">
             {rows.map((row) => (
               <li
                 key={row.id}

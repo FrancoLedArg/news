@@ -63,7 +63,7 @@ export function SelectField<T extends FieldValues>({
           className="min-w-(--anchor-width)"
         />
       </Combobox>
-      {error ? <FieldError id={`${id}-error`} errors={[error]} /> : null}
+      <FieldError id={`${id}-error`} errors={[error]} />
     </Field>
   );
 }

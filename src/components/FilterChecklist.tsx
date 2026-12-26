@@ -19,7 +19,6 @@ import {
 import { cn } from "@/lib/utils";
 import { slugify } from "@/utils/slugify";
 
-// Several picks; a search narrows a long list.
 export function FilterChecklist({
   label,
   options,

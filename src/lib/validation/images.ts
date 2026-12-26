@@ -4,6 +4,8 @@ import { text } from "./text";
 
 export const imageTypes = ["image/jpeg", "image/png", "image/webp"];
 export const maxImageBytes = 15 * 1024 * 1024;
+// What a photo takes in memory grows with its pixels, not with its bytes.
+export const maxImagePixels = 70_000_000;
 
 const altMaxLength = 300;
 export const captionMaxLength = 300;
@@ -15,7 +17,6 @@ const alt = text
     error: `La descripción puede tener hasta ${altMaxLength} caracteres.`,
   });
 
-// What staff decide about a photo when they upload it.
 export const photoSchema = z.object({
   alt,
   isCropping: z.boolean(),
@@ -27,37 +28,22 @@ export type PhotoValues = z.infer<typeof photoSchema>;
 
 export type Size = { width: number; height: number };
 
-// The shape of a post's photos: its cover and those in its text.
 export const postPhotoShape: Size = { width: 16, height: 9 };
 
-// The height, in whole pixels, that gives a width the shape of its space.
-export function heightInShape(width: number, shape: Size) {
-  return Math.max(1, Math.round((width * shape.height) / shape.width));
-}
-
-// Digits only: Number() also takes "", "0x10" and "1e1".
-const pixels = z
-  .string()
-  .regex(/^\d{1,9}$/)
-  .transform(Number);
+const pixels = z.coerce.number().int().min(0);
 
 // What comes with a photo's file. All of the crop box or none of it, so half a box is never saved as a whole photo.
 export const uploadSchema = z.union([
   z.strictObject({ alt }),
-  z
-    .strictObject({
-      alt,
-      left: pixels,
-      top: pixels,
-      width: pixels.pipe(z.int().min(1)),
-      height: pixels,
-    })
-    .refine(
-      ({ width, height }) => height === heightInShape(width, postPhotoShape),
-    ),
+  z.strictObject({
+    alt,
+    left: pixels,
+    top: pixels,
+    width: pixels.min(1),
+    height: pixels.min(1),
+  }),
 ]);
 
-// A saved photo, as the upload answers and as a form holds it.
 export const imageSchema = z.object({
   id: z.int32().positive(),
   // Only the names the upload makes, so no address leads out of the media folder.

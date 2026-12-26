@@ -5,7 +5,6 @@ import * as schema from "./schema";
 
 export const relations = defineRelations({ ...schema, ...authSchema }, (r) => ({
   categories: {
-    oldSlugs: r.many.categoryOldSlugs(),
     posts: r.many.posts(),
     // What readers see: published in the category and outside the Papelera.
     publishedPosts: r.many.posts({
@@ -14,13 +13,6 @@ export const relations = defineRelations({ ...schema, ...authSchema }, (r) => ({
       where: { trashedAt: { isNull: true } },
     }),
     versions: r.many.postVersions(),
-  },
-  categoryOldSlugs: {
-    category: r.one.categories({
-      from: r.categoryOldSlugs.categoryId,
-      to: r.categories.id,
-      optional: false,
-    }),
   },
   posts: {
     author: r.one.user({
@@ -40,23 +32,15 @@ export const relations = defineRelations({ ...schema, ...authSchema }, (r) => ({
       from: r.posts.publishedVersionId,
       to: r.postVersions.id,
     }),
-    versions: r.many.postVersions({ alias: "versions" }),
+    versions: r.many.postVersions({
+      from: r.posts.id,
+      to: r.postVersions.postId,
+    }),
   },
   postVersions: {
-    post: r.one.posts({
-      from: r.postVersions.postId,
-      to: r.posts.id,
-      optional: false,
-      alias: "versions",
-    }),
     cover: r.one.images({
       from: r.postVersions.coverImageId,
       to: r.images.id,
-    }),
-    createdBy: r.one.user({
-      from: r.postVersions.createdById,
-      to: r.user.id,
-      optional: false,
     }),
     categories: r.many.categories({
       from: r.postVersions.id.through(r.postVersionCategories.versionId),

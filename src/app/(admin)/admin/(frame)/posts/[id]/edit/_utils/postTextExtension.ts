@@ -19,6 +19,7 @@ import {
   ListExtension,
   ListItemNode,
   ListNode,
+  WordListImportExtension,
 } from "@lexical/list";
 import {
   BOLD_STAR,
@@ -33,12 +34,10 @@ import {
   $isHeadingNode,
   HeadingAnnounceExtension,
   HeadingNode,
-  QuoteNode,
   RichTextExtension,
 } from "@lexical/rich-text";
 import {
   $createLineBreakNode,
-  $createParagraphNode,
   $findMatchingParent,
   $getSelection,
   $isElementNode,
@@ -97,6 +96,7 @@ const OnlyWhatTheSiteShowsExtension = defineExtension({
     ListExtension,
     LinkExtension,
     ClipboardDOMImportExtension,
+    WordListImportExtension,
     configExtension(DOMImportExtension, {
       rules: [
         defineImportRule({
@@ -137,9 +137,6 @@ const OnlyWhatTheSiteShowsExtension = defineExtension({
         if (list.getListType() === "check") list.setListType("bullet");
       }),
       editor.registerNodeTransform(ListItemNode, $cleanBlock),
-      editor.registerNodeTransform(QuoteNode, (quote) => {
-        quote.replace($createParagraphNode(), true);
-      }),
       editor.registerNodeTransform(LinkNode, (link) => {
         const { data: url } = webAddressSchema.safeParse(link.getURL());
         // Nor a link inside another one.

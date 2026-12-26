@@ -1,7 +1,7 @@
 "use server";
 
-import { and, eq, isNull, notInArray } from "drizzle-orm";
-import { updateTag } from "next/cache";
+import { and, eq, isNull } from "drizzle-orm";
+import { refresh } from "next/cache";
 import { returnServerError } from "next-safe-action";
 
 import { withPhotos } from "@/data/images";
@@ -39,19 +39,10 @@ export const discardChanges = adminActionClient
         .update(posts)
         .set({ ...content, coverImageId: cover?.id ?? null, hasChanges: false })
         .where(eq(posts.id, id));
-      // Only what differs: deleting a row to insert it again can deadlock with its category being deleted.
-      await tx
-        .delete(postCategories)
-        .where(
-          and(
-            eq(postCategories.postId, id),
-            notInArray(postCategories.categoryId, categoryIds),
-          ),
-        );
+      await tx.delete(postCategories).where(eq(postCategories.postId, id));
       await tx
         .insert(postCategories)
-        .values(categoryIds.map((categoryId) => ({ postId: id, categoryId })))
-        .onConflictDoNothing();
+        .values(categoryIds.map((categoryId) => ({ postId: id, categoryId })));
 
       return {
         ...content,
@@ -61,7 +52,7 @@ export const discardChanges = adminActionClient
       };
     });
 
-    updateTag("posts");
+    refresh();
     // The form was filled once, so it takes the published text from here.
     return values;
   });

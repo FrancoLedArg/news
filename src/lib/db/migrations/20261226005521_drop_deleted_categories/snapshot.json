@@ -1,0 +1,59 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f27b9fa1-ab82-41d3-9c53-8475a32263cb",
+  "prevIds": [
+    "8dcab6db-cc35-4fe1-81ad-ff22b04385c2"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "deleted_categories"
+      ],
+      "writes": [
+        "s|tbl|public.deleted_categories",
+        "n|tbl|public.deleted_categories",
+        "e|tbl|public.deleted_categories",
+        "n|rel|public.deleted_categories",
+        "n|type|public.deleted_categories"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"deleted_categories\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"deleted_categories\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"deleted_categories\",\"moved_to_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"deleted_categories\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"deleted_categories\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"deleted_categories\",\"deleted_categories_moved_to_id_categories_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"deleted_categories\",\"deleted_categories_pkey\"]"
+    }
+  ]
+}

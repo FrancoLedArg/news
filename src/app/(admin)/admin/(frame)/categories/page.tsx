@@ -1,10 +1,11 @@
+import type { Metadata } from "next";
 import { Add01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { ListFooter } from "@/components/ListFooter";
 import { ListHeader } from "@/components/ListHeader";
-import { ListPagination } from "@/components/ListPagination";
 import { NewCategoryDialog } from "@/components/NewCategoryDialog";
 import { SearchField } from "@/components/SearchField";
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,8 @@ import { requireAuth } from "@/lib/auth/requireAuth";
 
 import { CategoryOrder } from "./_components/CategoryOrder";
 import { loadCategoriesSearchParams } from "./_utils/searchParams";
+
+export const metadata: Metadata = { title: "Categorías" };
 
 export default async function CategoriesPage({
   searchParams,
@@ -84,7 +87,10 @@ export default async function CategoriesPage({
           </Empty>
         ) : (
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border">
-            <div className="min-h-0 flex-1 overflow-auto [&_[data-slot=table-container]]:overflow-visible">
+            <div
+              key={page}
+              className="min-h-0 flex-1 overflow-auto [&_[data-slot=table-container]]:overflow-visible"
+            >
               <Table>
                 <TableHeader className="sticky top-0 bg-background">
                   <TableRow>
@@ -115,15 +121,10 @@ export default async function CategoriesPage({
                 </TableBody>
               </Table>
             </div>
-            <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 border-t bg-muted px-4 py-1.5 type-body-sm text-muted-foreground">
-              <p>
-                {q ? `${matchCount} de ${total}` : total}{" "}
-                {total === 1 ? "categoría" : "categorías"}
-              </p>
-              {pageCount > 1 ? (
-                <ListPagination page={page} pageCount={pageCount} />
-              ) : null}
-            </div>
+            <ListFooter page={page} pageCount={pageCount}>
+              {q ? `${matchCount} de ${total}` : total}{" "}
+              {total === 1 ? "categoría" : "categorías"}
+            </ListFooter>
           </div>
         )}
       </div>

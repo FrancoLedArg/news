@@ -1,4 +1,4 @@
-import { updateTag } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/lib/db";
@@ -12,7 +12,7 @@ import { saveStaff } from "../../../tests/helpers/testAuth";
 import { restorePosts } from "./restorePosts";
 
 vi.mock("next/headers", () => import("../../../tests/helpers/nextRequest"));
-vi.mock("next/cache", () => ({ updateTag: vi.fn() }));
+vi.mock("next/cache", () => ({ refresh: vi.fn(), updateTag: vi.fn() }));
 
 const trashedAt = new Date("2026-03-02T12:00:00Z");
 const refusal = {
@@ -22,7 +22,7 @@ const refusal = {
 beforeEach(async () => {
   await db.delete(posts);
   await db.delete(user);
-  vi.mocked(updateTag).mockClear();
+  vi.clearAllMocks();
 });
 
 describe("restorePosts", () => {
@@ -57,28 +57,28 @@ describe("restorePosts", () => {
     });
     expect((await readPost(draft.id)).trashedAt).toBeNull();
     expect((await readPost(left.id)).trashedAt).toEqual(trashedAt);
-    expect(vi.mocked(updateTag).mock.calls).toEqual([["posts"]]);
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(updateTag).not.toHaveBeenCalled();
   });
 
-  it("restores only an Invitado's own posts, published ones included", async () => {
+  it("restores only an Invitado's own drafts, not what was on the site", async () => {
     const guest = await logInToRequest("invitado@botica.test", "guest");
     const other = await saveStaff("invitada@botica.test", "guest");
-    const mine = await savePost({
+    const mine = await savePost({ authorId: guest.id, trashedAt });
+    const published = await savePost({
       authorId: guest.id,
-      title: "Mía",
       state: "published",
       trashedAt,
     });
     const theirs = await savePost({ authorId: other.id, trashedAt });
+    const before = await readPost(published.id);
 
-    expect(await restorePosts([mine.id, theirs.id])).toEqual({
+    expect(await restorePosts([mine.id, published.id, theirs.id])).toEqual({
       data: { count: 1 },
     });
 
-    expect(await readPost(mine.id)).toMatchObject({
-      trashedAt: null,
-      publishedVersionId: null,
-    });
+    expect((await readPost(mine.id)).trashedAt).toBeNull();
+    expect(await readPost(published.id)).toEqual(before);
     expect((await readPost(theirs.id)).trashedAt).toEqual(trashedAt);
   });
 
@@ -93,6 +93,7 @@ describe("restorePosts", () => {
 
     expect(await restorePosts([id])).toEqual(refusal);
     expect(await readPost(id)).toEqual(before);
-    expect(updateTag).not.toHaveBeenCalled();
+    // The page still showed it as deleted.
+    expect(refresh).toHaveBeenCalledOnce();
   });
 });

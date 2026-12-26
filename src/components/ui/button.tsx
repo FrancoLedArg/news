@@ -3,21 +3,21 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 
 const buttonVariants = cva(
-  "group/button relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md border border-transparent bg-clip-padding whitespace-nowrap transition-[color,background-color,border-color,box-shadow,outline-color,scale,filter] duration-120 ease-app outline-none select-none active:not-data-disabled:scale-[0.98] active:duration-60 data-disabled:cursor-not-allowed aria-busy:cursor-progress motion-reduce:active:scale-100 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md border border-transparent bg-clip-padding whitespace-nowrap transition-[color,background-color,border-color,box-shadow,outline-color,scale,filter] duration-120 ease-app outline-none select-none active:not-off:scale-[0.98] active:duration-60 off:cursor-not-allowed aria-busy:cursor-progress motion-reduce:active:scale-100 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default:
-          "bg-linear-to-b from-[color-mix(in_oklab,var(--primary)_84%,white)] to-[color-mix(in_oklab,var(--primary)_94%,black)] text-primary-foreground shadow-primary hover:not-data-disabled:brightness-110 active:not-data-disabled:shadow-primary-pressed data-disabled:opacity-40 data-disabled:shadow-none",
+          "bg-linear-to-b from-[color-mix(in_oklab,var(--primary)_84%,white)] to-[color-mix(in_oklab,var(--primary)_94%,black)] text-primary-foreground shadow-primary hover:not-off:brightness-110 active:not-off:shadow-primary-pressed off:opacity-40 off:shadow-none",
         outline:
-          "border-input bg-card text-foreground shadow-control hover:not-data-disabled:border-foreground/32 hover:not-data-disabled:bg-linear-to-b hover:not-data-disabled:from-foreground/3 hover:not-data-disabled:to-foreground/3 active:not-data-disabled:shadow-pressed aria-expanded:border-foreground/32 data-disabled:border-foreground/8 data-disabled:text-foreground/40 data-disabled:shadow-none",
+          "border-input bg-card text-foreground shadow-control hover:not-off:border-foreground/32 hover:not-off:bg-linear-to-b hover:not-off:from-foreground/3 hover:not-off:to-foreground/3 active:not-off:shadow-pressed aria-expanded:border-foreground/32 off:border-foreground/8 off:text-foreground/40 off:shadow-none",
         secondary:
-          "bg-secondary text-secondary-foreground hover:not-data-disabled:bg-pressed aria-expanded:bg-pressed data-disabled:text-foreground/40",
+          "bg-secondary text-secondary-foreground hover:not-off:bg-pressed aria-expanded:bg-pressed off:text-foreground/40",
         ghost:
-          "text-foreground hover:not-data-disabled:bg-accent active:not-data-disabled:bg-pressed aria-expanded:bg-accent aria-pressed:bg-selected data-disabled:text-foreground/40",
+          "text-foreground hover:not-off:bg-accent active:not-off:bg-pressed aria-expanded:bg-accent aria-pressed:bg-selected off:text-foreground/40",
         destructive:
-          "border-destructive-edge bg-card text-destructive shadow-control hover:not-data-disabled:border-destructive active:not-data-disabled:shadow-pressed data-disabled:border-foreground/8 data-disabled:text-foreground/40 data-disabled:shadow-none",
-        link: "text-primary underline-offset-4 hover:underline data-disabled:text-foreground/40",
+          "border-destructive-edge bg-card text-destructive shadow-control hover:not-off:border-destructive active:not-off:shadow-pressed off:border-foreground/8 off:text-foreground/40 off:shadow-none",
+        link: "text-primary underline-offset-4 hover:underline off:text-foreground/40",
       },
       size: {
         default:

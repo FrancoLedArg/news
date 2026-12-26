@@ -59,7 +59,7 @@ export function PhotoCardWindow() {
           $setState(card, photoState, photo);
           return;
         }
-        // Descartar can bring another text while the window is open.
+        // A save that refused a photo can bring another text while the window is open.
         showErrorToast(
           "El texto cambió y la foto no se agregó. Agréguela de nuevo.",
         );

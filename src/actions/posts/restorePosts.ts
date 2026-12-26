@@ -1,19 +1,18 @@
 "use server";
 
-import { and, eq, inArray, isNotNull } from "drizzle-orm";
-import { updateTag } from "next/cache";
+import { and, inArray, isNotNull } from "drizzle-orm";
+import { refresh } from "next/cache";
 import { returnServerError } from "next-safe-action";
 
 import { db } from "@/lib/db";
 import { posts } from "@/lib/db/schema";
+import { trashableBy } from "@/lib/db/trashableBy";
 import { authActionClient } from "@/lib/safeAction";
 import { postIdsSchema } from "@/lib/validation/posts";
 
 export const restorePosts = authActionClient
   .inputSchema(postIdsSchema)
   .action(async ({ parsedInput: ids, ctx }) => {
-    const { user } = ctx.auth;
-
     const restored = await db
       .update(posts)
       .set({ trashedAt: null, publishedVersionId: null, hasChanges: false })
@@ -21,16 +20,15 @@ export const restorePosts = authActionClient
         and(
           inArray(posts.id, ids),
           isNotNull(posts.trashedAt),
-          user.role === "admin"
-            ? undefined
-            : eq(posts.authorId, Number(user.id)),
+          trashableBy(ctx.auth.user),
         ),
       )
       .returning({ id: posts.id });
+    // Also before a refusal: the posts on screen are no longer the ones there.
+    refresh();
     if (restored.length === 0) {
       returnServerError("Lo seleccionado ya no está en la Papelera.");
     }
 
-    updateTag("posts");
     return { count: restored.length };
   });

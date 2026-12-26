@@ -15,5 +15,5 @@ A post's address is made from its title at the first publish and then stays fixe
 
 - Every site query joins the published version.
 - Categories are referenced from both `post_categories` and `post_version_categories`, by foreign keys without cascade. Deleting a category with "Pasar las notas a" moves the rows in both, old versions included.
-- Every version's cover and the images in its text count as used for the nightly image clean-up (ADR 0028).
+- Every version's cover and the images in its text count as used for the nightly image clean-up (ADR 0029).
 - Each publish stores a full copy of the text, a few KB. Versions are kept while the post exists, and go with it when it is deleted forever.

@@ -2,22 +2,12 @@
 
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { ContentEditable } from "@lexical/react/LexicalContentEditable";
-import {
-  $getRoot,
-  $setState,
-  CLEAR_HISTORY_COMMAND,
-  HISTORY_MERGE_TAG,
-  SKIP_DOM_SELECTION_TAG,
-  type LexicalEditor,
-} from "lexical";
+import { $getRoot, CLEAR_HISTORY_COMMAND, type LexicalEditor } from "lexical";
 import { useEffect, useImperativeHandle } from "react";
 import { useController, useFormContext } from "react-hook-form";
 
 import { findCardErrors, postBodySchema } from "@/lib/validation/postBody";
 import type { PostValues } from "@/lib/validation/posts";
-
-import { PhotoNode } from "../_utils/cardNodes";
-import { photoState } from "../_utils/cardsExtension";
 
 const placeholder = "Escriba el texto de la nota";
 const fromTheForm = "from-the-form";
@@ -61,27 +51,6 @@ export function PostTextArea({
   useEffect(() => {
     // Not the value drawn, which a letter typed since then has left behind.
     const body = getValues("body");
-    if (written(body) === written(readBody(editor))) return;
-
-    // A save can take a photo out of its card. Changed in place, the cursor stays where it was.
-    editor.update(
-      () => {
-        for (const [index, card] of $getRoot().getChildren().entries()) {
-          const block = body.root.children[index];
-          if (
-            card instanceof PhotoNode &&
-            block?.type === "photo" &&
-            !block.image
-          ) {
-            $setState(card, photoState, null);
-          }
-        }
-      },
-      {
-        discrete: true,
-        tag: [fromTheForm, HISTORY_MERGE_TAG, SKIP_DOM_SELECTION_TAG],
-      },
-    );
     if (written(body) === written(readBody(editor))) return;
 
     editor.setEditorState(editor.parseEditorState(JSON.stringify(body)), {

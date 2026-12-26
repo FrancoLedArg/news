@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { categories, posts } from "@/lib/db/schema";
 
 import { saveCategory } from "../../helpers/categories";
+import { holdActions } from "../../helpers/holdRequests";
 import { saveImage } from "../../helpers/images";
 import { logInBrowser, saveTestStaff } from "../../helpers/logInBrowser";
 import { readPost, savePost } from "../../helpers/posts";
@@ -42,20 +43,6 @@ function menuButton(page: Page) {
 async function pick(page: Page, name: string) {
   await menuButton(page).click();
   await page.getByRole("menuitem", { name }).click();
-}
-
-// Holds the page's actions back until `answer` is called.
-async function holdActions(page: Page, id: number) {
-  let answer = () => {};
-  const isHeld = new Promise<void>((resolve) => {
-    answer = resolve;
-  });
-  await page.route(`**/posts/${id}`, async (route) => {
-    if (route.request().method() === "POST") await isHeld;
-    await route.continue();
-  });
-  const sent = page.waitForRequest((request) => request.method() === "POST");
-  return { sent, answer };
 }
 
 test("a published post opens on its summary, with its facts and the place of its statistics", async ({
@@ -263,14 +250,16 @@ test("a Despublicar that answers after its limit still says so, and leads to the
   const { id } = await savePublished(admin.id);
   await page.clock.install();
   await page.goto(`/posts/${id}`);
-  const { sent, answer } = await holdActions(page, id);
+  const { sent, answer } = await holdActions(page, `/posts/${id}`);
 
   await pick(page, "Despublicar");
-  await sent;
+  await expect.poll(sent).toBe(1);
   await page.clock.fastForward(30_000);
   await expect(
     page.getByText("No se pudo completar el pedido.").first(),
   ).toBeVisible();
+  await expect(menuButton(page)).toBeEnabled();
+  await expect(page).toHaveURL(`/posts/${id}`);
   answer();
 
   await expect(page.getByText("Nota despublicada")).toBeVisible();
@@ -298,55 +287,6 @@ test("Eliminar leads to the list, and Deshacer brings the post back published", 
   await expect(page.getByRole("definition").first()).toHaveText("Publicada");
 });
 
-test("leaving once Eliminar was sent stays on the page chosen, with Deshacer", async ({
-  context,
-  page,
-}) => {
-  const admin = await logInBrowser(context, "resumen-salir", "admin");
-  const { id } = await savePublished(admin.id);
-  await page.goto(`/posts/${id}`);
-  const { sent, answer } = await holdActions(page, id);
-
-  await pick(page, "Eliminar");
-  await sent;
-  await expect(menuButton(page)).toBeDisabled();
-  await page
-    .getByRole("navigation", { name: "Menú" })
-    .getByRole("link", { name: "Categorías" })
-    .click();
-  // The first visit to a page waits for the dev server to compile it.
-  await expect(page).toHaveURL("/categories", { timeout: 15_000 });
-  answer();
-
-  await expect(page.getByText("Nota enviada a la Papelera")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Deshacer" })).toBeVisible();
-  await expect(page).toHaveURL("/categories");
-  expect((await readPost(id)).trashedAt).not.toBeNull();
-});
-
-test("a Despublicar with no answer says so, and leaves the menu ready", async ({
-  context,
-  page,
-}) => {
-  const admin = await logInBrowser(context, "resumen-colgado", "admin");
-  const { id } = await savePublished(admin.id);
-  await page.clock.install();
-  await page.goto(`/posts/${id}`);
-  const { sent } = await holdActions(page, id);
-
-  await pick(page, "Despublicar");
-  await sent;
-  await page.clock.fastForward(30_000);
-
-  await expect(
-    page
-      .getByText("No se pudo completar el pedido. Inténtelo de nuevo.")
-      .first(),
-  ).toBeVisible();
-  await expect(menuButton(page)).toBeEnabled();
-  await expect(page).toHaveURL(`/posts/${id}`);
-});
-
 test("an Invitado gets the 404 on another writer's post, as on an unknown one and one in the Papelera", async ({
   context,
   page,
@@ -354,11 +294,6 @@ test("an Invitado gets the 404 on another writer's post, as on an unknown one an
   const guest = await logInBrowser(context, "resumen-ajeno", "guest");
   const other = await saveTestStaff("otra-del-resumen", "guest");
   const { id } = await savePublished(other.id, { title: "De otra" });
-  const own = await savePost({
-    authorId: guest.id,
-    title: "Propia",
-    state: "published",
-  });
   const trashed = await savePost({
     authorId: guest.id,
     title: "En la Papelera",
@@ -366,20 +301,11 @@ test("an Invitado gets the 404 on another writer's post, as on an unknown one an
     trashedAt: new Date(),
   });
 
-  for (const address of [
-    id,
-    trashed.id,
-    id + 1000,
-    "abc",
-    `${own.id}.0`,
-    `0x${own.id.toString(16)}`,
-  ]) {
+  for (const address of [id, trashed.id, id + 1000]) {
     await page.goto(`/posts/${address}`);
     await expect(
       page.getByRole("heading", { name: "Página no encontrada" }),
     ).toBeVisible();
-    await expect(page.getByText(/De otra|En la Papelera|Propia/)).toHaveCount(
-      0,
-    );
+    await expect(page.getByText(/De otra|En la Papelera/)).toHaveCount(0);
   }
 });

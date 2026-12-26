@@ -39,7 +39,7 @@ import {
 import { requestFailedMessage } from "@/utils/requestFailedMessage";
 import { showErrorToast } from "@/utils/showErrorToast";
 
-import { MovePostsFields, type CategoryUse } from "./MovePostsFields";
+import { MovePostsFields } from "./MovePostsFields";
 
 const nothingPicked: DeleteCategoryValues = { moveToId: null };
 
@@ -47,13 +47,13 @@ export function DeleteCategoryCard({
   id,
   name,
   slug,
-  use,
+  postCount,
   others,
 }: {
   id: number;
   name: string;
   slug: string;
-  use: CategoryUse;
+  postCount: number;
   others: SelectOption[];
 }) {
   const formId = useId();
@@ -72,9 +72,9 @@ export function DeleteCategoryCard({
             startNavigating(() => router.push("/categories"));
           },
           onError: ({ error }) => {
-            // The posts or the categories are not the ones this page was drawn with.
-            startNavigating(() => router.refresh());
             if (error.validationErrors) {
+              // The posts or the categories are not the ones this page was drawn with.
+              startNavigating(() => router.refresh());
               // The pick may be of a category that is gone.
               form.resetField("moveToId", { keepError: true });
               return;
@@ -101,14 +101,9 @@ export function DeleteCategoryCard({
   );
 
   const isWaiting = action.isPending || isNavigating;
-  const used = {
-    warning:
-      "Deja de verse en el menú, y sus notas y sus direcciones pasan a otra categoría. No se puede deshacer.",
-    question: `Tiene ${use.postCount === 1 ? "1 nota" : `${use.postCount} notas`}, contando borradores, versiones anteriores y la Papelera.`,
-  };
-  // What the card and its box say and ask, in each of the three cases.
+  // What the card and its box say and ask, with posts or without.
   const box =
-    use.postCount === 0
+    postCount === 0
       ? {
           warning:
             "Deja de verse en el menú y sus direcciones dejan de funcionar. No se puede deshacer.",
@@ -116,26 +111,13 @@ export function DeleteCategoryCard({
           fields: null,
           confirm: "Eliminar",
         }
-      : others.length === 0
-        ? {
-            ...used,
-            fields: (
-              <p>No hay otra categoría a la que pasarlas. Cree una primero.</p>
-            ),
-            confirm: null,
-          }
-        : {
-            ...used,
-            fields: (
-              <MovePostsFields
-                name={name}
-                slug={slug}
-                use={use}
-                others={others}
-              />
-            ),
-            confirm: "Pasar y eliminar",
-          };
+      : {
+          warning:
+            "Deja de verse en el menú, y sus notas y sus direcciones pasan a otra categoría. No se puede deshacer.",
+          question: `Tiene ${postCount === 1 ? "1 nota" : `${postCount} notas`}, contando borradores, versiones anteriores y la Papelera.`,
+          fields: <MovePostsFields name={name} slug={slug} others={others} />,
+          confirm: "Pasar y eliminar",
+        };
 
   return (
     <Card className="ring-destructive-edge/40">
@@ -178,7 +160,6 @@ export function DeleteCategoryCard({
                   // Not the whole wait: after a refusal the field takes the focus while the page refreshes.
                   <FieldSet
                     disabled={action.isExecuting || action.hasSucceeded}
-                    className="disabled:[&_button]:cursor-not-allowed disabled:[&_button]:opacity-40"
                   >
                     {box.fields}
                   </FieldSet>
@@ -189,19 +170,17 @@ export function DeleteCategoryCard({
               <AlertDialogCancel disabled={isWaiting}>
                 Cancelar
               </AlertDialogCancel>
-              {box.confirm ? (
-                <AlertDialogAction
-                  type="submit"
-                  form={formId}
-                  variant="destructive"
-                  // So the focus stays on it while it waits.
-                  focusableWhenDisabled
-                  disabled={isWaiting}
-                >
-                  {isWaiting ? <Spinner data-icon="inline-start" /> : null}
-                  {box.confirm}
-                </AlertDialogAction>
-              ) : null}
+              <AlertDialogAction
+                type="submit"
+                form={formId}
+                variant="destructive"
+                // So the focus stays on it while it waits.
+                focusableWhenDisabled
+                disabled={isWaiting}
+              >
+                {isWaiting ? <Spinner data-icon="inline-start" /> : null}
+                {box.confirm}
+              </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>

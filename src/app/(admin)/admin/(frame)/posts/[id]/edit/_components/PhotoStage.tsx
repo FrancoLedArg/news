@@ -3,7 +3,6 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 import type { Size } from "@/lib/validation/images";
 
-// The dark stage with the frame of the photo's space in it, its shape written in a corner.
 export function PhotoStage({
   shape,
   className,

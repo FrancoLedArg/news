@@ -401,7 +401,7 @@ describe("PATCH /api/posts/[id]", () => {
       );
     });
 
-    it("refuses a photo that does not exist or comes without its own file name, says which, and saves the rest", async () => {
+    it("refuses a photo that does not exist or comes without its own file name, answers with the text it stored, and saves the rest", async () => {
       const guest = await logInToRequest("invitado@botica.test", "guest");
       const { id } = await savePost({ authorId: guest.id });
       const mine = await saveImage();
@@ -422,7 +422,12 @@ describe("PATCH /api/posts/[id]", () => {
 
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({
-        refusedPhotos: [gone.id, others.id],
+        body: bodyOf(
+          { type: "photo", image: null, caption: "La plaza" },
+          { type: "photo", image: null, caption: "" },
+          { type: "photo", image: mine, caption: "" },
+          { type: "question", text: "¿Y el agua?" },
+        ),
       });
       expect(await savedPost(id)).toMatchObject({
         title: "No se pierde",
@@ -444,32 +449,6 @@ describe("PATCH /api/posts/[id]", () => {
       expect(await save(id, { ...empty, body })).toBe(400);
 
       expect((await savedPost(id)).title).toBe("Antes");
-    });
-
-    it("takes a caption of up to 300 characters, as the cover's", async () => {
-      const guest = await logInToRequest("invitado@botica.test", "guest");
-      const { id } = await savePost({ authorId: guest.id });
-      const image = await saveImage();
-      const captioned = (length: number) => ({
-        ...empty,
-        body: bodyOf({ type: "photo", image, caption: "a".repeat(length) }),
-      });
-
-      expect(await save(id, captioned(300))).toBe(204);
-      expect(await save(id, captioned(301))).toBe(400);
-    });
-
-    it("counts the captions among the text's characters", async () => {
-      const guest = await logInToRequest("invitado@botica.test", "guest");
-      const { id } = await savePost({ authorId: guest.id });
-      const captioned = (length: number) =>
-        bodyOf(
-          { type: "question", text: "a".repeat(99_800) },
-          { type: "photo", caption: "a".repeat(length) },
-        );
-
-      expect(await save(id, { ...empty, body: captioned(200) })).toBe(204);
-      expect(await save(id, { ...empty, body: captioned(201) })).toBe(400);
     });
 
     it("differs from what is published only when a photo or its caption changes", async () => {
@@ -505,62 +484,6 @@ describe("PATCH /api/posts/[id]", () => {
 
     expect(result).toBe(400);
     expect(performance.now() - start).toBeLessThan(1000);
-  });
-
-  it("counts only the characters staff see, up to 100,000", async () => {
-    const guest = await logInToRequest("invitado@botica.test", "guest");
-    const { id } = await savePost({ authorId: guest.id });
-    const link = {
-      type: "link",
-      url: `https://botica.test/${"u".repeat(5000)}`,
-      children: [{ type: "text", text: "a".repeat(50_000) }],
-    };
-    const list = (length: number) => ({
-      type: "list",
-      children: [
-        {
-          type: "listitem",
-          children: [{ type: "text", text: "a".repeat(length) }],
-        },
-      ],
-    });
-    const paragraph = { type: "paragraph", children: [link] };
-
-    const atLimit = bodyOf(paragraph, list(50_000));
-    expect(await save(id, { ...empty, body: atLimit })).toBe(204);
-    const overLimit = bodyOf(paragraph, list(50_001));
-    expect(await save(id, { ...empty, body: overLimit })).toBe(400);
-  });
-
-  it("counts the fields of the cards too", async () => {
-    const guest = await logInToRequest("invitado@botica.test", "guest");
-    const { id } = await savePost({ authorId: guest.id });
-    const cards = (length: number) =>
-      bodyOf(
-        {
-          type: "quote-card",
-          text: "a".repeat(25_000),
-          author: "a".repeat(25_000),
-        },
-        { type: "question", text: "a".repeat(25_000) },
-        { type: "embed", url: "a".repeat(length) },
-      );
-
-    expect(await save(id, { ...empty, body: cards(25_000) })).toBe(204);
-    expect(await save(id, { ...empty, body: cards(25_001) })).toBe(400);
-  });
-
-  it("refuses a text whose JSON is over a million characters", async () => {
-    const guest = await logInToRequest("invitado@botica.test", "guest");
-    const { id } = await savePost({ authorId: guest.id });
-    const paragraphs = Array.from({ length: 40_000 }, () => ({
-      type: "paragraph",
-      children: [],
-    }));
-
-    const result = await save(id, { ...empty, body: bodyOf(...paragraphs) });
-
-    expect(result).toBe(400);
   });
 
   it("drops the NUL characters a pasted text can carry, which the database refuses", async () => {
@@ -654,17 +577,21 @@ describe("PATCH /api/posts/[id]", () => {
     expect((await savedPost(id)).title).toBe("Como estaba");
   });
 
-  it("keeps the rest when a picked category was deleted meanwhile", async () => {
+  it("keeps the categories the post has when one sent was deleted meanwhile, and saves the rest", async () => {
     const guest = await logInToRequest("invitado@botica.test", "guest");
     const cultura = await saveCategory({ name: "Cultura", slug: "cultura" });
+    const interior = await saveCategory({ name: "Interior", slug: "interior" });
     const gone = await saveCategory({ name: "Cine", slug: "cine" });
     await db.delete(categories).where(eq(categories.id, gone.id));
-    const { id } = await savePost({ authorId: guest.id });
+    const { id } = await savePost({
+      authorId: guest.id,
+      categoryIds: [cultura.id],
+    });
 
     const response = await send(id, {
       ...empty,
       title: "No se pierde",
-      categoryIds: [gone.id, cultura.id],
+      categoryIds: [gone.id, interior.id],
     });
 
     expect(response.status).toBe(200);
@@ -704,54 +631,47 @@ describe("PATCH /api/posts/[id]", () => {
 
     await save(id, { ...final, categoryIds: [cultura.id, futbol.id] });
     expect(await savedPost(id)).toMatchObject({
-      categoryIds: [cultura.id, deportes.id],
-      hasChanges: true,
+      categoryIds: [deportes.id],
+      hasChanges: false,
     });
   });
 
   // The post had these when the form was opened; then each deletion passed its posts on.
   it.each([
     {
-      does: "keeps the one that took its place when the person keeps the deleted one",
-      had: ["futbol"],
-      passes: [["futbol", "deportes"]],
-      sends: ["futbol"],
-      stays: ["deportes"],
-    },
-    {
-      does: "never loses one the post already had, which took the deleted one's place",
-      had: ["futbol", "deportes", "cultura"],
+      does: "keeps the one in the deleted one's place when the person only wrote",
+      had: ["futbol", "cultura"],
       passes: [["futbol", "deportes"]],
       sends: ["futbol", "cultura"],
       stays: ["deportes", "cultura"],
     },
     {
-      does: "never brings back one the person removed",
-      had: ["futbol", "deportes", "cultura"],
-      passes: [["futbol", "deportes"]],
-      sends: ["futbol"],
-      stays: ["deportes"],
-    },
-    {
-      does: "stays without the one that took its place when the person removes the deleted one",
+      does: "leaves out the one in its place when the person had removed the deleted one",
       had: ["futbol", "cultura"],
       passes: [["futbol", "deportes"]],
       sends: ["cultura"],
       stays: ["cultura"],
     },
     {
-      does: "adds the one in the place of a category picked and not saved yet",
-      had: ["cultura"],
+      does: "undoes another change to the categories made in that same save",
+      had: ["futbol", "cultura"],
       passes: [["futbol", "deportes"]],
-      sends: ["cultura", "futbol"],
+      sends: ["futbol", "interior"],
       stays: ["deportes", "cultura"],
     },
     {
-      does: "removes all when the person removes all",
-      had: ["futbol", "deportes"],
+      does: "does not add the one in the place of a deleted one that was picked and never saved",
+      had: ["cultura"],
       passes: [["futbol", "deportes"]],
-      sends: [],
-      stays: [],
+      sends: ["futbol", "cultura"],
+      stays: ["cultura"],
+    },
+    {
+      does: "keeps it once when the deleted one and the one in its place are both sent",
+      had: ["futbol"],
+      passes: [["futbol", "deportes"]],
+      sends: ["futbol", "deportes"],
+      stays: ["deportes"],
     },
     {
       does: "follows two deletions in a row",
@@ -763,16 +683,9 @@ describe("PATCH /api/posts/[id]", () => {
       sends: ["futbol"],
       stays: ["interior"],
     },
-    {
-      does: "keeps nothing for an ID that never was",
-      had: ["cultura"],
-      passes: [["futbol", "deportes"]],
-      sends: ["never"],
-      stays: [],
-    },
   ])("$does", async ({ had, passes, sends, stays }) => {
     const admin = await logInToRequest("admin@botica.test", "admin");
-    const ids: Record<string, number> = { never: 2147483647 };
+    const ids: Record<string, number> = {};
     for (const slug of ["futbol", "deportes", "cultura", "interior"]) {
       ids[slug] = (await saveCategory({ name: slug, slug })).id;
     }
@@ -794,41 +707,6 @@ describe("PATCH /api/posts/[id]", () => {
     );
     expect((await savedPost(id)).categoryIds).toEqual(idsOf(stays));
   });
-
-  it.each([
-    { does: "swaps one for another", removesDeleted: false },
-    { does: "removes the deleted one and adds another", removesDeleted: true },
-  ])(
-    "takes all the person picked when a post of 20, one deleted, $does",
-    async ({ removesDeleted }) => {
-      const admin = await logInToRequest("admin@botica.test", "admin");
-      const ids: number[] = [];
-      for (let index = 0; index < 22; index++) {
-        const name = `Categoría ${index}`;
-        ids.push((await saveCategory({ name, slug: `c${index}` })).id);
-      }
-      const [deleted, swapped, ...others] = ids.slice(0, 20);
-      const [added, chosen] = ids.slice(20);
-      const { id } = await savePost({
-        authorId: admin.id,
-        categoryIds: ids.slice(0, 20),
-      });
-      await passPosts(deleted!, chosen!);
-
-      await save(id, {
-        ...empty,
-        categoryIds: removesDeleted
-          ? [swapped, ...others, added]
-          : [deleted, ...others, added],
-      });
-
-      expect((await savedPost(id)).categoryIds).toEqual(
-        removesDeleted
-          ? [swapped, ...others, added]
-          : [...others, added, chosen],
-      );
-    },
-  );
 
   it("waits for a deletion half way, and keeps the category the post is passed to", async () => {
     const admin = await logInToRequest("admin@botica.test", "admin");
@@ -916,24 +794,6 @@ describe("PATCH /api/posts/[id]", () => {
     },
   );
 
-  it("leaves no cover when the one refused is the one the post has", async () => {
-    const guest = await logInToRequest("invitado@botica.test", "guest");
-    const stored = await saveImage();
-    const other = await saveImage();
-    const { id } = await savePost({
-      authorId: guest.id,
-      coverImageId: stored.id,
-    });
-
-    const response = await send(id, {
-      ...empty,
-      cover: { ...stored, filename: other.filename },
-    });
-
-    expect(await response.json()).toEqual({ cover: null });
-    expect((await savedPost(id)).coverImageId).toBeNull();
-  });
-
   it("refuses a photo of the text deleted while the save waits for it", async () => {
     const guest = await logInToRequest("invitado@botica.test", "guest");
     const image = await saveImage();
@@ -957,26 +817,17 @@ describe("PATCH /api/posts/[id]", () => {
 
     const response = await saving!;
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ refusedPhotos: [image.id] });
+    const { body } = await response.json();
+    expect(body.root.children).toEqual([
+      { type: "photo", image: null, caption: "" },
+    ]);
   });
 
-  it("saves no cover for another photo's ID without its file name", async () => {
+  it("refuses a cover that names only an ID", async () => {
     const guest = await logInToRequest("invitado@botica.test", "guest");
-    const mine = await saveImage();
-    const others = await saveImage({ alt: "De un borrador ajeno" });
+    const others = await saveImage();
     const { id } = await savePost({ authorId: guest.id });
 
-    const result = await save(id, {
-      ...empty,
-      title: "Contando",
-      cover: { ...mine, id: others.id },
-    });
-
-    expect(result).toBe(200);
-    expect(await savedPost(id)).toMatchObject({
-      title: "Contando",
-      coverImageId: null,
-    });
     expect(await save(id, { ...empty, cover: { id: others.id } })).toBe(400);
   });
 

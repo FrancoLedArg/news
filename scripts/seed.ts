@@ -55,7 +55,7 @@ const [admin, guest, otherGuest] = await db
   ])
   .returning({ id: user.id });
 
-const [politica, deportes, interior, cultura, economia] = await db
+const [politica, deportes, interior, cultura, economia, policiales] = await db
   .insert(categories)
   .values([
     {
@@ -81,14 +81,11 @@ const [politica, deportes, interior, cultura, economia] = await db
       slug: "economia",
       description: "Precios, trabajo, campo y comercio.",
     },
+    { name: "Policiales", slug: "policiales" },
     { name: "Turismo", slug: "turismo" },
   ])
   .returning({ id: categories.id });
 
-const [policiales] = await db
-  .insert(categories)
-  .values({ name: "Policiales", slug: "policiales" })
-  .returning({ id: categories.id });
 await db
   .insert(categoryOldSlugs)
   .values({ slug: "seguridad", categoryId: policiales!.id });
@@ -209,7 +206,7 @@ const longBody: PostBody = {
   },
 };
 
-// Enough posts for two pages, by three authors, in every state, a different number in each category; some more in the Papelera. A few covers are upright photos.
+// Enough posts for two pages, in every state.
 const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000);
 const seededPosts = [
   {
@@ -339,6 +336,27 @@ const seededPosts = [
     categories: [politica],
     state: "published",
   },
+  {
+    title: "Nota vieja que ya no sirve",
+    author: admin,
+    categories: [cultura],
+    state: "published",
+    trashedDaysAgo: 0,
+  },
+  {
+    title: "Encuesta: qué obra pide cada barrio",
+    author: guest,
+    categories: [politica, interior],
+    state: "draft",
+    trashedDaysAgo: 2,
+  },
+  {
+    title: "Nota duplicada: corte de agua",
+    author: otherGuest,
+    categories: [],
+    state: "draft",
+    trashedDaysAgo: 4,
+  },
 ] as const;
 const colours = ["#7f9c96", "#b08968", "#6b7fa3", "#a3b18a", "#9a8c98"];
 for (const [index, post] of seededPosts.entries()) {
@@ -370,43 +388,11 @@ for (const [index, post] of seededPosts.entries()) {
     firstPublishedAt: daysAgo(index + 3),
     createdAt: daysAgo(index + 4),
     updatedAt: daysAgo(index / 2),
+    ...("trashedDaysAgo" in post && {
+      trashedAt: daysAgo(post.trashedDaysAgo),
+    }),
   });
 }
-const trashedPosts = [
-  {
-    title: "Nota vieja que ya no sirve",
-    author: admin,
-    categories: [cultura],
-    state: "published",
-  },
-  {
-    title: "Encuesta: qué obra pide cada barrio",
-    author: guest,
-    categories: [politica, interior],
-    state: "draft",
-  },
-  {
-    title: "Nota duplicada: corte de agua",
-    author: otherGuest,
-    categories: [],
-    state: "draft",
-  },
-] as const;
-for (const [index, post] of trashedPosts.entries()) {
-  const cover =
-    post.state === "draft"
-      ? undefined
-      : await saveImage({ alt: `Foto de prueba: ${post.title}` });
-  await savePost({
-    authorId: post.author!.id,
-    title: post.title,
-    coverImageId: cover?.id,
-    categoryIds: post.categories.map((category) => category!.id),
-    state: post.state,
-    trashedAt: daysAgo(index * 2),
-  });
-}
-
 console.info(
   "The database is ready: log in at /login as admin@botica.test, invitado@botica.test or invitada@botica.test.",
 );

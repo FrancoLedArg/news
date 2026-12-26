@@ -1,5 +1,5 @@
 import { eq, sql } from "drizzle-orm";
-import { updateTag } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/lib/db";
@@ -23,7 +23,7 @@ import { saveStaff } from "../../../tests/helpers/testAuth";
 import { deletePostsForever } from "./deletePostsForever";
 
 vi.mock("next/headers", () => import("../../../tests/helpers/nextRequest"));
-vi.mock("next/cache", () => ({ updateTag: vi.fn() }));
+vi.mock("next/cache", () => ({ refresh: vi.fn(), updateTag: vi.fn() }));
 
 const trashedAt = new Date("2026-03-02T12:00:00Z");
 const refusal = {
@@ -42,7 +42,7 @@ beforeEach(async () => {
   await db.delete(posts);
   await db.delete(categories);
   await db.delete(user);
-  vi.mocked(updateTag).mockClear();
+  vi.clearAllMocks();
 });
 
 describe("deletePostsForever", () => {
@@ -77,29 +77,33 @@ describe("deletePostsForever", () => {
     expect(await db.$count(postVersions)).toBe(1);
     expect(await db.$count(postVersionCategories)).toBe(1);
     expect(await db.$count(categories)).toBe(1);
-    expect(vi.mocked(updateTag).mock.calls).toEqual([["posts"]]);
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(updateTag).not.toHaveBeenCalled();
   });
 
-  it("deletes only an Invitado's own posts, published ones included", async () => {
+  it("deletes only an Invitado's own drafts, not what was on the site", async () => {
     const guest = await logInToRequest("invitado@botica.test", "guest");
     const other = await saveStaff("invitada@botica.test", "guest");
-    const mine = await savePost({
+    const mine = await savePost({ authorId: guest.id, trashedAt });
+    const published = await savePost({
       authorId: guest.id,
-      title: "Mía",
       state: "published",
       trashedAt,
     });
     const theirs = await savePost({ authorId: other.id, trashedAt });
 
-    expect(await deletePostsForever([mine.id, theirs.id])).toEqual({
-      data: { count: 1 },
-    });
-    expect(await leftIds()).toEqual([theirs.id]);
+    expect(
+      await deletePostsForever([mine.id, published.id, theirs.id]),
+    ).toEqual({ data: { count: 1 } });
+    expect(await leftIds()).toEqual([published.id, theirs.id]);
 
-    vi.mocked(updateTag).mockClear();
-    expect(await deletePostsForever([theirs.id])).toEqual(refusal);
-    expect(await leftIds()).toEqual([theirs.id]);
-    expect(updateTag).not.toHaveBeenCalled();
+    vi.clearAllMocks();
+    expect(await deletePostsForever([published.id, theirs.id])).toEqual(
+      refusal,
+    );
+    expect(await leftIds()).toEqual([published.id, theirs.id]);
+    // The page still showed them.
+    expect(refresh).toHaveBeenCalledOnce();
   });
 
   it("never deletes a post that is not in the Papelera", async () => {

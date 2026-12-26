@@ -53,9 +53,9 @@ export function CardField({
   const id = useId();
   const Control = controls[control];
   const [editor] = useLexicalComposerContext();
-  const { newCard } = useExtensionDependency(CardsExtension).output;
+  const { isNew } = useExtensionDependency(CardsExtension).output;
   // Only a card just inserted waits for its field to be left: one that comes back, by Deshacer, a paste or a reload, already was.
-  const [wasLeft, setWasLeft] = useState(() => newCard.peek() !== nodeKey);
+  const [wasLeft, setWasLeft] = useState(() => !isNew(nodeKey));
   // Letters typed closer together than this are one step to undo, as in the text.
   const pause = useExtensionSignalValue(HistoryExtension, "delay");
   const lastTyped = useRef(-Infinity);

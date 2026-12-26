@@ -1,15 +1,13 @@
-import { unstable_rethrow, useRouter } from "next/navigation";
-import { startTransition, useState } from "react";
+import { useRouter } from "next/navigation";
+import { startTransition, useLayoutEffect, useState } from "react";
 
 import { trashPost } from "@/actions/posts/trashPost";
 import { unpublishPost } from "@/actions/posts/unpublishPost";
 import { toast } from "@/components/ui/toast";
-import { requestFailedMessage } from "@/utils/requestFailedMessage";
+import { followAction } from "@/utils/followAction";
 import { showErrorToast } from "@/utils/showErrorToast";
 
 import { useTrashToast } from "../../_components/TrashToastProvider";
-
-export const requestTimeout = 30_000;
 
 export type WaitingFor = "publish" | "discard" | "unpublish" | "trash" | null;
 
@@ -17,53 +15,34 @@ export type WaitingFor = "publish" | "discard" | "unpublish" | "trash" | null;
 export function usePostActions({ id, path }: { id: number; path: string }) {
   const router = useRouter();
   const showTrashToast = useTrashToast();
-  // From the click, through a save it may wait for, to the page that shows the result. A transition would hold back leaving the page all that time.
+  // From the click to the page that shows the result. A transition would hold back leaving the page.
   const [waitingFor, setWaitingFor] = useState<WaitingFor>(null);
+  const [isTrashed, setIsTrashed] = useState(false);
 
-  // Not useAction: its callbacks stop with the page, and a change can end after the page was left.
+  // Until Next hides the page: Deshacer can bring its post back.
+  useLayoutEffect(() => () => setIsTrashed(false), []);
+
+  function isOnScreen() {
+    return location.pathname === path;
+  }
+
   async function send<Data>(
-    action: (
-      id: number,
-    ) => Promise<{ data?: Data; serverError?: string | undefined }>,
-    onDone: () => void,
-    onDoneLate?: () => void,
+    action: (id: number) => Parameters<typeof followAction<Data>>[0],
+    onDone: (data: Data) => void,
   ) {
     // Next sends an action to the page on screen, and only this one has these.
-    if (location.pathname !== path) {
+    if (!isOnScreen()) {
       showErrorToast(
         "Salió de la nota antes de que terminara. Inténtelo de nuevo.",
       );
-      return undefined;
+      return;
     }
-    const answer = action(id);
-    try {
-      const { data, serverError } = await Promise.race([
-        answer,
-        // An action that hangs must end as a failure: the writing page's next saves wait for it.
-        new Promise<never>((_, reject) => setTimeout(reject, requestTimeout)),
-      ]);
-      if (serverError) showErrorToast(serverError);
-      else onDone();
-      return data;
-    } catch (error) {
-      // An ended session: Next takes them to the login.
-      unstable_rethrow(error);
-      showErrorToast(requestFailedMessage);
-      if (onDoneLate) {
-        answer.then(
-          ({ serverError }) => {
-            if (!serverError) onDoneLate();
-          },
-          () => undefined,
-        );
-      }
-      return undefined;
-    }
+    await followAction(action(id), onDone);
   }
 
   async function wait(
     name: NonNullable<WaitingFor>,
-    change: () => Promise<unknown>,
+    change: () => Promise<void>,
   ) {
     setWaitingFor(name);
     try {
@@ -75,23 +54,27 @@ export function usePostActions({ id, path }: { id: number; path: string }) {
   }
 
   function unpublish(onUnpublished?: () => void) {
-    function tell() {
+    return send(unpublishPost, () => {
       toast.add({ type: "success", title: "Nota despublicada" });
       onUnpublished?.();
-    }
-    // Late too: the post left the site all the same.
-    return wait("unpublish", () => send(unpublishPost, tell, tell));
+    });
   }
 
-  function sendToTrash(onTrashed?: () => void) {
-    function leave() {
-      onTrashed?.();
+  function sendToTrash() {
+    return send(trashPost, () => {
       showTrashToast(id);
-      if (location.pathname === path) router.push("/posts");
-    }
-    // Late too: the post is in the Papelera all the same, and this page is its 404.
-    return send(trashPost, leave, leave);
+      if (!isOnScreen()) return;
+      setIsTrashed(true);
+      router.push("/posts");
+    });
   }
 
-  return { waitingFor, wait, send, unpublish, sendToTrash };
+  return {
+    waitingFor: isTrashed ? "trash" : waitingFor,
+    isOnScreen,
+    wait,
+    send,
+    unpublish,
+    sendToTrash,
+  };
 }

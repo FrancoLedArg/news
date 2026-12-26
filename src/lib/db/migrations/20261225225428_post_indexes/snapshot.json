@@ -1,0 +1,339 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8dcab6db-cc35-4fe1-81ad-ff22b04385c2",
+  "prevIds": [
+    "6903b1b9-39ff-4161-8e05-da2b5ab3fa38"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "post_versions",
+        "caption"
+      ],
+      "writes": [
+        "s|colprop|public.post_versions.caption.default"
+      ],
+      "reads": [
+        "n|tbl|public.post_versions",
+        "n|sch|public",
+        "n|col|public.post_versions.caption"
+      ],
+      "sqlHash": "92d7a0261cb941a4"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "post_categories",
+        "post_categories_category_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.post_categories_category_id_idx",
+        "n|idx|public.post_categories_category_id_idx",
+        "e|idx|public.post_categories_category_id_idx",
+        "n|rel|public.post_categories_category_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.post_categories",
+        "n|sch|public",
+        "n|col|public.post_categories.category_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "post_version_categories",
+        "post_version_categories_category_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.post_version_categories_category_id_idx",
+        "n|idx|public.post_version_categories_category_id_idx",
+        "e|idx|public.post_version_categories_category_id_idx",
+        "n|rel|public.post_version_categories_category_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.post_version_categories",
+        "n|sch|public",
+        "n|col|public.post_version_categories.category_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "post_versions",
+        "post_versions_post_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.post_versions_post_id_idx",
+        "n|idx|public.post_versions_post_id_idx",
+        "e|idx|public.post_versions_post_id_idx",
+        "n|rel|public.post_versions_post_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.post_versions",
+        "n|sch|public",
+        "n|col|public.post_versions.post_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "post_versions",
+        "post_versions_cover_image_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.post_versions_cover_image_id_idx",
+        "n|idx|public.post_versions_cover_image_id_idx",
+        "e|idx|public.post_versions_cover_image_id_idx",
+        "n|rel|public.post_versions_cover_image_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.post_versions",
+        "n|sch|public",
+        "n|col|public.post_versions.cover_image_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "posts",
+        "posts_published_version_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.posts_published_version_id_idx",
+        "n|idx|public.posts_published_version_id_idx",
+        "e|idx|public.posts_published_version_id_idx",
+        "n|rel|public.posts_published_version_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.posts",
+        "n|sch|public",
+        "n|col|public.posts.published_version_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "posts",
+        "posts_author_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.posts_author_id_idx",
+        "n|idx|public.posts_author_id_idx",
+        "e|idx|public.posts_author_id_idx",
+        "n|rel|public.posts_author_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.posts",
+        "n|sch|public",
+        "n|col|public.posts.author_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "posts",
+        "posts_cover_image_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.posts_cover_image_id_idx",
+        "n|idx|public.posts_cover_image_id_idx",
+        "e|idx|public.posts_cover_image_id_idx",
+        "n|rel|public.posts_cover_image_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.posts",
+        "n|sch|public",
+        "n|col|public.posts.cover_image_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "post_categories",
+        "name": "post_categories_category_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "category_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "post_version_categories",
+        "name": "post_version_categories_category_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "category_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "post_versions",
+        "name": "post_versions_post_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "post_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "post_versions",
+        "name": "post_versions_cover_image_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "cover_image_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "posts",
+        "name": "posts_published_version_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "published_version_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "posts",
+        "name": "posts_author_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "author_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "posts",
+        "name": "posts_cover_image_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "cover_image_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"post_versions\",\"caption\"]",
+      "set": {
+        "default": null
+      }
+    }
+  ]
+}

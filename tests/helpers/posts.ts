@@ -32,7 +32,6 @@ export function photoBody(imageId: number | null, caption = ""): PostBody {
 
 // A post as staff would leave it: a draft, published, or published with unpublished changes,
 // whose published version holds the same except what `published` says.
-// Better Auth gives a staff member's numeric ID as a string, as its docs on numeric IDs say.
 export async function savePost({
   authorId: staffId,
   title = "",

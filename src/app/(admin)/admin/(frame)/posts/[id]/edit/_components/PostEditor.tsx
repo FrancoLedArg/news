@@ -7,12 +7,13 @@ import { useFormContext } from "react-hook-form";
 import { PostState, type State } from "@/components/PostState";
 import type { PostValues } from "@/lib/validation/posts";
 
+import { usePostActions } from "../../../_hooks/usePostActions";
 import { useAutosave } from "../_hooks/useAutosave";
 import { useUnsavedWarning } from "../_hooks/useUnsavedWarning";
 
 import { PostActions } from "./PostActions";
 
-// The bar and, under it, the fields: they are its children, so its own state never renders them again.
+// The fields are its children, so its own state never renders them again.
 export function PostEditor({
   id,
   staffId,
@@ -32,11 +33,10 @@ export function PostEditor({
 }) {
   const { bfcacheId } = useRouter();
   const { reset } = useFormContext<PostValues>();
-  // Not the prop: a refresh gives the page to whoever is logged in now, and the text is still of who wrote it.
-  const writerId = useRef(staffId);
-  const { save, afterSaving, onTrashed, isUnsaved, isRefreshing } = useAutosave(
+  const actions = usePostActions({ id, path: `/posts/${id}/edit` });
+  const { save, afterSaving, isUnsaved, isRefreshing } = useAutosave(
     id,
-    writerId,
+    staffId,
   );
   useUnsavedWarning(isUnsaved);
 
@@ -47,9 +47,8 @@ export function PostEditor({
     if (openedAs.current === bfcacheId) return;
     openedAs.current = bfcacheId;
     if (isUnsaved) return;
-    writerId.current = staffId;
     reset(values);
-  }, [bfcacheId, isUnsaved, reset, staffId, values]);
+  }, [bfcacheId, isUnsaved, reset, values]);
 
   return (
     // Leaving a field saves at once, so what is done next never overtakes the text.
@@ -59,16 +58,23 @@ export function PostEditor({
           <PostState state={state} />
         </span>
         <PostActions
-          id={id}
           state={state}
           siteUrl={siteUrl}
           canPublish={canPublish}
           hasNewText={isUnsaved || isRefreshing}
           afterSaving={afterSaving}
-          onTrashed={onTrashed}
+          actions={actions}
         />
       </div>
-      {children}
+      {/* Descartar would throw away what is written now, and Eliminar takes the post with it. */}
+      <div
+        className="contents"
+        inert={
+          actions.waitingFor === "discard" || actions.waitingFor === "trash"
+        }
+      >
+        {children}
+      </div>
     </div>
   );
 }

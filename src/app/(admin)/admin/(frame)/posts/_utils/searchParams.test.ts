@@ -25,6 +25,7 @@ describe("loadPostsSearchParams", () => {
     "?category=abc&author=-1",
     "?category=1.5&author=2147483648",
     "?category=03&author=2.0",
+    "?category=0x8",
     "?order=title",
     "?order=most-posts",
     "?page=0",

@@ -1,7 +1,8 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createLoader } from "nuqs/server";
 
-import { ListPagination } from "@/components/ListPagination";
+import { ListFooter } from "@/components/ListFooter";
 import { PostsTable } from "@/components/PostsTable";
 import {
   Empty,
@@ -31,6 +32,14 @@ const dateFormat = new Intl.DateTimeFormat("es-AR", {
   dateStyle: "long",
 });
 
+export async function generateMetadata({
+  params,
+}: PageProps<"/admin/categories/[id]">): Promise<Metadata> {
+  const { data: id } = idSchema.safeParse((await params).id);
+  const category = id ? await getCategory(id) : undefined;
+  return category ? { title: category.name } : {};
+}
+
 export default async function CategoryPage({
   params,
   searchParams,
@@ -42,7 +51,7 @@ export default async function CategoryPage({
 
   const { page } = await loadSearchParams(searchParams);
 
-  const [category, posts, use, options] = await Promise.all([
+  const [category, posts, postCount, options] = await Promise.all([
     getCategory(id),
     getCategoryPosts({ id, page }),
     getCategoryUse(id),
@@ -81,14 +90,9 @@ export default async function CategoryPage({
               <div className="flex-1">
                 <PostsTable posts={posts.rows} showAuthor />
               </div>
-              <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 border-t bg-muted px-4 py-1.5 type-body-sm text-muted-foreground">
-                <p>
-                  {posts.total} {posts.total === 1 ? "nota" : "notas"}
-                </p>
-                {posts.pageCount > 1 ? (
-                  <ListPagination page={page} pageCount={posts.pageCount} />
-                ) : null}
-              </div>
+              <ListFooter page={page} pageCount={posts.pageCount}>
+                {posts.total} {posts.total === 1 ? "nota" : "notas"}
+              </ListFooter>
             </div>
           )}
         </TabsContent>
@@ -104,7 +108,7 @@ export default async function CategoryPage({
             id={id}
             name={category.name}
             slug={category.slug}
-            use={use}
+            postCount={postCount}
             others={options.filter((option) => option.value !== id)}
           />
         </TabsContent>

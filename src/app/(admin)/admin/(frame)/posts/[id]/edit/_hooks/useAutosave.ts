@@ -1,5 +1,5 @@
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useTransition, type RefObject } from "react";
+import { useEffect, useRef, useTransition } from "react";
 import { useFormContext, useFormState } from "react-hook-form";
 import { useDebouncedCallback } from "use-debounce";
 
@@ -10,55 +10,31 @@ import {
   type PostValues,
   type SaveAnswer,
 } from "@/lib/validation/posts";
+import { requestTimeout } from "@/utils/followAction";
 import { showErrorToast } from "@/utils/showErrorToast";
 
-import { requestTimeout } from "../../../_hooks/usePostActions";
+export const autosaveToastId = "autosave";
 
-const toastId = "autosave";
-
-const failureTitles = {
-  failed: "No se pudo guardar. Se reintentará.",
-  invalid: "No se guardó: corrija los errores de la nota.",
-  signedOut:
-    "Su sesión terminó. Entre de nuevo en otra pestaña para guardar la nota.",
-  gone: "La nota ya no existe.",
+const failureTitles: Partial<Record<number, string>> = {
+  401: "Su sesión terminó. Entre de nuevo en otra pestaña para guardar la nota.",
+  404: "La nota ya no existe.",
 };
 
-function showFailure(outcome: keyof typeof failureTitles) {
-  toast.add({
-    id: toastId,
-    type: "error",
-    title: failureTitles[outcome],
-    priority: "high",
-  });
-}
+// Told when the server stored something else.
+const storedNotices = {
+  body: "Una foto del texto ya no existe. Agréguela de nuevo.",
+  cover: "La foto de portada ya no existe. Revísela.",
+  categoryIds: "Una categoría ya no existe. Revise las categorías.",
+};
 
-// The photos the server refused leave their cards.
-function takeOutPhotos(
-  { root }: PostValues["body"],
-  refused: number[],
-): PostValues["body"] {
-  const refusedIds = new Set(refused);
-  return {
-    root: {
-      ...root,
-      children: root.children.map((block) =>
-        block.type === "photo" && block.image && refusedIds.has(block.image.id)
-          ? // Left out, not null: so Lexical writes it, and the two texts are compared as written.
-            { ...block, image: undefined }
-          : block,
-      ),
-    },
-  };
+function showFailure(title: string) {
+  toast.add({ id: autosaveToastId, type: "error", title, priority: "high" });
 }
 
 async function sendSave(
   id: number,
   values: AutosaveValues,
-): Promise<{
-  outcome: "saved" | keyof typeof failureTitles;
-  answer?: SaveAnswer;
-}> {
+): Promise<{ status: number; stored?: SaveAnswer }> {
   try {
     const response = await fetch(`/api/posts/${id}`, {
       method: "PATCH",
@@ -68,28 +44,27 @@ async function sendSave(
       signal: AbortSignal.timeout(requestTimeout),
     });
     const { ok, status } = response;
-    if (status === 200) {
-      const answer = saveAnswerSchema.parse(await response.json());
-      return { outcome: "saved", answer };
-    }
-    if (ok) return { outcome: "saved" };
-    if (status === 404) return { outcome: "gone" };
-    return { outcome: status === 401 ? "signedOut" : "failed" };
+    if (!ok) return { status };
+    // Empty when the post has what was sent.
+    const answer: unknown = status === 200 ? await response.json() : {};
+    return { status, stored: saveAnswerSchema.parse(answer) };
   } catch {
-    return { outcome: "failed" };
+    // No answer, or half of one.
+    return { status: 0 };
   }
 }
 
-export function useAutosave(id: number, writerId: RefObject<number>) {
+export function useAutosave(id: number, staffId: number) {
   const router = useRouter();
   const [isRefreshing, startRefreshing] = useTransition();
   const {
     control,
+    getFieldState,
     getValues,
     handleSubmit,
     resetDefaultValues,
+    resetField,
     setError,
-    setValue,
     subscribe,
   } = useFormContext<PostValues>();
   const { isDirty, isSubmitting, errors } = useFormState({ control });
@@ -97,86 +72,59 @@ export function useAutosave(id: number, writerId: RefObject<number>) {
   // While a save is on its way or got no answer, going back to the old text is a change too.
   const isUnsaved = isDirty || isSubmitting || !!failure;
 
-  // Each save waits for the one before, so an older one never lands on a newer one. Not useActionState, which would hold back leaving the page too.
+  // Each save waits for the one before, so an older one never lands on a newer one.
   const lastSave = useRef(Promise.resolve(true));
-  // Until this page is opened again: a save that comes late says nothing, and its text waits in the form for Deshacer.
-  const isTrashed = useRef(false);
+  // One waits at most: it takes the text on screen when its turn comes.
+  const isOneWaiting = useRef(false);
 
   const save = useDebouncedCallback(
     () => {
       if (!isUnsaved) {
-        toast.close(toastId);
+        toast.close(autosaveToastId);
         return;
       }
+      if (isOneWaiting.current) return;
 
       const submit = handleSubmit(
         async (parsed) => {
           // Not the trimmed values: a space just typed would count as unsaved.
-          const typed = getValues();
-          const { outcome, answer } = await sendSave(id, {
+          const sent = structuredClone(getValues());
+          const { status, stored } = await sendSave(id, {
             ...parsed,
-            staffId: writerId.current,
+            staffId,
           });
 
-          if (outcome === "saved") {
-            const saved = { ...typed };
-            if (answer?.refusedPhotos) {
-              const { refusedPhotos } = answer;
-              setValue("body", takeOutPhotos(getValues("body"), refusedPhotos));
-              saved.body = takeOutPhotos(typed.body, refusedPhotos);
-              showErrorToast(
-                "Una foto del texto ya no existe. Agréguela de nuevo.",
-              );
+          if (!stored) {
+            showFailure(
+              failureTitles[status] ?? "No se pudo guardar. Se reintentará.",
+            );
+            // A post that is gone has nothing to retry.
+            if (status !== 404) {
+              setError("root.server", { type: String(status) });
             }
-            // Unless another was picked while the save was on its way.
-            if (answer?.cover !== undefined) {
-              if (getValues("cover")?.id === typed.cover?.id) {
-                setValue("cover", answer.cover);
-              }
-              saved.cover = answer.cover;
-              showErrorToast("La foto de portada ya no existe. Revísela.");
-            }
-            // A category was deleted meanwhile: the form takes what the post has now, over what was sent.
-            if (answer?.categoryIds) {
-              const { categoryIds } = answer;
-              const before = typed.categoryIds;
-              const current = getValues("categoryIds");
-              // Who took the deleted one out while the save was on its way doesn't get the one in its place.
-              const isDeletedKept = current.some(
-                (item) => before.includes(item) && !categoryIds.includes(item),
-              );
-              const added = isDeletedKept
-                ? categoryIds.filter((item) => !before.includes(item))
-                : [];
-              const kept = current.filter(
-                (item) => !before.includes(item) || categoryIds.includes(item),
-              );
-              // Each once and in the answer's order, so the same categories are not saved again.
-              setValue(
-                "categoryIds",
-                [...new Set([...kept, ...added])].sort((a, b) => a - b),
-              );
-              saved.categoryIds = categoryIds;
-            }
-            resetDefaultValues(saved);
-            toast.close(toastId);
-            startRefreshing(() => router.refresh());
-            return true;
+            return false;
           }
-          if (!isTrashed.current) showFailure(outcome);
-          // A post that is gone has nothing to retry, unless Deshacer brings it back.
-          if (outcome !== "gone" || isTrashed.current) {
-            setError("root.server", { type: outcome });
+
+          resetDefaultValues(sent);
+          for (const name of ["body", "cover", "categoryIds"] as const) {
+            const value = stored[name];
+            if (value === undefined) continue;
+            // Changed while the save was on its way: it goes with the next one.
+            if (getFieldState(name).isDirty) continue;
+            showErrorToast(storedNotices[name]);
+            resetField(name, { defaultValue: value });
           }
-          return false;
+          toast.close(autosaveToastId);
+          startRefreshing(() => router.refresh());
+          return true;
         },
-        () => {
-          if (!isTrashed.current) showFailure("invalid");
-        },
+        () => showFailure("No se guardó: corrija los errores de la nota."),
       );
-      lastSave.current = lastSave.current.then(
-        async () => (await submit()) ?? false,
-      );
+      isOneWaiting.current = true;
+      lastSave.current = lastSave.current.then(async () => {
+        isOneWaiting.current = false;
+        return (await submit()) ?? false;
+      });
     },
     2000,
     { maxWait: 10_000, flushOnExit: true },
@@ -187,23 +135,16 @@ export function useAutosave(id: number, writerId: RefObject<number>) {
     [subscribe, save],
   );
 
-  // Before the retry below: on coming back the post is out of the Papelera, and a save that fails must say so.
-  useEffect(() => {
-    isTrashed.current = false;
-  }, []);
-
   // Also on coming back to the page, whose effects stop while it is hidden.
   useEffect(() => {
     if (failure) save();
   }, [failure, save]);
 
-  // For what depends on the text saved: the saves asked for until now go before it, each with the text on screen when its turn comes, and the later ones go after it.
+  // The saves asked for until now go before it, and the later ones after it.
   function afterSaving(change: (isSaved: boolean) => Promise<void>) {
-    const isOnItsWay = isSubmitting && !save.isPending();
-    if (isUnsaved && !isOnItsWay) {
-      save();
-      save.flush();
-    }
+    // A text refused by a 404 is waiting for no save, and the post can be back.
+    if (isUnsaved && !isSubmitting) save();
+    save.flush();
     const done = lastSave.current.then((isSaved) =>
       change(isSaved || !isUnsaved),
     );
@@ -214,10 +155,5 @@ export function useAutosave(id: number, writerId: RefObject<number>) {
     return done;
   }
 
-  function onTrashed() {
-    isTrashed.current = true;
-    toast.close(toastId);
-  }
-
-  return { save, afterSaving, onTrashed, isUnsaved, isRefreshing };
+  return { save, afterSaving, isUnsaved, isRefreshing };
 }

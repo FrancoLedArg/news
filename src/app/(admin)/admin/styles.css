@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* Off by itself, or inside a disabled fieldset. */
+@custom-variant off (&:is(:disabled, [data-disabled]));
 
 @theme inline {
   --font-heading: var(--font-sans);
@@ -255,6 +257,8 @@
     @apply bg-background type-body text-foreground antialiased;
   }
   html {
+    /* The frame's header is pinned: a page opens below it, not behind it. */
+    scroll-padding-top: --spacing(12);
     @apply font-sans;
   }
 }

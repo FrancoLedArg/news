@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { PencilEdit02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
@@ -12,6 +13,14 @@ import { idSchema } from "@/lib/validation/id";
 import { OverviewMenu } from "./_components/OverviewMenu";
 import { PostFacts } from "./_components/PostFacts";
 import { PostPerformance } from "./_components/PostPerformance";
+
+export async function generateMetadata({
+  params,
+}: PageProps<"/admin/posts/[id]">): Promise<Metadata> {
+  const { data: id } = idSchema.safeParse((await params).id);
+  const post = id ? await getPostOverview(id) : undefined;
+  return post ? { title: post.title || "Sin título" } : {};
+}
 
 export default async function PostPage({
   params,

@@ -2,9 +2,10 @@
 
 import { Add01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useId, type ReactNode } from "react";
+import { useId, useLayoutEffect, useState, type ReactNode } from "react";
 import {
   useController,
+  useFormContext,
   type FieldPathByValue,
   type FieldValues,
 } from "react-hook-form";
@@ -34,6 +35,8 @@ export function MultiSelectField<T extends FieldValues>({
   footer?: ReactNode;
 }) {
   const id = useId();
+  const [isOpen, setIsOpen] = useState(false);
+  const { setFocus } = useFormContext<FieldValues>();
   const {
     field: { value, onChange, onBlur, ref },
     fieldState: { error },
@@ -45,6 +48,9 @@ export function MultiSelectField<T extends FieldValues>({
   const unpicked = options.filter(
     (option) => !pickedValues.includes(option.value),
   );
+
+  // Next hides a page instead of unmounting it, so without this Back brings the picker back open.
+  useLayoutEffect(() => () => setIsOpen(false), []);
 
   return (
     <Field data-invalid={!!error} aria-labelledby={`${id}-label`}>
@@ -69,9 +75,11 @@ export function MultiSelectField<T extends FieldValues>({
               size="icon-xs"
               className="size-3 text-muted-foreground"
               aria-label={`Quitar ${option.label}`}
-              onClick={() =>
-                onChange(pickedValues.filter((item) => item !== option.value))
-              }
+              onClick={() => {
+                onChange(pickedValues.filter((item) => item !== option.value));
+                // The chip goes, and the focus with it.
+                setFocus(name);
+              }}
             >
               <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} aria-hidden />
             </Button>
@@ -81,14 +89,23 @@ export function MultiSelectField<T extends FieldValues>({
           multiple
           items={unpicked}
           value={picked}
+          // Only adds, so a picked one that the page no longer lists stays.
           onValueChange={(items) =>
-            onChange(items.map((option) => option.value))
+            onChange([
+              ...new Set([
+                ...pickedValues,
+                ...items.map((option) => option.value),
+              ]),
+            ])
           }
+          open={isOpen}
+          onOpenChange={setIsOpen}
         >
           <ComboboxTrigger
             ref={ref}
             onBlur={onBlur}
             aria-label={addLabel}
+            aria-invalid={!!error}
             aria-describedby={error ? `${id}-count ${id}-error` : `${id}-count`}
             render={<Button variant="outline" size="xs" />}
             className="[&>svg:last-child]:hidden"
@@ -107,7 +124,7 @@ export function MultiSelectField<T extends FieldValues>({
           </SelectPopup>
         </Combobox>
       </div>
-      {error ? <FieldError id={`${id}-error`} errors={[error]} /> : null}
+      <FieldError id={`${id}-error`} errors={[error]} />
     </Field>
   );
 }

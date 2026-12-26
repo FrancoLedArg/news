@@ -1,12 +1,10 @@
 "use client";
 
-import { unstable_rethrow } from "next/navigation";
 import { createContext, use, type ReactNode } from "react";
 
 import { undoTrashPost } from "@/actions/posts/undoTrashPost";
 import { toast } from "@/components/ui/toast";
-import { requestFailedMessage } from "@/utils/requestFailedMessage";
-import { showErrorToast } from "@/utils/showErrorToast";
+import { followAction } from "@/utils/followAction";
 
 const TrashToastContext = createContext<((postId: number) => void) | null>(
   null,
@@ -33,20 +31,10 @@ function showTrashToast(postId: number) {
       children: "Deshacer",
       onClick: () => {
         toast.close(toastId);
-        void undo(postId);
+        void followAction(undoTrashPost(postId), () =>
+          toast.add({ type: "success", title: "Nota recuperada" }),
+        );
       },
     },
   });
-}
-
-async function undo(postId: number) {
-  try {
-    const { serverError } = await undoTrashPost(postId);
-    if (serverError) showErrorToast(serverError);
-    else toast.add({ type: "success", title: "Nota recuperada" });
-  } catch (error) {
-    // An ended session: Next takes them to the login.
-    unstable_rethrow(error);
-    showErrorToast(requestFailedMessage);
-  }
 }

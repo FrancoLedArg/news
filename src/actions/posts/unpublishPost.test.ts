@@ -48,17 +48,6 @@ describe("unpublishPost", () => {
     ]);
   });
 
-  it("refuses a post deleted forever", async () => {
-    const admin = await logInToRequest("admin@botica.test", "admin");
-    const { id } = await savePost({ authorId: admin.id });
-    await db.delete(posts);
-
-    expect(await unpublishPost(id)).toEqual({
-      serverError: "La nota ya no existe.",
-    });
-    expect(updateTag).not.toHaveBeenCalled();
-  });
-
   it("refuses a post in the Papelera, and changes nothing", async () => {
     const admin = await logInToRequest("admin@botica.test", "admin");
     const { id } = await savePost({

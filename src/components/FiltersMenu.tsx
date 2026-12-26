@@ -42,6 +42,7 @@ export function FiltersMenu({
         {count > 0 ? <Badge>{count}</Badge> : null}
       </PopoverTrigger>
       <PopoverContent
+        aria-label="Filtros"
         align="end"
         className="w-auto max-w-[calc(100vw-2rem)] gap-0 p-0 max-sm:max-h-[70svh] max-sm:w-[calc(100vw-2rem)] max-sm:overflow-y-auto"
       >

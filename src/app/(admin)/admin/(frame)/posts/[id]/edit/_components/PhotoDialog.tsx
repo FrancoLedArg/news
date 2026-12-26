@@ -23,7 +23,7 @@ import {
 
 import type { CropPixels } from "../_utils/cropBox";
 
-import { PhotoForm, type Refusal } from "./PhotoForm";
+import { PhotoForm } from "./PhotoForm";
 
 export function PhotoDialog({
   isOpen,
@@ -52,11 +52,8 @@ export function PhotoDialog({
     [setIsOpen],
   );
 
-  async function save(
-    file: File,
-    alt: string,
-    crop: CropPixels | null,
-  ): Promise<Refusal | undefined> {
+  // Gives back the status of an upload that failed, 0 when there was no answer.
+  async function save(file: File, alt: string, crop: CropPixels | null) {
     const { signal } = (upload.current = new AbortController());
     const query = new URLSearchParams({ alt });
     for (const [name, pixels] of Object.entries(crop ?? {})) {
@@ -68,15 +65,11 @@ export function PhotoDialog({
         body: file,
         signal,
       });
-      if (response.status === 401) return "signedOut";
-      if (response.status === 413) return "tooBig";
-      if (response.status === 415) return "notCroppable";
-      if (response.status === 422) return "notAPhoto";
-      if (!response.ok) return "failed";
+      if (!response.ok) return response.status;
       onSaved(imageSchema.parse(await response.json()));
       setIsOpen(false);
     } catch {
-      if (!signal.aborted) return "failed";
+      if (!signal.aborted) return 0;
     }
   }
 

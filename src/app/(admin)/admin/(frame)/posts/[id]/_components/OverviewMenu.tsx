@@ -16,21 +16,23 @@ export function OverviewMenu({
 }) {
   const router = useRouter();
   const path = `/posts/${id}`;
-  const { waitingFor, wait, unpublish, sendToTrash } = usePostActions({
-    id,
-    path,
-  });
+  const { waitingFor, isOnScreen, wait, unpublish, sendToTrash } =
+    usePostActions({ id, path });
 
   // Not left to the page's redirect: Next keeps it with the hidden page, and it would fire again once the post is published.
   function openDraft() {
-    if (location.pathname === path) router.replace(`${path}/edit`);
+    if (isOnScreen()) router.replace(`${path}/edit`);
   }
 
   return (
     <PostMenu
       siteUrl={siteUrl}
-      onUnpublish={isAdmin ? () => unpublish(openDraft) : undefined}
-      onTrash={isAdmin ? () => wait("trash", () => sendToTrash()) : undefined}
+      onUnpublish={
+        isAdmin
+          ? () => wait("unpublish", () => unpublish(openDraft))
+          : undefined
+      }
+      onTrash={isAdmin ? () => wait("trash", sendToTrash) : undefined}
       waitingFor={waitingFor}
     />
   );

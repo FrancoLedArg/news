@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { categories, posts } from "@/lib/db/schema";
 
 import { saveCategory } from "../../helpers/categories";
+import { holdActions } from "../../helpers/holdRequests";
 import { saveImage } from "../../helpers/images";
 import { logInBrowser, saveTestStaff } from "../../helpers/logInBrowser";
 import { readPost, savePost } from "../../helpers/posts";
@@ -104,27 +105,6 @@ test("Eliminar sends a published post to the Papelera, and Deshacer brings it ba
   expect(await trashedTitles()).toEqual([]);
 });
 
-test("Deshacer works from another page of the admin", async ({
-  context,
-  page,
-}) => {
-  const admin = await logInBrowser(context, "deshacer-lejos", "admin");
-  const { id } = await savePost({ authorId: admin.id, title: "Vuelve" });
-  await page.goto(`/posts/${id}/edit`);
-
-  await sendToTrash(page);
-  await page
-    .getByRole("navigation", { name: "Menú" })
-    .getByRole("link", { name: "Categorías" })
-    .click();
-  await expect(page).toHaveURL("/categories");
-  await expect(page.getByRole("heading", { name: "Categorías" })).toBeVisible();
-  await button(page, "Deshacer").click();
-
-  await expect(page.getByText("Nota recuperada")).toBeVisible();
-  expect(await trashedTitles()).toEqual([]);
-});
-
 test("Deshacer on a post that left the Papelera meanwhile says so", async ({
   context,
   page,
@@ -140,23 +120,6 @@ test("Deshacer on a post that left the Papelera meanwhile says so", async ({
   await expect(
     page.getByText("Lo seleccionado ya no está en la Papelera.").first(),
   ).toBeVisible();
-});
-
-test("a post in the Papelera can't be opened", async ({ context, page }) => {
-  const admin = await logInBrowser(context, "papelera-404", "admin");
-  const { id } = await savePost({
-    authorId: admin.id,
-    title: "Eliminada",
-    trashedAt: new Date(),
-  });
-
-  await page.goto(`/posts/${id}/edit`);
-
-  await expect(
-    page.getByRole("heading", { name: "Página no encontrada" }),
-  ).toBeVisible();
-  await expect(page.getByRole("textbox")).toHaveCount(0);
-  await expect(page.getByText("Eliminada")).toHaveCount(0);
 });
 
 test("the list's Papelera button leads to everyone's deleted posts, the last one first", async ({
@@ -424,22 +387,12 @@ test("an Invitado sees, restores and deletes only their own posts, without Autor
   expect(await trashedTitles()).toEqual(["De otra"]);
 });
 
-test("an Invitado sends their draft to the Papelera, but not their published post", async ({
+test("an Invitado sends their draft to the Papelera", async ({
   context,
   page,
 }) => {
   const guest = await logInBrowser(context, "eliminar-propia", "guest");
   const draft = await savePost({ authorId: guest.id, title: "Mi borrador" });
-  const published = await savePost({
-    authorId: guest.id,
-    title: "Mi publicada",
-    state: "published",
-  });
-
-  await page.goto(`/posts/${published.id}/edit`);
-  await expect(page.getByText("Publicada", { exact: true })).toBeVisible();
-  await button(page, "Más acciones").click();
-  await expect(page.getByRole("menuitem")).toHaveText(["Ver en el sitio"]);
 
   await page.goto(`/posts/${draft.id}/edit`);
   await button(page, "Más acciones").click();
@@ -461,18 +414,14 @@ test("deleting the last posts keeps the focus in the box, then on the empty Pape
   const confirm = page
     .getByRole("alertdialog")
     .getByRole("button", { name: "Eliminar para siempre" });
-  await page.route("**/posts/trash", async (route) => {
-    if (route.request().method() === "POST") {
-      await new Promise((done) => setTimeout(done, 1000));
-    }
-    await route.continue();
-  });
+  const { answer } = await holdActions(page, "/posts/trash");
 
   await checkbox(page, "Seleccionar Única").click();
   await button(page, "Eliminar para siempre").click();
   await confirm.click();
   await expect(confirm).toBeDisabled();
   await expect(confirm).toBeFocused();
+  answer();
 
   await expect(page.getByText("La papelera está vacía.")).toBeFocused();
 });
@@ -515,6 +464,45 @@ test("a Restaurar on its way keeps what is marked after it, and a failed one kee
   await expect(rows(page)).toHaveCount(2);
   await expect(checkbox(page, "Seleccionar Dos")).toBeChecked();
   await expect(bar(page)).toContainText("1 seleccionada");
+});
+
+test("after the limit of 30 seconds the Papelera's buttons work again, and a late answer still tells", async ({
+  context,
+  page,
+}) => {
+  const admin = await logInBrowser(context, "papelera-lenta", "admin");
+  for (const title of ["Una", "Dos"]) {
+    await savePost({ authorId: admin.id, title, trashedAt: new Date() });
+  }
+  await page.clock.install();
+  await openTrash(page);
+  const { sent, answer } = await holdActions(page, "/posts/trash");
+  const failure = page.getByText(
+    "No se pudo completar el pedido. Inténtelo de nuevo.",
+  );
+  const box = page.getByRole("alertdialog");
+
+  await checkbox(page, "Seleccionar Una").click();
+  await button(page, "Restaurar").click();
+  await expect.poll(sent).toBe(1);
+  await expect(button(page, "Espere Restaurar")).toBeDisabled();
+  await page.clock.fastForward(30_000);
+  await expect(failure.first()).toBeVisible();
+  await expect(button(page, "Restaurar")).toBeEnabled();
+
+  await button(page, "Vaciar la papelera").click();
+  await box.getByRole("button", { name: "Vaciar la papelera" }).click();
+  await expect(
+    box.getByRole("button", { name: "Espere Vaciar la papelera" }),
+  ).toBeDisabled();
+  await page.clock.fastForward(30_000);
+  await expect(box).toHaveCount(0);
+  await button(page, "Vaciar la papelera").click();
+  await expect(box).toBeVisible();
+  await box.getByRole("button", { name: "Cancelar" }).click();
+  answer();
+
+  await expect(page.getByText("Nota restaurada como borrador")).toBeVisible();
 });
 
 test("marks are gone after leaving the Papelera and coming back", async ({

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, readdir, rm, utimes, writeFile } from "node:fs/promises";
+import { readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
@@ -34,6 +34,7 @@ async function saveOldVersion(content: {
     postId: post.id,
     title: "",
     summary: "",
+    caption: "",
     body: post.body,
     createdById: authorId,
     ...content,
@@ -54,19 +55,12 @@ const rowsAndFiles = (...filenames: string[]) => ({
   files: [...filenames].sort(),
 });
 
-async function saveFile(name: string, modifiedAt = new Date()) {
-  const file = path.join(mediaDir, name);
-  await writeFile(file, "");
-  await utimes(file, modifiedAt, modifiedAt);
-}
-
 beforeEach(async () => {
   await db.update(posts).set({ publishedVersionId: null });
   await db.delete(posts);
   await db.delete(images);
   await db.delete(user);
   await rm(mediaDir, { recursive: true, force: true });
-  await mkdir(mediaDir, { recursive: true });
   authorId = Number((await saveStaff("admin@botica.test", "admin")).id);
 });
 
@@ -75,7 +69,7 @@ describe("deleteUnusedImages", () => {
     await saveImage({ createdAt: twoDaysAgo });
     const today = await saveImage();
 
-    expect(await deleteUnusedImages()).toEqual({ images: 1, files: 1 });
+    expect(await deleteUnusedImages()).toBe(1);
     expect(await left()).toEqual(rowsAndFiles(today.filename));
   });
 
@@ -107,7 +101,7 @@ describe("deleteUnusedImages", () => {
     await saveImage({ createdAt: twoDaysAgo });
     await use(used.id);
 
-    expect(await deleteUnusedImages()).toEqual({ images: 1, files: 1 });
+    expect(await deleteUnusedImages()).toBe(1);
     expect(await left()).toEqual(rowsAndFiles(used.filename));
   });
 
@@ -141,7 +135,7 @@ describe("deleteUnusedImages", () => {
     );
     expect(status).toBe(204);
 
-    expect(await deleteUnusedImages()).toEqual({ images: 1, files: 1 });
+    expect(await deleteUnusedImages()).toBe(1);
     expect(await left()).toEqual(rowsAndFiles(used.filename));
   });
 
@@ -149,79 +143,17 @@ describe("deleteUnusedImages", () => {
     await saveImage({ createdAt: twoDaysAgo });
     await savePost({ authorId, state: "published", body: photoBody(null) });
 
-    expect(await deleteUnusedImages()).toEqual({ images: 1, files: 1 });
+    expect(await deleteUnusedImages()).toBe(1);
     expect(await left()).toEqual(rowsAndFiles());
   });
 
-  it("deletes an old photo file with no row, and nothing else in the folder", async () => {
-    const saved = await saveImage();
-    const recent = `${randomUUID()}.webp`;
-    const folder = `${randomUUID()}.webp`;
-    await saveFile(`${randomUUID()}.webp`, twoDaysAgo);
-    await saveFile(recent);
-    await saveFile("notas.txt", twoDaysAgo);
-    await mkdir(path.join(mediaDir, folder));
-    await utimes(path.join(mediaDir, folder), twoDaysAgo, twoDaysAgo);
-
-    expect(await deleteUnusedImages()).toEqual({ images: 0, files: 1 });
-    expect(await left()).toEqual({
-      rows: [saved.filename],
-      files: [saved.filename, recent, folder, "notas.txt"].sort(),
-    });
-  });
-
-  it("deletes more old images than one statement takes parameters", async () => {
-    const saved = await saveImage();
-    for (let batch = 0; batch < 7; batch++) {
-      await db.insert(images).values(
-        Array.from({ length: 10_000 }, () => ({
-          filename: randomUUID(),
-          alt: "",
-          width: 1,
-          height: 1,
-          createdAt: twoDaysAgo,
-        })),
-      );
-    }
-
-    expect(await deleteUnusedImages()).toEqual({ images: 70_000, files: 0 });
-    expect(await left()).toEqual(rowsAndFiles(saved.filename));
-  });
-
-  it("refuses a folder that holds none of the database's photos", async () => {
-    const saved = await saveImage({ createdAt: twoDaysAgo });
-    const stray = `${randomUUID()}.webp`;
-    await rm(path.join(mediaDir, saved.filename));
-    await saveFile(stray, twoDaysAgo);
-
-    await expect(deleteUnusedImages()).rejects.toThrow("Nothing was deleted");
-    expect(await left()).toEqual({ rows: [saved.filename], files: [stray] });
-
-    await db.delete(images);
-    await expect(deleteUnusedImages()).rejects.toThrow("Nothing was deleted");
-    expect(await left()).toEqual({ rows: [], files: [stray] });
-  });
-
-  it("refuses a folder with more old files of others than photos of the database", async () => {
-    const used = await saveImage({ createdAt: twoDaysAgo });
-    const unused = await saveImage({ createdAt: twoDaysAgo });
-    await savePost({ authorId, coverImageId: used.id });
-    const strays = [1, 2, 3].map(() => `${randomUUID()}.webp`);
-    for (const stray of strays) await saveFile(stray, twoDaysAgo);
-
-    await expect(deleteUnusedImages()).rejects.toThrow("Nothing was deleted");
-    expect(await left()).toEqual({
-      rows: [used.filename, unused.filename].sort(),
-      files: [used.filename, unused.filename, ...strays].sort(),
-    });
-  });
-
-  it("refuses a folder that does not exist", async () => {
+  it("leaves a file with no row where it is", async () => {
     await saveImage({ createdAt: twoDaysAgo });
-    await rm(mediaDir, { recursive: true });
+    const stray = `${randomUUID()}.webp`;
+    await writeFile(path.join(mediaDir, stray), "");
 
-    await expect(deleteUnusedImages()).rejects.toThrow("ENOENT");
-    expect(await db.$count(images)).toBe(1);
+    expect(await deleteUnusedImages()).toBe(1);
+    expect(await left()).toEqual({ rows: [], files: [stray] });
   });
 
   it("deletes nothing when a text is stored as a JSON string", async () => {
@@ -276,7 +208,7 @@ describe("deleteUnusedImages", () => {
     finishSaving();
     await saving;
 
-    expect(await cleaning).toEqual({ images: 0, files: 0 });
+    expect(await cleaning).toBe(0);
     expect(await left()).toEqual(rowsAndFiles(image.filename));
   });
 });

@@ -1,4 +1,8 @@
+import type { Metadata } from "next";
+
 import { requireAuth } from "@/lib/auth/requireAuth";
+
+export const metadata: Metadata = { title: "Inicio" };
 
 export default async function AdminHomePage() {
   await requireAuth();

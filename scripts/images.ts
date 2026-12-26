@@ -1,11 +1,10 @@
-import { readdir, rm, stat } from "node:fs/promises";
+import { rm } from "node:fs/promises";
 import path from "node:path";
 import { and, eq, lt, notExists, sql } from "drizzle-orm";
 import { unionAll } from "drizzle-orm/pg-core";
 
 import { db } from "@/lib/db";
 import { images, posts, postVersions } from "@/lib/db/schema";
-import { imageSchema } from "@/lib/validation/images";
 import { mediaDir } from "@/utils/mediaDir";
 
 // The path starts at $.root, so a text stored as a JSON string, or with no root, is an error.
@@ -22,41 +21,8 @@ const usedImages = unionAll(
   db.select({ id: photosIn(postVersions.body) }).from(postVersions),
 ).as("used");
 
-export async function deleteUnusedImages(): Promise<{
-  images: number;
-  files: number;
-}> {
+export async function deleteUnusedImages() {
   const dayAgo = new Date(Date.now() - 86_400_000);
-  const entries = await readdir(mediaDir, { withFileTypes: true });
-  const photoFiles = entries
-    .filter(
-      (entry) =>
-        entry.isFile() &&
-        imageSchema.shape.filename.safeParse(entry.name).success,
-    )
-    .map((entry) => entry.name);
-  const rows = await db.query.images.findMany({ columns: { filename: true } });
-  const filenames = new Set(rows.map((row) => row.filename));
-  // Another copy's or an empty database, another folder or a disk not mounted: deleting would be wrong.
-  if (
-    (photoFiles.length > 0 || filenames.size > 0) &&
-    !photoFiles.some((name) => filenames.has(name))
-  ) {
-    throw new Error(
-      `No image of the database has its file in ${mediaDir}: check DATABASE_URL and MEDIA_DIR. Nothing was deleted.`,
-    );
-  }
-  let strays = 0;
-  for (const name of photoFiles) {
-    if (filenames.has(name)) continue;
-    if ((await stat(path.join(mediaDir, name))).mtime < dayAgo) strays++;
-  }
-  // A folder shared with another database, or an old copy of this one: those photos may be in use.
-  if (strays > photoFiles.filter((name) => filenames.has(name)).length) {
-    throw new Error(
-      `${mediaDir} has ${strays} old photos the database does not know, more than the ones it does: check DATABASE_URL and MEDIA_DIR. Nothing was deleted.`,
-    );
-  }
   const deleted = await db.transaction(async (tx) => {
     await tx
       .select({ id: images.id })
@@ -77,17 +43,9 @@ export async function deleteUnusedImages(): Promise<{
       )
       .returning({ filename: images.filename });
   });
+  // Files after the commit: a crash between them leaves a stray file, never a post without its photo.
   for (const { filename } of deleted) {
-    filenames.delete(filename);
+    await rm(path.join(mediaDir, filename), { force: true });
   }
-  let files = 0;
-  for (const name of photoFiles) {
-    if (filenames.has(name)) continue;
-    const file = path.join(mediaDir, name);
-    if ((await stat(file)).mtime < dayAgo) {
-      await rm(file);
-      files++;
-    }
-  }
-  return { images: deleted.length, files };
+  return deleted.length;
 }

@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 
 import type { SavedImage } from "@/lib/validation/images";
 
-// A saved photo in the shape of its space, with its buttons over it.
 export function PhotoFrame({
   photo,
   loading,
